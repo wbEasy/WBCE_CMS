@@ -688,11 +688,18 @@ foreach (['publ_start', 'publ_end'] as $col) {
 }
 
 // Users table fixes
-foreach ([
-    "ALTER TABLE `{TP}users` CHANGE `login_ip` `login_ip` VARCHAR(50) NOT NULL DEFAULT ''",
+// The column change is MySQL syntax; SQLite has no ALTER … CHANGE and no
+// length limits, so there is nothing to widen there.
+$userFixes = [
     "UPDATE `{TP}users` SET `group_id` = CAST(groups_id AS SIGNED)",
     "UPDATE `{TP}users` SET `group_id` = 1 WHERE FIND_IN_SET('1', groups_id) > '0'",
-] as $usql) {
+];
+if ($database->getDriver() === 'sqlite') {
+    log_info('`{TP}users`.`login_ip` — SQLite: CHANGE COLUMN skipped (no length limits)');
+} else {
+    array_unshift($userFixes, "ALTER TABLE `{TP}users` CHANGE `login_ip` `login_ip` VARCHAR(50) NOT NULL DEFAULT ''");
+}
+foreach ($userFixes as $usql) {
     $database->query($usql);
     if ($database->hasError()) log_warn($database->getError());
 }
