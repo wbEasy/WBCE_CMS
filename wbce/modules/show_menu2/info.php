@@ -25,7 +25,7 @@
 $module_directory   = 'show_menu2';
 $module_name        = 'show_menu2';
 $module_function    = 'snippet';
-$module_version     = '4.16.1';
+$module_version     = '4.16.2';
 $module_platform    = '1.7.0';
 $module_author      = 'Brodie Thiesfield, WBCE Dev Team';
 $module_license     = 'GNU General Public License v2';
@@ -34,6 +34,12 @@ $module_level       = 'core';
 
 /* LATEST CHANGES (see HISTORY.md for a reconstruction attempt of the CHANGELOG)
  * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ *
+ * v. 4.16.2   2026-12-07  Christian M. Stefan
+ *             The start page's menu entry links to WB_URL with a trailing
+ *             slash. Without it, a site in a subfolder ("…/new") sent every
+ *             click on "Home" through a 301 redirect to "…/new/"; on a site
+ *             at the root of its domain nothing changes.
  *
  * v. 4.16.1   2026-09-06  Christian M. Stefan
  *             Fixed a PHP 8.1+ deprecation notice ("Using null as the key

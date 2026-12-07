@@ -537,7 +537,9 @@ function sm2_recurse(
         if ($pageLevel >= $aStartLevel) {
             // massage the link into the correct form
             if (!INTRO_PAGE && $page['link'] == $wb->default_link) {
-                $url = WB_URL;
+                // with the slash: in a subfolder install "…/wbce" is a
+                // directory, and the server answers it with a 301 to "…/wbce/"
+                $url = rtrim(WB_URL, '/') . '/';
             } else {
                 $url = $wb->page_link($page['link']);
 
