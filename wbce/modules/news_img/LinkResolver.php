@@ -81,4 +81,19 @@ class NewsImgLinkResolver extends LinkResolver
     {
         return defined('POST_ID') ? (int) POST_ID : null;
     }
+
+    /** The post's own form in the backend (modify_post.php). */
+    public function backendEditUrl(int $itemId): ?string
+    {
+        $loc = $this->itemLocation($itemId);
+        if ($loc === null) {
+            return null;
+        }
+        // modify_post.php redeems post_id as a one-time IDKEY (purpose 'post'),
+        // except on WB_VERSION > 2.8.3, which WBCE 1.x never reports
+        $issuer = $GLOBALS['admin'] ?? $GLOBALS['wb'] ?? null;
+        $key    = (is_object($issuer) && method_exists($issuer, 'getIDKEY')) ? $issuer->getIDKEY($itemId, 'post') : $itemId;
+        return WB_URL . '/modules/news_img/modify_post.php?page_id=' . $loc['page_id']
+             . '&section_id=' . $loc['section_id'] . '&post_id=' . $key;
+    }
 }

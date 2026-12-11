@@ -180,4 +180,15 @@ class LinkResolver
     {
         return null;
     }
+
+    /**
+     * Absolute URL of the backend form that edits one item (e.g. a news
+     * post) — used by FEE to offer "edit this item in the backend" on a
+     * detail page, where the page-level editor cannot reach the item.
+     * null = the module has no such form to link to.
+     */
+    public function backendEditUrl(int $itemId): ?string
+    {
+        return null;
+    }
 }
