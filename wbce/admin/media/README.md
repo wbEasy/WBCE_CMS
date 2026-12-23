@@ -428,6 +428,25 @@ ready before it is saved; the upload area uses it.
 `$lib->file()`. `MediaEditor::formats()` lists what this server can write. As JPG, transparent parts become
 white.
 
+### MediaArchive
+
+```php
+$zip  = new MediaArchive($lib, session_id());
+$done = $zip->unpack('photos/holiday.zip');          // see below
+$path = $zip->create(['photos/team'], 'photos');     // photos/team.zip
+```
+
+| Method                      | Meaning                                                                        |
+|-----------------------------|--------------------------------------------------------------------------------|
+| `unpack($path)`             | `path` of the new folder next to the ZIP (`null` = nothing allowed in it), `files` with `from` and `to`, `skipped` with `name` and `why` |
+| `create($items, $folder)`   | packs files and folders and saves the ZIP in this folder                       |
+| `offer($items)`             | packs for a download, outside `media/`; returns a key                          |
+| `collect($key)`             | the file on the server for this key and session, `null` if there is none       |
+| `MediaArchive::available()` | whether this server can handle ZIP files                                       |
+
+What an archive may bring in is decided as for uploads, see [ZIP archives](#zip-archives).
+**Never call `extractTo()` on a file from outside**: it checks neither types nor rights.
+
 ### MediaThumbs
 
 ```php
@@ -449,7 +468,8 @@ Not for the website: a preview that does not exist yet needs a logged-in user.
 
 Look at files as tiles or as a list, search by name, filter by period and by file type,
 sort, upload by button or drag and drop, create folders, find uses, rename, move, copy and
-delete, and turn, mirror, crop, shrink and convert images (WebP, AVIF, PNG, JPG). The
+delete, turn, mirror, crop, shrink and convert images (WebP, AVIF, PNG, JPG), unpack and
+create ZIP archives and download folders as ZIP. The
 keyboard button lists all shortcuts.
 
 ### Rights
@@ -463,6 +483,28 @@ Module folders are closed to everybody, unless the module lets administrators in
 
 Blocked file types come from the setting `rename_files_on_upload`. Files a web server may
 run (`php`, `phtml`, `cgi`, `htaccess`, …) are refused whatever it says.
+
+### ZIP archives
+
+**Unpack** puts the content into a new folder next to the archive and never overwrites. It
+needs the rights to upload and to create folders there.
+
+- Every file is checked as if it was uploaded alone, with the same blocked types (setting
+  `rename_files_on_upload`). Those, hidden files and links are left out. Afterwards a list
+  shows what was unpacked, what was not and why.
+- The whole archive is refused if a path leads out of its folder, if it has a password, or
+  if it holds too much: over 10,000 files, 2 GB, 20 nested folders, or more than 100 MB
+  that are over 100 times the size of the archive (a "ZIP bomb").
+- No more than the announced size is read, and the checksum has to fit. If anything fails, nothing is left behind.
+- Archives inside the archive stay packed. Empty folders are dropped.
+
+**Create ZIP** saves the selection in the folder shown, where it has an address like every
+other file. **Download as ZIP** does not: it is packed in `var/`, handed out once to the
+same session and deleted. Several selected files are downloaded as one ZIP. Archives hold
+only what the user sees in the library, under the same limits.
+
+The PHP extension `zip` is used where it exists. Without it `framework/WbceZipper.php` does
+the work; it only needs `zlib`. If that is missing too, the actions do not show up.
 
 ### Home folders
 
@@ -480,6 +522,7 @@ to a user. `UserManager::homeFolderOwners()` returns the list.
 | `browse.php`                        | the parts of the page htmx fetches; reads only                       |
 | `action.php`                        | everything that changes something: POST with FTAN, answers with JSON |
 | `thumb.php`                         | makes a preview on its first request                                 |
+| `zip.php`                           | hands out a ZIP packed for download, once                            |
 | `MediaView.php`                     | values for the templates                                             |
 | `media.js`, `media-edit.js`         | selection, keyboard, uploads, dialogs; the image editor              |
 | `media.css`                         | styles; every class starts with `mt-`                                |
@@ -499,6 +542,7 @@ to a user. `UserManager::homeFolderOwners()` returns the list.
 | `MEDIA_UPLOAD_AREAS`  | session: the settings of the upload areas on the user's pages            |
 | `temp/media_thumbs/`  | previews                                                                 |
 | `var/media_uploads/`  | pieces of uploads that are not complete yet                              |
+| `var/media_archives/` | ZIP archives in the making and for download, at most an hour             |
 
 ### Tests
 

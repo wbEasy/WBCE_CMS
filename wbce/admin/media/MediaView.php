@@ -55,6 +55,7 @@ final class MediaView
 
     private MediaThumbs $thumbs;
     private MediaEditor $editor;
+    private MediaArchive $archive;
 
     /**
      * @param array<string, list<string>> $homes home folders and whose they are
@@ -66,6 +67,7 @@ final class MediaView
         Lang::loadLanguage(__DIR__);
         $this->thumbs = new MediaThumbs($library);
         $this->editor = new MediaEditor($library);
+        $this->archive = new MediaArchive($library);
     }
 
     /** For the logged-in user. Whose a home folder is, only those see who may see the users. */
@@ -105,6 +107,7 @@ final class MediaView
             'tree'     => $this->tree()['node'],
             'sorts'    => MediaLibrary::SORTS,
             'formats'  => MediaEditor::formats(),
+            'zip'      => MediaArchive::available(),
             'panel'    => $prefs['panel'],
             'tile'     => $prefs['tile'],
             'tile_min' => self::TILE[0],
@@ -114,6 +117,22 @@ final class MediaView
                 'page'     => ADMIN_URL . '/media/index.php',
                 'action'   => ADMIN_URL . '/media/action.php',
                 'chunk'    => MediaUpload::chunkSize(),
+                'zip'      => MediaArchive::available() ? ADMIN_URL . '/media/zip.php' : '',
+                'fetch'    => L_('MEDIA_LIBRARY:DOWNLOAD_ZIP'),
+                'packing'  => L_('MEDIA_LIBRARY:ZIP_PACKING'),
+                'unpacking' => L_('MEDIA_LIBRARY:ZIP_UNPACKING'),
+                'unzip'    => [
+                    'menu'  => L_('MEDIA_LIBRARY:UNZIP'),
+                    'title' => L_('MEDIA_LIBRARY:UNZIP_X'),
+                    'none'  => L_('MEDIA_LIBRARY:UNZIP_NONE'),
+                    'more'  => Ln_('MEDIA_LIBRARY:MORE_USES', 2),
+                    'why'   => [
+                        'SKIP_TYPE'   => L_('MEDIA_LIBRARY:SKIP_TYPE'),
+                        'SKIP_HIDDEN' => L_('MEDIA_LIBRARY:SKIP_HIDDEN'),
+                        'SKIP_LINK'   => L_('MEDIA_LIBRARY:SKIP_LINK'),
+                    ],
+                ],
+                'zipFailed' => L_('MEDIA_LIBRARY:ERR_ZIP_FAILED'),
                 'cookie'   => self::COOKIE,
                 'last'     => self::LAST,
                 'types'    => self::TYPES,
@@ -165,7 +184,7 @@ final class MediaView
                     'title' => L_('MEDIA_LIBRARY:' . $do . '_X'),
                     'force' => L_('MEDIA_LIBRARY:' . $do . '_FORCE'),
                     'done'  => L_('MEDIA_LIBRARY:' . $do . '_DONE'),
-                ], ['rename' => 'RENAME', 'move' => 'MOVE', 'copy' => 'COPY', 'delete' => 'DELETE']),
+                ], ['rename' => 'RENAME', 'move' => 'MOVE', 'copy' => 'COPY', 'delete' => 'DELETE', 'zip' => 'ZIP']),
             ],
         ];
     }
@@ -261,6 +280,7 @@ final class MediaView
             'latest' => $sum['latest'] ? DateTimeFormat::format($sum['latest'], 'date') : '–',
             'module' => $this->library->moduleOf($dir),
             'private' => $this->privateOf($dir),
+            'zip'    => MediaArchive::available() && $sum['files'] > 0,
         ]];
     }
 
@@ -403,6 +423,9 @@ final class MediaView
         $size   = $this->library->dimensions($entry);
         if ($size && $this->editor->canEdit($entry)) {
             $entry['can'] = ltrim($entry['can'] . ' edit');
+        }
+        if ($this->archive->mayUnpack($entry)) {
+            $entry['can'] = ltrim($entry['can'] . ' unzip');
         }
         $folder = str_contains($entry['path'], '/') ? dirname($entry['path']) : '';
         return $entry + [

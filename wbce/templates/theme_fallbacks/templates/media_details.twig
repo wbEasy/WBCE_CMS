@@ -10,6 +10,7 @@
 <div class="mt-path"><input type="text" readonly value="{{ file.public|e }}" aria-label="{{ L_('MEDIA_LIBRARY:PATH') }}"><button type="button" class="b icon" data-act="copy-path" title="{{ L_('MEDIA_LIBRARY:COPY_PATH') }}" aria-label="{{ L_('MEDIA_LIBRARY:COPY_PATH') }}"><i class="fa fa-clipboard"></i></button></div>
 <a class="b wide" href="{{ file.url|e }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i>{{ L_('MEDIA_LIBRARY:OPEN_ORIGINAL') }}</a>
 {% if 'edit' in file.can|split(' ') %}<button type="button" class="b wide" data-act="edit" data-path="{{ file.path|e }}" data-url="{{ file.url|e }}"><i class="fa fa-crop"></i>{{ L_('MEDIA_LIBRARY:EDIT') }}</button>{% endif %}
+{% if 'unzip' in file.can|split(' ') %}<button type="button" class="b wide" data-act="unzip" data-path="{{ file.path|e }}"><i class="fa fa-folder-open-o"></i>{{ L_('MEDIA_LIBRARY:UNZIP') }}</button>{% endif %}
 
 <button type="button" class="b wide" data-act="usage" data-path="{{ file.path|e }}"><i class="fa fa-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>
 {% elseif folder %}
@@ -22,5 +23,6 @@
     <dt>{{ L_('MEDIA_LIBRARY:LATEST') }}</dt><dd>{{ folder.latest|e }}</dd>
 </dl>
 {% if folder.path %}<button type="button" class="b wide" data-act="usage" data-path="{{ folder.path|e }}"><i class="fa fa-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>{% endif %}
+{% if folder.zip %}<button type="button" class="b wide" data-act="fetch" data-path="{{ folder.path|e }}"><i class="fa fa-download"></i>{{ L_('MEDIA_LIBRARY:DOWNLOAD_ZIP') }}</button>{% endif %}
 <p class="mt-dim">{{ L_('MEDIA_LIBRARY:PICK_ONE') }}</p>
 {% endif %}

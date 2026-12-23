@@ -10,6 +10,10 @@
  *   do=delete  items[]
  *   do=edit    items[] (one), width, height, steps (JSON), format  a changed copy, see MediaEditor
  *   do=usage   items[]                                     only looks, changes nothing
+ *   do=unzip   items[] (one)                               into a new folder next to it; answers with
+ *                                                          path, files, skipped, see MediaArchive::unpack()
+ *   do=zip     items[], dir                                pack and save there
+ *   do=fetch   items[]                                     pack for a download: key and name for zip.php
  *
  *   {"ok": true, "path": "bilder/foto.jpg"}      done
  *   {"ok": true, "offset": 4194304}              upload: send on from here
@@ -41,6 +45,7 @@ session_write_close();                       // pieces of several files at once
 
 $text = static fn (string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
 $thumbs = new MediaThumbs($library);
+$archive = new MediaArchive($library, $owner);
 $items  = array_values(array_unique(array_filter((array) ($_POST['items'] ?? []), 'is_string')));
 
 /** Where the items, and all that is in them, are used; as shown in the dialogs. */
@@ -118,6 +123,9 @@ try {
             $text('format') ?: null
         )]],
         'usage'  => $usage(),
+        'unzip'  => $archive->unpack($items[0] ?? ''),
+        'zip'    => ['paths' => [$archive->create($items, $text('dir'))]],
+        'fetch'  => ['key' => $archive->offer($items), 'name' => $archive->nameFor($items, $text('dir'))],
         default  => throw new DomainException('ERR_UPLOAD'),
     };
     $answer += ['ok' => true];
@@ -127,4 +135,4 @@ try {
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-echo json_encode($answer);
+echo json_encode($answer, JSON_INVALID_UTF8_SUBSTITUTE);

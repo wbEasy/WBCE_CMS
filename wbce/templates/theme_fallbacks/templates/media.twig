@@ -76,7 +76,7 @@
                 <span id="mt-count" aria-live="polite"></span>
                 <button type="button" class="b icon" data-act="none" id="mt-none" hidden title="{{ L_('MEDIA_LIBRARY:SELECT_NONE') }}" aria-label="{{ L_('MEDIA_LIBRARY:SELECT_NONE') }}"><i class="fa fa-times"></i></button>
                 <span class="grow"></span>
-                {% for act, icon in {'rename': 'pencil', 'move': 'arrow-right', 'copy': 'copy', 'delete': 'trash-o'} %}
+                {% for act, icon in {'rename': 'pencil', 'move': 'arrow-right', 'copy': 'copy', 'zip': 'file-archive-o', 'unzip': 'folder-open-o', 'delete': 'trash-o'} %}
                 <button type="button" class="b icon mt-do" data-act="{{ act }}" hidden title="{{ L_('MEDIA_LIBRARY:' ~ act|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:' ~ act|upper) }}"><i class="fa fa-{{ icon }}"></i></button>
                 {% endfor %}
                 <button type="button" class="b" data-act="download" id="mt-download" hidden><i class="fa fa-download"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:DOWNLOAD') }}</span></button>
@@ -129,6 +129,16 @@
             </div>
         </form>
         <template><div class="mt-use run"><header><span class="cp-spinner"></span>{{ L_('MEDIA_LIBRARY:SEARCHING') }}</header></div></template>
+    </dialog>
+
+    {# what was unpacked from a ZIP and what was not: media.js fills it #}
+    <dialog id="mt-zip" aria-labelledby="mt-zip-title">
+        <div class="mt-dh"><span id="mt-zip-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}">×</button></div>
+        <div class="mt-db">
+            <section class="bad"><h4>{{ L_('MEDIA_LIBRARY:SKIP_LIST') }} (<span></span>)</h4><ul></ul><p>{{ L_('MEDIA_LIBRARY:UNZIP_NOTE') }}</p></section>
+            <section><h4>{{ L_('MEDIA_LIBRARY:UNZIP_LIST') }} (<span></span>)</h4><ul></ul></section>
+            <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CLOSE') }}</button><button type="button" class="b primary" data-act="open-unzipped"><i class="fa fa-folder-open-o"></i>{{ L_('MEDIA_LIBRARY:OPEN_FOLDER') }}</button></div>
+        </div>
     </dialog>
 
     {# turn, mirror, crop, shrink: media-edit.js #}

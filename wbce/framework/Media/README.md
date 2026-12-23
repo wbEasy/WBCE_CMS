@@ -8,6 +8,7 @@ The classes behind the media library. They load themselves; never `require` them
 | `MediaUploadArea` | an upload field for images in a module's form                     | yes                               |
 | `MediaUpload`     | receives files in pieces                                          | for an upload form of your own    |
 | `MediaEditor`     | turns, crops, shrinks and converts images; always saves a copy    | optional                          |
+| `MediaArchive`    | packs into a ZIP, unpacks one safely                              | optional                          |
 | `MediaThumbs`     | preview images for the backend                                    | optional, backend only            |
 | `MediaUsage`      | finds where media files are used                                  | optional, before deleting files   |
 

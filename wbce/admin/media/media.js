@@ -176,7 +176,7 @@ function changed() {
     $('#mt-count').textContent = sel.length ? cfg.selected.replace('%d', sel.length) : $('#mt-view').dataset.count;
     $('#mt-none').hidden = !sel.length;
     if (cfg.pick) $('#mt-take').disabled = !allowed('take', sel);
-    $('#mt-download').hidden = !sel.length || sel.some(e => e.dataset.dir);
+    $('#mt-download').hidden = !allowed('download', sel);
     $$('.mt-do', root).forEach(b => { b.hidden = !allowed(b.dataset.act); });
     drawDetails();
 }
@@ -198,7 +198,9 @@ function allowed(act, sel = selected()) {
     if (!sel.length || (act === 'rename' && sel.length > 1)) return false;
     if (act === 'copy') return !!$('#mt-tree [data-upload]');
     if (act === 'take') return cfg.pick && (cfg.many ? sel.some(e => !e.dataset.dir) : sel.length === 1 && !sel[0].dataset.dir);
-    if (act === 'edit') return sel.length === 1 && sel[0].dataset.can.split(' ').includes('edit');
+    if (act === 'edit' || act === 'unzip') return sel.length === 1 && sel[0].dataset.can.split(' ').includes(act);
+    if (act === 'zip') return !!cfg.zip && can('upload');
+    if (act === 'download') return !!cfg.zip || !sel.some(e => e.dataset.dir);
     const right = act === 'delete' ? 'delete' : 'rename';
     return sel.every(e => e.dataset.can.split(' ').includes(right));
 }
@@ -218,13 +220,18 @@ function take(els) {
 }
 // the picker keeps this page for as long as files are on their way
 window.wbceMediaBusy = () => running > 0 || queue.length > 0;
+function save(url, name) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+}
+/** One file as it is, anything else as a ZIP. */
 function download() {
-    selected().filter(e => !e.dataset.dir).forEach((el, i) => setTimeout(() => {
-        const a = document.createElement('a');
-        a.href = el.dataset.url;
-        a.download = el.dataset.p.split('/').pop();
-        a.click();
-    }, i * 250));                             // several at once: browsers drop some of them
+    const sel = selected();
+    if (!allowed('download', sel)) return;
+    if (cfg.zip && (sel.length > 1 || sel[0].dataset.dir)) { fetchZip(sel.map(e => e.dataset.p)); return; }
+    sel.forEach((el, i) => setTimeout(() => save(el.dataset.url, baseName(el.dataset.p)), i * 250));   // several at once: browsers drop some of them
 }
 async function copyPath() {
     const path = selected()[0]?.dataset.p;
@@ -284,6 +291,13 @@ const ACT = {
     move:   () => allowed('move') && ask('move'),
     copy:   () => allowed('copy') && ask('copy'),
     delete: () => allowed('delete') && ask('delete'),
+    zip:    () => allowed('zip') && zip(selected().map(e => e.dataset.p)),
+    unzip:  el => {
+        const path = el?.dataset.path ?? (allowed('unzip') && selected()[0].dataset.p);
+        if (path) unzip(path);
+    },
+    'open-unzipped': el => { el.closest('dialog').close(); go(unzipped); },
+    fetch:  el => fetchZip([el.dataset.path]),
 };
 
 let framed = false;                           // a click ends every frame; it must not clear the selection
@@ -346,9 +360,9 @@ root.addEventListener('contextmenu', e => {
     if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy]);
     if (allowed('edit', sel)) entries.push(['edit', 'crop', cfg.edit]);
     if (one) entries.push(['usage', 'search', cfg.usage]);
-    if (sel.length && !sel.some(s => s.dataset.dir)) entries.push(['download', 'download', cfg.download]);
-    const more = [['rename', 'pencil', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['delete', 'trash-o', cfg.keyDel]]
-        .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, cfg.verbs[act].menu, key]);
+    if (allowed('download', sel)) entries.push(['download', 'download', cfg.zip && (!one || sel[0].dataset.dir) ? cfg.fetch : cfg.download]);
+    const more = [['rename', 'pencil', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['zip', 'file-archive-o'], ['unzip', 'folder-open-o'], ['delete', 'trash-o', cfg.keyDel]]
+        .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, (cfg.verbs[act] ?? cfg[act]).menu, key]);
     if (more.length) entries.push(null, ...more);
     if (!sel.length) {
         if (can('upload')) entries.push(['upload', 'upload', cfg.upload]);
@@ -721,14 +735,72 @@ async function run(paths, force) {
 }
 
 /** Do it on the server; tells the user and shows the folder again if it worked. */
-async function change(act, paths, data) {
-    const answer = await post({ do: act, items: paths, ...data }).catch(() => ({ ok: false, message: cfg.failed }));
+async function change(act, paths, data, broken = () => ({ ok: false, message: cfg.failed })) {
+    const answer = await post({ do: act, items: paths, ...data }).catch(broken);
     if (!answer?.ok) return answer;
     if (act !== 'delete') answer.paths.forEach(point);
     toast(`${cfg.verbs[act].done}: ${answer.paths.length === 1 ? baseName(answer.paths[0]) : cfg.items.replace('%d', answer.paths.length)}`, 'success', 3000);
     if (answer.message) toast(answer.message, 'warning', 8000);
     refresh();
     return answer;
+}
+
+/* ── ZIP ──────────────────────────────────────────────────────────────────── */
+
+let packing = false;                          // one at a time; it is a lot of work for the server
+
+async function busy(text, work) {
+    if (packing) return null;
+    packing = true;
+    $('#mt-center').classList.add('htmx-request');
+    toast(text, 'info', 4000);
+    try {
+        const answer = await work();
+        if (answer && !answer.ok) toast(answer.message, 'error', 10000);
+        return answer?.ok ? answer : null;
+    } finally {
+        packing = false;
+        $('#mt-center').classList.remove('htmx-request');
+    }
+}
+const noAnswer = () => { refresh(); return { ok: false, message: cfg.zipFailed }; };
+
+/** Pack into the folder shown. */
+const zip = paths => busy(cfg.packing, () => change('zip', paths, { dir: field.dir.value }, noAnswer));
+
+/** Unpack next to the archive and tell for every file what has become of it. */
+let unzipped = '';
+async function unzip(path) {
+    const answer = await busy(cfg.unpacking, () => post({ do: 'unzip', items: [path] }).catch(noAnswer));
+    if (!answer) return;
+    unzipped = answer.path;
+    const box = $('#mt-zip'), top = (answer.path ?? '') + '/';
+    $('#mt-zip-title', box).textContent = (answer.path === null ? cfg.unzip.none : cfg.unzip.title).replace('%s', () => naming([path]));
+    const fill = (part, list) => {
+        part.hidden = !list.length;
+        $('h4 span', part).textContent = list.length;
+        const rows = list.slice(0, 1000).map(([name, note]) => {
+            const li = document.createElement('li'), small = document.createElement('small');
+            small.textContent = note;
+            li.append(name, small);
+            return li;
+        });
+        if (list.length > rows.length) rows.push(cfg.unzip.more.replace('%d', list.length - rows.length));
+        $('ul', part).replaceChildren(...rows);
+    };
+    const [bad, good] = $$('section', box);
+    fill(bad, answer.skipped.map(f => [f.name, cfg.unzip.why[f.why]]));
+    // the new name only where it is another one
+    fill(good, answer.files.map(({ from, to }) => [from, from.endsWith(to.slice(top.length)) ? '' : '→ ' + to.slice(top.length)]));
+    $('[data-act=open-unzipped]', box).hidden = answer.path === null;
+    box.showModal();
+    if (answer.path !== null) { point(answer.path); refresh(); }
+}
+
+/** Pack on the server, then let the browser save it. */
+async function fetchZip(paths) {
+    const answer = await busy(cfg.packing, () => post({ do: 'fetch', items: paths, dir: field.dir.value }).catch(noAnswer));
+    if (answer) save(`${cfg.zip}?${new URLSearchParams({ key: answer.key, name: answer.name })}`, answer.name);
 }
 
 /* Drag what is selected onto a folder: move, with Ctrl copy. */

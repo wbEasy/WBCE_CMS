@@ -269,6 +269,14 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 
 /* where a file is used */
 #mt-do-uses:not(:empty) { margin-bottom: 1rem; }
+#mt-zip section { margin-bottom: 1rem; }
+#mt-zip h4 { margin: 0 0 .4rem; font-size: inherit; font-weight: 600; }
+#mt-zip .bad h4 { color: var(--danger); }
+#mt-zip ul { max-height: 30vh; margin: 0; padding: 0; overflow: auto; list-style: none; border: 1px solid var(--border); border-radius: 4px; }
+#mt-zip li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .3rem .6rem; overflow-wrap: anywhere; }
+#mt-zip li + li { border-top: 1px solid var(--border); }
+#mt-zip small, #mt-zip p { color: var(--text-muted); }
+#mt-zip p { margin: .4rem 0 0; }
 .mt-use { overflow: hidden auto; max-height: 260px; border: 1px solid var(--border); border-radius: var(--r); }
 .mt-use > header { display: flex; align-items: baseline; gap: .55em; padding: .5rem .7rem; font-weight: 600; }
 .mt-use.run > header { align-items: center; color: var(--text-dim); font-weight: 400; }
