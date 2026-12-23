@@ -749,6 +749,9 @@ function protectVarDirectory(?string $sDir = null): bool
  * are opened directly, i.e. with the rights of the logged-in administrator.
  * The CSP "sandbox" gives such a document a unique origin and blocks its
  * script; SVGs embedded as <img> are unaffected.
+ *
+ * AddType: many Apache versions do not know AVIF and send no type at all. With
+ * "nosniff" the browser may not guess, so the image would not open by itself.
  */
 function mediaHtaccessBlock(): string
 {
@@ -763,13 +766,17 @@ function mediaHtaccessBlock(): string
         . "        Header always set Content-Security-Policy \"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self' data:; sandbox\"\n"
         . "    </FilesMatch>\n"
         . "</IfModule>\n"
+        . "<IfModule mod_mime.c>\n"
+        . "    AddType image/avif .avif\n"
+        . "</IfModule>\n"
         . "# END WBCE media protection\n";
 }
 
 /**
  * Make sure media/.htaccess carries the protection block from
  * mediaHtaccessBlock(). A missing file is created; an existing one (local
- * rules, other tools) keeps its content and gets the block appended once.
+ * rules, other tools) keeps its content and gets the block appended once. An
+ * older version of the block is replaced.
  *
  * @param  string|null $sDir  the directory to protect; default WB_PATH/media
  * @return bool true if the block is in place afterwards
@@ -782,11 +789,20 @@ function protectMediaDirectory(?string $sDir = null): bool
     }
     $sFile    = $sDir . '/.htaccess';
     $sCurrent = is_file($sFile) ? (string) @file_get_contents($sFile) : '';
-    if (strpos($sCurrent, '# BEGIN WBCE media protection') !== false) {
-        return true;
+    $iBegin   = strpos($sCurrent, '# BEGIN WBCE media protection');
+    if ($iBegin !== false) {
+        $sEnd = '# END WBCE media protection';
+        $iEnd = strpos($sCurrent, $sEnd, $iBegin);
+        if ($iEnd === false) {
+            return true;    // changed by hand: leave it alone
+        }
+        $sNew = substr($sCurrent, 0, $iBegin) . rtrim(mediaHtaccessBlock()) . substr($sCurrent, $iEnd + strlen($sEnd));
+        if ($sNew === $sCurrent) {
+            return true;
+        }
+    } else {
+        $sNew = ($sCurrent === '' ? '' : rtrim($sCurrent) . "\n\n") . mediaHtaccessBlock();
     }
-    $sNew = $sCurrent === '' ? '' : rtrim($sCurrent) . "\n\n";
-    $sNew .= mediaHtaccessBlock();
     return @file_put_contents($sFile, $sNew) !== false;
 }
 

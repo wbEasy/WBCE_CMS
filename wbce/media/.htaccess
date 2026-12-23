@@ -9,4 +9,7 @@
         Header always set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self' data:; sandbox"
     </FilesMatch>
 </IfModule>
+<IfModule mod_mime.c>
+    AddType image/avif .avif
+</IfModule>
 # END WBCE media protection
