@@ -187,6 +187,10 @@ define( 'PCLZIP_CB_POST_DELETE', 78008 );
 //   extract() : Extract the content of the archive
 //   properties() : List the properties of the archive
 // --------------------------------------------------------------------------------
+/**
+ * @deprecated since WBCE 1.7.0, will be removed in a future version.
+ *             Use WbceZipper, see DEPRECATION_NOTICE.md in this folder.
+ */
 class PclZip
 {
     // ----- Filename of the zip file
@@ -209,6 +213,15 @@ class PclZip
     // --------------------------------------------------------------------------------
     public function __construct($p_zipname)
     {
+        // WBCE: tell developers where PclZip is still used
+        if (defined('WBCE_CANONICAL_DEBUG') && WBCE_CANONICAL_DEBUG) {
+            $aCaller = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0];
+            trigger_error(
+                'PclZip is deprecated, use WbceZipper instead (see include/pclzip/DEPRECATION_NOTICE.md). ' .
+                'Called in ' . ($aCaller['file'] ?? '?') . ':' . ($aCaller['line'] ?? '?'),
+                E_USER_DEPRECATED
+            );
+        }
 
         // ----- Tests the zlib
         if (!function_exists('gzopen')) {
