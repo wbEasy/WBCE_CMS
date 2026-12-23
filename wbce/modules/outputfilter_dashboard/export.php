@@ -60,8 +60,6 @@ require_once(__DIR__.'/functions.php');
 if(!$admin->get_permission('admintools')) die(header('Location: ../../index.php'));
 
 require_once(WB_PATH.'/framework/functions.php');
-if (file_exists (WB_PATH.'/include/pclzip/pclzip.lib.php'))
-   require_once(WB_PATH.'/include/pclzip/pclzip.lib.php');
 
 
 global $LANG;
@@ -126,9 +124,6 @@ else
 
 opf_io_mkdir($temp_dir.$temp_name);
 
-// Setup PclZip
-$archive = new PclZip($temp_dir.$temp_file);
-
 // plugin-filter
 if($filter['plugin']!='') {
     // get human readable dump
@@ -156,20 +151,11 @@ EOD;
         return(FALSE);
     }
 
-    if(!$archive->create($plugin_dir.$filter['plugin'],
-                 PCLZIP_OPT_REMOVE_PATH, $plugin_dir.$filter['plugin'])) {
-        $export_message = sprintf($text_failed, $archive->errorInfo(true));
-        rm_full_dir($temp_dir.$temp_name);
-        return(FALSE);
-    }
-    if(!$archive->delete(PCLZIP_OPT_BY_NAME, 'plugin_install.php')) {
-        $export_message = sprintf($text_failed, $archive->errorInfo(true));
-        rm_full_dir($temp_dir.$temp_name);
-        return(FALSE);
-    }
-    if(!$archive->add($temp_dir.$temp_name.'/plugin_install.php',
-                      PCLZIP_OPT_REMOVE_PATH, $temp_dir.$temp_name)) {
-        $export_message = sprintf($text_failed, $archive->errorInfo(true));
+    // the plugin as it is, but with the new plugin_install.php
+    $zip_files = array('plugin_install.php' => $temp_dir.$temp_name.'/plugin_install.php')
+               + WbceZipper::filesIn($plugin_dir.$filter['plugin']);
+    if(!WbceZipper::pack($temp_dir.$temp_file, $zip_files)) {
+        $export_message = sprintf($text_failed, sprintf($LANG['MOD_OPF']['TXT_WRITE_FAILED'], $temp_file));
         rm_full_dir($temp_dir.$temp_name);
         return(FALSE);
     }
@@ -233,12 +219,11 @@ EOD;
     }
 
     // zip it
-    if(!$archive->create($temp_dir.$temp_name,
-                     PCLZIP_OPT_REMOVE_PATH, $temp_dir.$temp_name)) {
-    $export_message = sprintf($text_failed, $archive->errorInfo(true));
+    if(!WbceZipper::pack($temp_dir.$temp_file, WbceZipper::filesIn($temp_dir.$temp_name))) {
+        $export_message = sprintf($text_failed, sprintf($LANG['MOD_OPF']['TXT_WRITE_FAILED'], $temp_file));
         rm_full_dir($temp_dir.$temp_name);
         return(FALSE);
-  }
+    }
 }
 
 rm_full_dir($temp_dir.$temp_name);

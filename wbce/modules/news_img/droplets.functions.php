@@ -1,7 +1,7 @@
 <?php
 /**
  * Rework of import droplet functions from the droplets module
- * [n] the php internal ZipArchive Class is now being used 
+ * [n] WbceZipper is used, works without the PHP extension "zip" too
  * [n] splited function if ZIP import and single php file import 
  * [+] single php droplet files may be installed now using e.g.
  *       importDropletFromFile(WB_PATH.'/modules/myModules/myDroplet.php);
@@ -26,10 +26,15 @@ if (!function_exists('importDropletFromZip')) {
                 if (!file_exists($sTempDir))
                         mkdir($sTempDir, 0777, true);
                 
-                $oZip = new ZipArchive;
-                if ($oZip->open($sZipPath) === TRUE) {
-                        $oZip->extractTo($sTempDir);
-                        $oZip->close();
+                if (!WbceZipper::unpack($sZipPath, $sTempDir)) {
+                        if ($bDeleteTemp == true) {
+                                rm_full_dir($sTempDir);
+                        }
+                        return array(
+                                'count'    => 0,
+                                'errors'   => array(basename($sZipPath) => 'Invalid file, unable to import!'),
+                                'imported' => array()
+                        );
                 }
                 
                 // now, open the temp directory

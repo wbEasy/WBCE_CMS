@@ -209,11 +209,8 @@ function wbce_backup_droplets($list,$filename='backup-droplets',$return_details=
     $details[]  = '<br />' . $DR_TEXT['CREATE_ARCHIVE'] . ': '. $filename;
     $temp_file = DROPLETS_BACKUP_DIR.$filename.'.zip';
     $result = '';
-    require_once( WB_PATH . '/include/pclzip/pclzip.lib.php' );
-    $archive   = new PclZip( $temp_file );
-    $file_list = $archive->create( $temp_dir, PCLZIP_OPT_REMOVE_ALL_PATH );
-    if ( $file_list == 0 ) {
-        $oMsgBox->error($DR_TEXT['PACK_ERROR'] . ': '. $archive->errorInfo(true));
+    if ( !WbceZipper::pack($temp_file, WbceZipper::filesIn($temp_dir)) ) {
+        $oMsgBox->error($DR_TEXT['PACK_ERROR']);
     } else {
         $oMsgBox->success($DR_TEXT['BACKUP_CREATED']);
         $result  = '<div class="alert alert-success">'
@@ -532,14 +529,13 @@ function wbce_unpack_and_import( $temp_file, $temp_unzip )
 
     global $admin, $database;
 
-    // Include the PclZip class file
-    require_once WB_PATH.'/include/pclzip/pclzip.lib.php';
-
     $errors  = array();
     $imports = array();
     $count   = 0;
-    $archive = new PclZip($temp_file);
-    $list    = $archive->extract(PCLZIP_OPT_PATH, $temp_unzip);
+    if (!WbceZipper::unpack($temp_file, $temp_unzip)) {
+        $errors[basename($temp_file)] = 'Invalid file, unable to import!';
+        return array('count' => 0, 'errors' => $errors, 'imported' => $imports);
+    }
 
     // now, open all *.php files and search for the header;
     // an exported droplet starts with "//:"
@@ -699,10 +695,15 @@ if(!function_exists('renderTabs')){
                 if (!file_exists($sTempDir))
                         mkdir($sTempDir, 0777, true);
                 
-                $oZip = new ZipArchive;
-                if ($oZip->open($sZipPath) === TRUE) {
-                        $oZip->extractTo($sTempDir);
-                        $oZip->close();
+                if (!WbceZipper::unpack($sZipPath, $sTempDir)) {
+                        if ($bDeleteTemp == true) {
+                                rm_full_dir($sTempDir);
+                        }
+                        return array(
+                                'count'    => 0,
+                                'errors'   => array(basename($sZipPath) => 'Invalid file, unable to import!'),
+                                'imported' => array()
+                        );
                 }
                 
                 // now, open the temp directory

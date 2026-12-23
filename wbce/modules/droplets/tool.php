@@ -277,7 +277,6 @@ if(isset($_GET['do']))
 
         // ----- manage backups -----
         case 'manage_backups':
-            require_once( WB_PATH . '/include/pclzip/pclzip.lib.php' );
             $backup_files = wbce_find_backups( DROPLETS_BACKUP_DIR );
             // file to delete?
             if ( isset( $_GET['del'] ) ) {
@@ -313,15 +312,13 @@ if(isset($_GET['do']))
                     // stat
                     $stat  = stat(DROPLETS_BACKUP_DIR.$file);
                     // get zip contents
-                    $zip   = new PclZip(DROPLETS_BACKUP_DIR.$file);
-                    // get file count in zip
-                    $count = $zip->listContent();
+                    $names = WbceZipper::names(DROPLETS_BACKUP_DIR.$file) ?? array();
 
                     $data[] = array(
                         'stat'  => $stat,
-                        'count' => count($count),
+                        'count' => count($names),
                         'name'  => $file,
-                        'list'  => implode( ", ", array_map( function($cnt) { return $cnt["filename"]; }, $count )),
+                        'list'  => implode( ", ", $names ),
                     );
                 }
             }

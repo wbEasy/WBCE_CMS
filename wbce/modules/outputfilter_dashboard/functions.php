@@ -558,13 +558,7 @@ function opf_io_chmod($name) {
 
 
 function __opf_upload_check_zip($upload) {
-    if (file_exists($file = WB_PATH . '/include/pclzip/pclzip.lib.php'))
-        require_once $file;
-    $archive = new PclZip($upload['tmp_name']);
-    if ($archive->properties() == 0)
-        return(FALSE);
-    else
-        return(TRUE);
+    return WbceZipper::names($upload['tmp_name']) !== null;
 }
 
 function opf_upload_check($field, $fileext = array('.jpg', '.png', '.gif'), $type = 'image', $maxsize = 0) {

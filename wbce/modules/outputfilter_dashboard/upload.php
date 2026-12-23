@@ -70,9 +70,6 @@ if(!$upload_result['status']) {
 }
 $upload_id = $upload_result['result'];
 
-if (file_exists (WB_PATH.'/include/pclzip/pclzip.lib.php'))
-   require_once(WB_PATH.'/include/pclzip/pclzip.lib.php');
-
 $temp_dir = WB_PATH.MEDIA_DIRECTORY.'/opf_plugins/';
 if(is_dir(WB_PATH.'/temp')){
     $temp_dir = WB_PATH.'/temp/opf_plugins/';
@@ -103,10 +100,8 @@ if(!opf_upload_move($upload_id, $temp_dir, $temp_file)) {
 // make temp dir
 opf_io_mkdir($temp_unzip);
 
-// Setup PclZip and check if zip-file contains a plugin
-$archive = new PclZip($temp_dir.$temp_file);
-$list = $archive->extract(PCLZIP_OPT_PATH, $temp_unzip);
-if(!$list || !file_exists($temp_unzip.$info_file)) {
+// check if zip-file contains a plugin
+if(!WbceZipper::unpack($temp_dir.$temp_file, $temp_unzip) || !file_exists($temp_unzip.$info_file)) {
     $upload_message = sprintf($text_failed, $LANG['MOD_OPF']['TXT_NOT_A_FILTER']);
     if (file_exists($temp_unzip.'install.php')
         && file_exists($temp_unzip.'uninstall.php')
@@ -160,8 +155,7 @@ $plugin_dir = $install_dir.$plugin_directory.'/';
 opf_io_mkdir($plugin_dir);
 
 // unzip plugin directly to $plugin_dir
-$list = $archive->extract(PCLZIP_OPT_PATH, $plugin_dir);
-if(!$list) {
+if(!WbceZipper::unpack($temp_dir.$temp_file, $plugin_dir)) {
     $upload_message = sprintf($text_failed, $LANG['MOD_OPF']['TXT_UNZIP_FAILED']);
     @unlink($temp_dir.$temp_file);
     return;

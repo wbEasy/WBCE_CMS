@@ -34,13 +34,20 @@ defined('WB_PATH') or die('No direct access');
  *   $zip->addFile($path, 'folder/photo.jpg');
  *   $zip->close();                                    // false if it failed
  *
- * It is the ZipArchive where there is one, else this class. This class has the
+ * Often one call is enough:
+ *
+ *   WbceZipper::pack($file, WbceZipper::filesIn($folder));   // a whole folder
+ *   WbceZipper::unpack($file, $folder);
+ *   WbceZipper::names($file);                                // what is in it
+ *
+ * tool() is the ZipArchive where there is one, else this class. This class has the
  * methods below, with the same names and answers, and needs the extension
  * "zlib" alone. Use only these, and the constants of this class.
  *
  * NAMES IN AN ARCHIVE ARE INPUT FROM OUTSIDE, with both tools: "../../x.php" is
- * possible. That is why there is no extractTo() here. For files of users take
- * MediaArchive, which checks everything.
+ * possible. unpack() refuses that, so prefer it to a loop of your own. It takes
+ * files of every type, PHP too: right for add-ons, wrong for files of users.
+ * Those go through MediaArchive, which checks types, rights and size as well.
  *
  * Can: stored and deflated files. Cannot: ZIP64 (over 4 GB or 65,535 files),
  * passwords, rarer kinds of compression.
@@ -85,6 +92,156 @@ final class WbceZipper
     public static function available(): bool
     {
         return (self::$useExtension && class_exists('ZipArchive')) || self::works();
+    }
+
+    // ── Whole archives, with either tool ────────────────────────────────────
+
+    /**
+     * The names of the files in an archive.
+     *
+     * @return list<string>|null null if it is no ZIP archive, or damaged
+     */
+    public static function names(string $file): ?array
+    {
+        $zip = self::tool();
+        if (!is_file($file) || !filesize($file) || $zip->open($file, self::RDONLY) !== true) {
+            return null;
+        }
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (!preg_match('#[/\\\\]$#', $name)) {
+                $names[] = $name;
+            }
+        }
+        $zip->close();
+        return $names;
+    }
+
+    /**
+     * Unpack everything into a folder, which is created if needed. Files of the
+     * same name are overwritten. Nothing is written if a path in the archive
+     * leads out of the folder. If it fails halfway, clear the folder yourself.
+     *
+     * @return bool false if it is no ZIP archive, damaged, unsafe, or if a file
+     *              cannot be written
+     */
+    public static function unpack(string $file, string $folder): bool
+    {
+        $names = self::names($file);
+        if ($names === null) {
+            return false;
+        }
+        foreach ($names as $name) {
+            if (preg_match('#^[/\\\\]|^[a-z]:|(^|[/\\\\])\.\.([/\\\\]|$)|\x00#i', $name)) {
+                return false;
+            }
+        }
+        $folder = rtrim($folder, '/\\');
+        $mode   = defined('OCTAL_DIR_MODE') ? OCTAL_DIR_MODE : 0755;
+        $zip    = self::tool();
+        $ok     = (is_dir($folder) || @mkdir($folder, $mode, true)) && $zip->open($file, self::RDONLY) === true;
+        for ($i = 0; $ok && $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+            $path = $folder . '/' . $name;
+            $dir  = str_ends_with($name, '/') ? $path : dirname($path);
+            $ok   = is_dir($dir) || @mkdir($dir, $mode, true);
+            if ($ok && !str_ends_with($name, '/')) {
+                try {
+                    $ok = self::extract($zip, $i, $path);
+                } catch (RuntimeException) {
+                    $ok = false;
+                }
+                $ok && change_mode($path);
+            }
+        }
+        return $ok;
+    }
+
+    /**
+     * Write one file of an opened archive to $path. No more is read than the
+     * archive has announced, and the checksum has to fit.
+     *
+     * @return bool false if the archive is damaged
+     * @throws RuntimeException if $path cannot be written
+     */
+    public static function extract(ZipArchive|self $zip, int $index, string $path): bool
+    {
+        $stat = $zip->statIndex($index);
+        // PHP 8.1 finds entries by name only; should two have the same, the checksum tells
+        $in = $stat === false ? false : (method_exists($zip, 'getStreamIndex')
+            ? @$zip->getStreamIndex($index)
+            : @$zip->getStream((string) $zip->getNameIndex($index)));
+        if (!$in) {
+            return false;
+        }
+        $out = @fopen($path, 'wb');
+        try {
+            if (!$out) {
+                throw new RuntimeException('cannot write ' . basename($path));
+            }
+            $hash = hash_init('crc32b');
+            $size = 0;
+            while ($size < $stat['size']) {
+                $data = @fread($in, min(self::PIECE, $stat['size'] - $size));
+                if ($data === false || $data === '') {
+                    break;
+                }
+                $size += strlen($data);
+                if (@fwrite($out, $data) !== strlen($data)) {
+                    throw new RuntimeException('cannot write ' . basename($path));
+                }
+                hash_update($hash, $data);
+            }
+            return $size === $stat['size'] && hexdec(hash_final($hash)) === ($stat['crc'] & 0xFFFFFFFF);
+        } finally {
+            fclose($in);
+            $out && fclose($out);
+        }
+    }
+
+    /**
+     * Create an archive; an existing one is replaced.
+     *
+     * @param array<string, string> $files name in the archive => path on the server
+     * @return bool false if it failed; then there is no archive
+     */
+    public static function pack(string $file, array $files): bool
+    {
+        $zip = self::tool();
+        $ok  = $files && $zip->open($file, self::CREATE | self::OVERWRITE) === true;
+        foreach ($ok ? $files : [] as $name => $path) {
+            $ok = $ok && $zip->addFile($path, (string) $name, 0, 0, self::FL_ENC_UTF_8);
+        }
+        $ok = $files && @$zip->close() && $ok;
+        if (!$ok && is_file($file)) {
+            @unlink($file);
+        }
+        return $ok;
+    }
+
+    /**
+     * All files below a folder, for pack(). Hidden ones too, links not.
+     *
+     * @return array<string, string> path inside the folder => path on the server
+     */
+    public static function filesIn(string $folder): array
+    {
+        $files = [];
+        foreach (@scandir($folder) ?: [] as $name) {
+            $path = rtrim($folder, '/\\') . '/' . $name;
+            if ($name === '.' || $name === '..' || is_link($path)) {
+                continue;
+            }
+            if (is_dir($path)) {
+                foreach (self::filesIn($path) as $below => $full) {
+                    $files[$name . '/' . $below] = $full;
+                }
+            } else {
+                $files[$name] = $path;
+            }
+        }
+        return $files;
     }
 
     private static function works(): bool

@@ -1,5 +1,13 @@
 # CHANGELOG — Droplets
 
+## v2.4.10 — 2026-12-23 (Christian M. Stefan)
+- Import, export and backups use the core's `WbceZipper` instead of PclZip and
+  `ZipArchive`, so all of them work without the PHP extension "zip".
+  Requires WBCE 1.7.0.
+- An import is refused as a whole if a path in the archive leads out of its
+  folder.
+- The list of backups no longer stops with an error at a damaged zip.
+
 ## v2.4.9 — 2026-10-28 (Christian M. Stefan)
 Security release. Reported by Fernando via Rik van Loenhout.
 - A droplet tag that was sent in the current request (GET, POST, cookie)

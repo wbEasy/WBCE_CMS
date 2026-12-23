@@ -1,5 +1,11 @@
 # Version History
 
+## 1.7.4 *(Christian M. Stefan, 23 December 2026)*
+
+- Export and upload of plugins use the core's `WbceZipper` instead of the
+  outdated PclZip. A plugin archive is refused if a path in it leads out of
+  the plugin's folder.
+
 ## 1.7.3 *(Christian M. Stefan, 9 November 2026)*
 
 - `opf_apply_filters()` returns early when the content is empty. With an

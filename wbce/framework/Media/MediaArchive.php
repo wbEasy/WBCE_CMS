@@ -147,7 +147,14 @@ final class MediaArchive
             $tmp  = $this->tempFile();
             $list = [];
             foreach ($files as $file) {
-                $this->extract($zip, $file, $tmp);
+                try {
+                    $sound = WbceZipper::extract($zip, $file['index'], $tmp);
+                } catch (RuntimeException) {
+                    throw new DomainException('ERR_WRITE');
+                }
+                if (!$sound) {
+                    throw new DomainException('ERR_ZIP_OPEN');
+                }
                 $added        = $this->library->addFile($file['folder'], $file['name'], $tmp);
                 $this->made[] = (string) $this->library->absolute($added);
                 $list[]       = ['from' => $file['path'], 'to' => $added];
@@ -179,7 +186,7 @@ final class MediaArchive
      * Look at every entry before anything is written.
      *
      * @return array{list<array>, list<array>} the files to unpack (index, path,
-     *               dirs, name, size, crc), and those left out (name, why)
+     *               dirs, name), and those left out (name, why)
      */
     private function plan(ZipArchive|WbceZipper $zip, int $packed): array
     {
@@ -235,7 +242,7 @@ final class MediaArchive
             if (count($folders) > self::MAX_FILES) {
                 throw new DomainException('ERR_ZIP_BIG');
             }
-            $files[] = ['index' => $i, 'path' => $path, 'dirs' => $dirs, 'name' => $clean, 'size' => $stat['size'], 'crc' => $stat['crc']];
+            $files[] = ['index' => $i, 'path' => $path, 'dirs' => $dirs, 'name' => $clean];
         }
         if (!$files && !$skipped) {
             throw new DomainException('ERR_ZIP_EMPTY');
@@ -250,43 +257,6 @@ final class MediaArchive
         return $zip->getExternalAttributesIndex($index, $system, $attributes)
             && $system === WbceZipper::OPSYS_UNIX
             && (($attributes >> 16) & 0170000) === 0120000;
-    }
-
-    /** Write one file to $tmp: as much as was announced, and the checksum has to fit. */
-    private function extract(ZipArchive|WbceZipper $zip, array $file, string $tmp): void
-    {
-        // PHP 8.1 finds entries by name only; should two have the same, the checksum tells
-        $in = method_exists($zip, 'getStreamIndex')
-            ? @$zip->getStreamIndex($file['index'])
-            : @$zip->getStream((string) $zip->getNameIndex($file['index']));
-        if (!$in) {
-            throw new DomainException('ERR_ZIP_OPEN');
-        }
-        $out = @fopen($tmp, 'wb');
-        try {
-            if (!$out) {
-                throw new DomainException('ERR_WRITE');
-            }
-            $hash = hash_init('crc32b');
-            $size = 0;
-            while ($size < $file['size']) {
-                $data = @fread($in, min(262144, $file['size'] - $size));
-                if ($data === false || $data === '') {
-                    break;
-                }
-                $size += strlen($data);
-                if (@fwrite($out, $data) !== strlen($data)) {
-                    throw new DomainException('ERR_WRITE');
-                }
-                hash_update($hash, $data);
-            }
-            if ($size !== $file['size'] || hexdec(hash_final($hash)) !== ($file['crc'] & 0xFFFFFFFF)) {
-                throw new DomainException('ERR_ZIP_OPEN');
-            }
-        } finally {
-            fclose($in);
-            $out && fclose($out);
-        }
     }
 
     /**
