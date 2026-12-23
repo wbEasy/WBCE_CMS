@@ -789,10 +789,10 @@ class AddonService
     public function extractZip(string $zipPath, string $target): ?string
     {
         if (!is_readable($zipPath))      return "ZIP not readable: $zipPath";
-        if (!class_exists('ZipArchive')) return 'ZipArchive extension not available';
+        if (!WbceZipper::available())    return 'Neither the PHP extension zip nor zlib is available';
 
-        $zip = new ZipArchive();
-        if ($zip->open($zipPath) !== true) return "ZipArchive::open() failed";
+        $zip = WbceZipper::tool();
+        if ($zip->open($zipPath) !== true) return 'Not a ZIP archive, or damaged';
 
         $root = $this->findAddonRootInZip($zip);
         @mkdir($target, 0755, true);
@@ -1163,7 +1163,7 @@ class AddonService
         }
     }
 
-    private function findAddonRootInZip(ZipArchive $zip): string
+    private function findAddonRootInZip(ZipArchive|WbceZipper $zip): string
     {
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = $zip->getNameIndex($i);
