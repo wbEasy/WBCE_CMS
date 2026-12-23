@@ -1,0 +1,919 @@
+/**
+ * media.js — the media library in the browser.
+ *
+ * htmx fetches everything that is shown (browse.php). This script holds what
+ * only the browser knows: selection with mouse and keyboard, context menu,
+ * open branches of the tree, the address bar and the user's view settings.
+ *
+ * The form #mt-q is the state. set() changes fields of it and fires "mt:load";
+ * htmx then replaces #mt-view.
+ */
+(() => {
+'use strict';
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = $('#mt'), form = $('#mt-q');
+if (!root || !form) return;
+
+const cfg   = JSON.parse(root.dataset.config);
+const cols  = $('#mt-cols');
+const field = form.elements;
+const files = () => $('#mt-files');
+const items = () => $$('.mt-item', files());
+const selected = () => items().filter(e => e.classList.contains('sel'));
+
+/** The backend's notice; it takes HTML, and file names may contain some. */
+function toast(text, type, duration) {
+    const safe = document.createElement('i');
+    safe.textContent = text;
+    window.showToast?.(safe.innerHTML.replaceAll('\n', '<br>'), type, duration);
+}
+
+/* ── View settings: one cookie, read by MediaView.php ─────────────────────── */
+
+function savePrefs() {
+    const panel = cols.classList.contains('no-panel') ? 0 : 1;
+    document.cookie = `${cfg.cookie}=${[field.view.value, field.sort.value, panel, $('#mt-tile').value].join('.')}`
+        + `;path=${cfg.path};max-age=31536000;samesite=lax`;
+}
+
+/* ── State, address bar, loading ──────────────────────────────────────────── */
+
+const URL_FIELDS = ['dir', 'q', 'from', 'to'];
+const readState = () => Object.fromEntries(URL_FIELDS.map(k => [k, field[k].value]));
+
+function address() {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(readState())) if (v) p.set(k, v);
+    return cfg.page + (p.size ? '?' + p : '');
+}
+
+/** @param {object} change fields to set  @param {boolean|null} push new history entry, replace, or neither (null) */
+function set(change, push = true) {
+    for (const [k, v] of Object.entries(change)) field[k].value = v;
+    field.show.value = [...anyway].slice(-50).join('\n');
+    // inside the picker the entries would end up in the history of the page around it
+    if (push !== null && !cfg.pick) history[push ? 'pushState' : 'replaceState']({ mt: readState() }, '', address());
+    htmx.trigger(form, 'mt:load');
+}
+const go = dir => { cols.classList.remove('show-tree'); set({ dir, q: '', from: '', to: '' }); };
+
+if (!cfg.pick) history.replaceState({ mt: readState() }, '');
+addEventListener('popstate', e => { if (e.state?.mt) set(e.state.mt, null); });
+
+form.addEventListener('submit', e => e.preventDefault());
+let typing;
+field.q.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => set({}, false), 220); });
+field.sort.addEventListener('change', () => { savePrefs(); set({}, null); });
+const sorter = window.WbeSelect?.init(field.sort, { useSearch: false });
+sorter?.inputElement.setAttribute('aria-label', field.sort.getAttribute('aria-label'));
+
+/* The type filter is a cookie: the server counts by it, so the page has to
+   arrive with it. What was just uploaded is shown whatever its type. */
+const typed = () => !!$('#mt-typed');
+const anyway = new Set(cfg.select ? [cfg.select] : []);
+
+function setTypes(list) {
+    document.cookie = `${cfg.types}=${encodeURIComponent(list.join(','))};path=${cfg.path};max-age=${list.length ? 31536000 : 0};samesite=lax`;
+    anyway.clear();
+    refresh();
+}
+
+/** What the user may do in the folder shown ("upload", "create"). */
+const can = right => $('#mt-view').dataset.can.split(' ').includes(right);
+
+const fresh = new Set();                      // paths to point out once they are shown
+const point = path => { fresh.add(path); if (typed()) anyway.add(path); };
+let keep = null;
+
+/** Load folder and tree again after a change; selection and position stay. */
+function refresh() {
+    keep = { dir: field.dir.value, sel: new Set(selected().map(e => e.dataset.p)), top: files().scrollTop };
+    detailsFor = null;
+    set({}, null);
+    const open = new Set($$('.mt-node.open').map(n => n.dataset.node));
+    htmx.ajax('GET', cfg.browse + '?part=tree', { source: '#mt-branches', target: '#mt-branches', swap: 'innerHTML' }).then(() => {
+        $$('.mt-node').forEach(n => n.classList.toggle('open', open.has(n.dataset.node)));
+        markTree();
+    });
+}
+
+/** After every load, and once for the page as it arrived. */
+function shown() {
+    const view = $('#mt-view');
+    field.dir.value = view.dataset.dir;       // the server's answer counts (a folder may be gone)
+    document.cookie = `${cfg.last}=${encodeURIComponent(field.dir.value)};path=${cfg.path};samesite=lax`;
+    cursor = anchor = null;
+    $$('.mt-bar [data-can]').forEach(b => { b.hidden = !can(b.dataset.can); });
+    if (keep?.dir === view.dataset.dir) {
+        items().forEach(e => e.classList.toggle('sel', keep.sel.has(e.dataset.p)));
+        files().scrollTop = keep.top;
+    }
+    keep = null;
+    items().filter(e => fresh.has(e.dataset.p)).forEach((e, i) => {
+        e.classList.add('new');
+        if (!i) e.scrollIntoView({ block: 'nearest' });
+        fresh.delete(e.dataset.p);
+        // just uploaded: most likely the ones wanted
+        if (cfg.pick && (cfg.many || !i) && !e.dataset.dir) select(e, { add: cfg.many });
+    });
+    markTree();
+    $('#mt-time-btn').classList.toggle('on', !!(field.from.value || field.to.value));
+    $('#mt-types-btn').classList.toggle('on', typed());
+    changed();
+}
+document.body.addEventListener('htmx:afterSwap', e => { if (e.detail.target.id === 'mt-view') shown(); });
+
+/* A preview that cannot be made: show the icon of the file type instead. */
+root.addEventListener('error', e => {
+    if (e.target.tagName !== 'IMG' || !e.target.dataset.icon) return;
+    const icon = document.createElement('i');
+    icon.className = 'fa fa-' + e.target.dataset.icon;
+    e.target.replaceWith(icon);
+}, true);
+
+/* ── Folder tree ──────────────────────────────────────────────────────────── */
+
+function markTree() {
+    const dir = field.dir.value;
+    $$('.mt-node').forEach(n => {
+        const path = n.dataset.node, here = path === dir;
+        n.classList.toggle('sel', here);
+        if (here || path === '' || dir.startsWith(path + '/')) n.classList.add('open');
+        if (here) n.scrollIntoView({ block: 'nearest' });
+        const link = $('.nm', n);
+        here ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current');
+    });
+}
+
+/* ── Details ──────────────────────────────────────────────────────────────── */
+
+const narrow = () => $('#mt-app').clientWidth <= 900;
+const panelOpen = () => narrow() ? cols.classList.contains('show-panel') : !cols.classList.contains('no-panel');
+
+let detailsFor = null, detailsTimer;
+function drawDetails() {
+    $('#mt-panel-btn').classList.toggle('on', panelOpen());
+    if (!panelOpen()) return;
+    const sel = selected(), path = sel.length ? (cursor && cursor.classList.contains('sel') ? cursor : sel[0]).dataset.p : field.dir.value;
+    if (path === detailsFor) return;
+    // walking through files with the arrow keys must not ask for each of them
+    clearTimeout(detailsTimer);
+    detailsTimer = setTimeout(() => {
+        detailsFor = path;
+        htmx.ajax('GET', `${cfg.browse}?part=details&f=${encodeURIComponent(path)}`, { source: '#mt-details', target: '#mt-details', swap: 'innerHTML' });
+    }, 60);
+}
+
+/* ── Selection ────────────────────────────────────────────────────────────── */
+
+let cursor = null, anchor = null;             // where the keyboard is; where a range starts
+
+function changed() {
+    const sel = selected();
+    root.classList.toggle('has-sel', sel.length > 0);
+    $('#mt-count').textContent = sel.length ? cfg.selected.replace('%d', sel.length) : $('#mt-view').dataset.count;
+    $('#mt-none').hidden = !sel.length;
+    if (cfg.pick) $('#mt-take').disabled = !allowed('take', sel);
+    $('#mt-download').hidden = !sel.length || sel.some(e => e.dataset.dir);
+    $$('.mt-do', root).forEach(b => { b.hidden = !allowed(b.dataset.act); });
+    drawDetails();
+}
+function select(el, { add = false, range = false } = {}) {
+    const all = items();
+    if (range && anchor?.isConnected) {
+        const i = all.indexOf(anchor), j = all.indexOf(el);
+        all.forEach((e, n) => { const inside = n >= Math.min(i, j) && n <= Math.max(i, j); if (inside || !add) e.classList.toggle('sel', inside); });
+    } else {
+        if (!add) all.forEach(e => e.classList.remove('sel'));
+        el.classList.toggle('sel', !add || !el.classList.contains('sel'));
+        anchor = el;
+    }
+    cursor = el;
+    changed();
+}
+/** Whether the user may do this with what is selected. */
+function allowed(act, sel = selected()) {
+    if (!sel.length || (act === 'rename' && sel.length > 1)) return false;
+    if (act === 'copy') return !!$('#mt-tree [data-upload]');
+    if (act === 'take') return cfg.pick && (cfg.many ? sel.some(e => !e.dataset.dir) : sel.length === 1 && !sel[0].dataset.dir);
+    if (act === 'edit') return sel.length === 1 && sel[0].dataset.can.split(' ').includes('edit');
+    const right = act === 'delete' ? 'delete' : 'rename';
+    return sel.every(e => e.dataset.can.split(' ').includes(right));
+}
+const selectAll = on => { items().forEach(e => e.classList.toggle('sel', on)); changed(); };
+
+function openItem(el) {
+    if (el.dataset.dir) go(el.dataset.p);
+    else if (cfg.pick) take([el]);
+    else showOriginal(el);
+}
+const showOriginal = el => window.open(el.dataset.url, '_blank', 'noopener');
+
+/** Tell the page around the picker which files it is; without one, that nothing is wanted. */
+function take(els) {
+    const picked = els.map(el => ({ url: el.dataset.url, title: el.dataset.p.split('/').pop() }));
+    parent.postMessage({ wbceMediaPick: picked.length > 0, ...picked[0], files: picked }, location.origin);
+}
+// the picker keeps this page for as long as files are on their way
+window.wbceMediaBusy = () => running > 0 || queue.length > 0;
+function download() {
+    selected().filter(e => !e.dataset.dir).forEach((el, i) => setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = el.dataset.url;
+        a.download = el.dataset.p.split('/').pop();
+        a.click();
+    }, i * 250));                             // several at once: browsers drop some of them
+}
+async function copyPath() {
+    const path = selected()[0]?.dataset.p;
+    if (path === undefined) return;
+    const text = cfg.media + '/' + path;
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch {                                 // no clipboard without https
+        const t = document.createElement('textarea');
+        t.value = text; t.style.cssText = 'position:fixed;opacity:0';
+        document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    toast(cfg.copied, 'success', 2000);
+}
+
+/* ── Actions and clicks ───────────────────────────────────────────────────── */
+
+const ACT = {
+    help:  () => $('#mt-help').showModal(),
+    close: el => el.closest('dialog').close(),
+    upload: () => can('upload') && $('#mt-pick').click(),
+    create: () => can('create') && askFolder(),
+    'stop-upload': () => stopUpload(),
+    tree:  () => cols.classList.toggle('show-tree'),
+    panel: () => {
+        if (narrow()) cols.classList.toggle('show-panel');
+        else { cols.classList.toggle('no-panel'); savePrefs(); }
+        drawDetails();
+    },
+    branch: el => el.closest('.mt-node').classList.toggle('open'),
+    time:   () => toggleTime(),
+    types:  () => toggleTypes(),
+    'clear-types': () => {
+        $$('#mt-types input').forEach(i => { i.checked = i.indeterminate = false; });
+        $$('#mt-types header .b').forEach(b => { b.disabled = true; });
+        setTypes([]);
+    },
+    'clear-search': () => { set({ q: '' }); field.q.focus(); },
+    'clear-time':   () => set({ from: '', to: '' }),
+    'clear-all':    () => {
+        field.q.value = field.from.value = field.to.value = '';
+        if (typed()) ACT['clear-types']();
+        set({});
+    },
+    none: () => selectAll(false),
+    all:  () => selectAll(true),
+    open: () => { const el = selected()[0]; el.dataset.dir ? openItem(el) : showOriginal(el); },
+    take: () => allowed('take') && take(selected().filter(e => !e.dataset.dir)),
+    'copy-path': copyPath,
+    download,
+    usage:  el => ask('usage', el.dataset.path ? [el.dataset.path] : undefined),
+    edit:   el => {
+        const file = el.dataset.path ? el.dataset : allowed('edit') && { path: selected()[0].dataset.p, url: selected()[0].dataset.url };
+        if (file) editor?.(file.path, file.url);
+    },
+    rename: () => allowed('rename') && ask('rename'),
+    move:   () => allowed('move') && ask('move'),
+    copy:   () => allowed('copy') && ask('copy'),
+    delete: () => allowed('delete') && ask('delete'),
+};
+
+let framed = false;                           // a click ends every frame; it must not clear the selection
+
+root.addEventListener('click', e => {
+    const t = e.target, act = t.closest('[data-act]');
+    if (!t.closest('.mt-menu') || act) closeMenu();
+    if (!t.closest('#mt-time, #mt-time-btn')) toggleTime(false);
+    if (!t.closest('#mt-types, #mt-types-btn')) toggleTypes(false);
+    if (!t.closest('#mt-tree, [data-act=tree]')) cols.classList.remove('show-tree');
+    if (t.closest('#mt-do-tree .nm')) { e.preventDefault(); pickTarget(t.closest('.mt-node')); return; }
+    if (act) { e.preventDefault(); ACT[act.dataset.act](act); return; }
+
+    const link = t.closest('[data-go]');
+    if (link) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;      // a new tab, as with any link
+        e.preventDefault(); go(link.dataset.go); return;
+    }
+    const view = t.closest('[data-view]'), sort = t.closest('[data-sort]');
+    if (view) {
+        field.view.value = view.dataset.view;
+        $$('[data-view]').forEach(b => { b.classList.toggle('on', b === view); b.setAttribute('aria-pressed', b === view); });
+        savePrefs(); set({}, null); return;
+    }
+    if (sort) {
+        const key = sort.dataset.sort;
+        // a second click turns the order round
+        field.sort.value = field.sort.value === key && { name: 'za', new: 'old', big: 'small' }[key] || key;
+        sorter?.rebuildOptions();
+        savePrefs(); set({}, null); return;
+    }
+    if (!t.closest('#mt-files')) return;
+    if (framed) { framed = false; return; }
+    const item = t.closest('.mt-item');
+    if (!item) { selectAll(false); return; }
+    if (item.dataset.dir && e.pointerType === 'touch') { go(item.dataset.p); return; }
+    select(item, { add: e.ctrlKey || e.metaKey || !!t.closest('[data-ck]'), range: e.shiftKey });
+});
+document.addEventListener('click', e => { if (!root.contains(e.target)) { closeMenu(); toggleTime(false); toggleTypes(false); } });
+
+root.addEventListener('dblclick', e => {
+    const item = e.target.closest('#mt-files .mt-item');
+    if (item && !e.target.closest('[data-ck]')) openItem(item);
+});
+
+/* ── Context menu ─────────────────────────────────────────────────────────── */
+
+const closeMenu = () => $('.mt-menu')?.remove();
+
+root.addEventListener('contextmenu', e => {
+    if (!e.target.closest('#mt-files')) return;
+    e.preventDefault(); closeMenu();
+    const item = e.target.closest('.mt-item');
+    if (item && !item.classList.contains('sel')) select(item);
+    if (!item) selectAll(false);
+
+    const sel = selected(), one = sel.length === 1, entries = [];
+    if (allowed('take', sel)) entries.push(['take', 'check', cfg.take]);
+    if (one) entries.push(sel[0].dataset.dir ? ['open', 'folder-open-o', cfg.open] : ['open', 'external-link', cfg.newTab]);
+    if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy]);
+    if (allowed('edit', sel)) entries.push(['edit', 'crop', cfg.edit]);
+    if (one) entries.push(['usage', 'search', cfg.usage]);
+    if (sel.length && !sel.some(s => s.dataset.dir)) entries.push(['download', 'download', cfg.download]);
+    const more = [['rename', 'pencil', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['delete', 'trash-o', cfg.keyDel]]
+        .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, cfg.verbs[act].menu, key]);
+    if (more.length) entries.push(null, ...more);
+    if (!sel.length) {
+        if (can('upload')) entries.push(['upload', 'upload', cfg.upload]);
+        if (can('create')) entries.push(['create', 'folder-o', cfg.create]);
+        entries.push(['all', 'check-square-o', cfg.all]);
+    }
+    if (!entries.length) return;
+
+    const menu = document.createElement('div');
+    menu.className = 'mt-pop mt-menu'; menu.setAttribute('role', 'menu');
+    for (const entry of entries) {
+        if (!entry) { menu.append(document.createElement('hr')); continue; }
+        const [act, icon, label, key] = entry;
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.act = act; b.setAttribute('role', 'menuitem');
+        b.innerHTML = `<i class="fa fa-${icon}"></i><span></span><small></small>`;
+        $('span', b).textContent = label; $('small', b).textContent = key ?? '';
+        b.classList.toggle('danger', act === 'delete');
+        menu.append(b);
+    }
+    root.append(menu);
+    menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 8) + 'px';
+    menu.style.top  = Math.min(e.clientY, innerHeight - menu.offsetHeight - 8) + 'px';
+    menu.firstChild.focus({ focusVisible: false });
+    menu.addEventListener('keydown', ev => {
+        const b = $$('button', menu), i = b.indexOf(document.activeElement);
+        if (ev.key === 'ArrowDown') b[(i + 1) % b.length].focus();
+        else if (ev.key === 'ArrowUp') b[(i - 1 + b.length) % b.length].focus();
+        else if (ev.key === 'Escape') { closeMenu(); files().focus(); }
+        else return;
+        ev.preventDefault(); ev.stopPropagation();
+    });
+});
+
+/* ── Keyboard ─────────────────────────────────────────────────────────────── */
+
+document.addEventListener('keydown', e => {
+    if ($('dialog[open]')) return;
+    const active = document.activeElement, inField = /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName);
+    if (e.key === 'Escape') {
+        if (!$('#mt-time').hidden) toggleTime(false);
+        else if (!$('#mt-types').hidden) { toggleTypes(false); $('#mt-types-btn').focus(); }
+        else if (inField && root.contains(active)) active.blur();
+        else if (inField) return;
+        else if (cfg.pick) take([]);
+        else selectAll(false);
+        return;
+    }
+    if (inField) return;
+    if (e.key === '/') { e.preventDefault(); field.q.focus(); field.q.select(); return; }
+    if (active !== document.body && active !== files()) return;      // a button or link has the focus
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(true); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'F2')     { e.preventDefault(); ACT.rename(); return; }
+    if (e.key === 'Delete') { e.preventDefault(); ACT.delete(); return; }
+    if (e.key === 'Enter' && selected().length === 1) { e.preventDefault(); openItem(selected()[0]); return; }
+    if (e.key === 'Enter' && cfg.many) { e.preventDefault(); ACT.take(); return; }
+    if (e.key === 'Backspace') {
+        const up = $$('.mt-crumbs [data-go]').pop();
+        if (up) { e.preventDefault(); go(up.dataset.go); }
+        return;
+    }
+    if (!e.key.startsWith('Arrow')) return;
+    const all = items();
+    if (!all.length) return;
+    e.preventDefault();
+    const next = neighbour(all, e.key);
+    select(next, { range: e.shiftKey });
+    next.scrollIntoView({ block: 'nearest' });
+});
+
+function neighbour(all, key) {
+    const i = all.indexOf(cursor);
+    if (i < 0) return all[0];
+    if (key === 'ArrowRight') return all[Math.min(i + 1, all.length - 1)];
+    if (key === 'ArrowLeft')  return all[Math.max(i - 1, 0)];
+    // up and down: the closest item in the next row, also from folders to files
+    const down = key === 'ArrowDown', from = cursor.getBoundingClientRect();
+    let best = null, score = Infinity;
+    for (const e of all) {
+        const r = e.getBoundingClientRect();
+        if (down ? r.top < from.bottom - 4 : r.bottom > from.top + 4) continue;
+        const s = Math.abs(down ? r.top - from.top : from.top - r.top) * 1000 + Math.abs(r.left - from.left);
+        if (s < score) { score = s; best = e; }
+    }
+    return best || cursor;
+}
+
+/* ── Frame selection ──────────────────────────────────────────────────────── */
+
+root.addEventListener('pointerdown', e => {
+    const box = files();
+    framed = false;
+    if (e.button || e.pointerType === 'touch' || !box.contains(e.target) || e.target.closest('.mt-item, button, th')) return;
+    const edge = box.getBoundingClientRect();
+    if (e.clientX - edge.left > box.clientWidth) return;              // the scroll bar
+    const at = m => [m.clientX - edge.left + box.scrollLeft, m.clientY - edge.top + box.scrollTop];
+    const [x0, y0] = at(e), keep = e.ctrlKey || e.metaKey ? new Set(selected()) : new Set();
+    let frame = null;
+
+    const move = m => {
+        const [x, y] = at(m);
+        if (!frame) {
+            if (Math.hypot(x - x0, y - y0) < 6) return;
+            frame = document.createElement('div'); frame.className = 'mt-lasso'; box.append(frame);
+        }
+        Object.assign(frame.style, { left: Math.min(x, x0) + 'px', top: Math.min(y, y0) + 'px', width: Math.abs(x - x0) + 'px', height: Math.abs(y - y0) + 'px' });
+        const f = frame.getBoundingClientRect();
+        items().forEach(i => {
+            const r = i.getBoundingClientRect();
+            i.classList.toggle('sel', keep.has(i) || (r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top));
+        });
+    };
+    const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (frame) { frame.remove(); framed = true; changed(); }
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+
+/* ── Period ───────────────────────────────────────────────────────────────── */
+
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function toggleTime(on = $('#mt-time').hidden) {
+    const pop = $('#mt-time');
+    if (pop.hidden === !on) return;
+    pop.hidden = !on;
+    $('#mt-time-btn').setAttribute('aria-expanded', on);
+    if (!on) return;
+    pop.innerHTML = '<span class="cp-spinner"></span>';
+    htmx.ajax('GET', `${cfg.browse}?part=time&dir=${encodeURIComponent(field.dir.value)}`, { source: '#mt-time', target: '#mt-time', swap: 'innerHTML' })
+        .then(bindTime);
+}
+function bindTime() {
+    const hist = $('#mt-hist'), from = $('#mt-from'), to = $('#mt-to');
+    if (!hist) return;
+    const bars = [...hist.children];
+    const paint = (a, b) => bars.forEach(i => i.classList.toggle('in', !!(a || b) && (!b || i.dataset.from <= b) && (!a || i.dataset.to >= a)));
+    const apply = (a, b) => { from.value = a; to.value = b; paint(a, b); set({ from: a, to: b }); };
+    from.value = field.from.value; to.value = field.to.value; paint(from.value, to.value);
+
+    from.onchange = to.onchange = () => apply(from.value, to.value);
+    $$('[data-days]', $('#mt-time')).forEach(b => b.onclick = () => {
+        const d = new Date();
+        apply(b.dataset.days === 'year' ? d.getFullYear() + '-01-01' : isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() - b.dataset.days)), '');
+    });
+
+    let start = null;
+    const at = e => { const r = hist.getBoundingClientRect(); return Math.max(0, Math.min(bars.length - 1, Math.floor((e.clientX - r.left) / r.width * bars.length))); };
+    const span = e => { const i = at(e); return [bars[Math.min(start, i)].dataset.from, bars[Math.max(start, i)].dataset.to]; };
+    hist.onpointerdown = e => { start = at(e); hist.setPointerCapture(e.pointerId); paint(...span(e)); };
+    hist.onpointermove = e => { if (start !== null) paint(...span(e)); };
+    hist.onpointerup   = e => { if (start === null) return; const s = span(e); start = null; apply(...s); };
+}
+
+/* ── File types ───────────────────────────────────────────────────────────── */
+
+function toggleTypes(on = $('#mt-types').hidden) {
+    const pop = $('#mt-types');
+    if (pop.hidden === !on) return;
+    pop.hidden = !on;
+    $('#mt-types-btn').setAttribute('aria-expanded', on);
+    if (!on) return;
+    pop.innerHTML = '<span class="cp-spinner"></span>';
+    htmx.ajax('GET', cfg.browse + '?part=types', { source: '#mt-types', target: '#mt-types', swap: 'innerHTML' }).then(markGroups);
+}
+/** The box of a group follows those below it. */
+function markGroups() {
+    for (const set of $$('#mt-types fieldset')) {
+        const all = $$('div input', set), on = all.filter(i => i.checked).length;
+        Object.assign($('.g input', set), { checked: on === all.length, indeterminate: on > 0 && on < all.length });
+    }
+}
+let typesTimer;
+$('#mt-types').addEventListener('change', e => {
+    if (e.target.closest('.g')) $$('div input', e.target.closest('fieldset')).forEach(i => { i.checked = e.target.checked; });
+    markGroups();
+    const list = $$('#mt-types div input:checked').map(i => i.value);
+    $('#mt-types header .b').disabled = !list.length;
+    clearTimeout(typesTimer);                 // several ticks in a row are one filter
+    typesTimer = setTimeout(() => setTypes(list), 200);
+});
+
+/* ── New folder ───────────────────────────────────────────────────────────── */
+
+/** POST to action.php; resolves to the answer, or null if the backend's own notice is showing. */
+function post(data, { progress, signal } = {}) {
+    const body = new FormData($('#mt-token'));
+    for (const [k, v] of Object.entries(data)) {
+        if (Array.isArray(v)) v.forEach(x => body.append(k + '[]', x)); else body.append(k, v);
+    }
+    return new Promise((resolve, reject) => {
+        const x = new XMLHttpRequest();       // fetch() cannot report upload progress
+        x.open('POST', cfg.action);
+        x.setRequestHeader('X-Requested-With', 'fetch');
+        x.responseType = 'json';
+        x.onload = () => window.WbceSession?.isDenied(x.response) ? resolve(null) : x.response ? resolve(x.response) : reject(new Error('answer'));
+        x.onerror = () => reject(new Error('network'));
+        x.onabort = () => reject(new DOMException('', 'AbortError'));
+        if (progress) x.upload.onprogress = e => progress(e.loaded);
+        signal?.addEventListener('abort', () => x.abort(), { once: true });
+        x.send(body);
+    });
+}
+
+const folderName = dir => $$('.mt-node').find(n => n.dataset.node === dir)?.querySelector('.nm span').textContent ?? dir.split('/').pop();
+
+function askFolder() {
+    const note = $('#mt-new-note');
+    note.className = '';
+    note.textContent = note.dataset.text.replace('%s', folderName(field.dir.value));
+    $('#mt-new-name').value = '';
+    $('#mt-new').showModal();
+    $('#mt-new-name').focus();
+}
+$('#mt-new form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const button = $('#mt-new [type=submit]');
+    if (button.disabled) return;
+    button.disabled = true;
+    const answer = await post({ do: 'mkdir', dir: field.dir.value, name: $('#mt-new-name').value }).catch(() => ({ ok: false, message: cfg.failed }));
+    button.disabled = false;
+    if (answer && !answer.ok) {
+        $('#mt-new-note').className = 'bad';
+        $('#mt-new-note').textContent = answer.message;
+        $('#mt-new-name').focus();
+        return;
+    }
+    $('#mt-new').close();
+    if (!answer) return;
+    point(answer.path);
+    toast(cfg.created.replace('%s', answer.path.split('/').pop()), 'success', 3000);
+    refresh();
+});
+
+/* ── Rename, move, copy, delete, find uses ────────────────────────────────── */
+
+/* the dialog is in media-edit.js; saving is a request like the others */
+const editor = window.WbceMediaEditor?.($('#mt-edit'), cfg, async (path, data) => {
+    const answer = await post({ do: 'edit', items: [path], ...data }).catch(() => ({ ok: false, message: cfg.noImage }));
+    if (!answer?.ok) return answer;
+    point(answer.paths[0]);
+    toast(cfg.saved.replace('%s', () => baseName(answer.paths[0])), 'success', 3000);
+    refresh();
+    return answer;
+});
+
+const box = $('#mt-do');
+let job = null;                               // {act, items, dirs, target, force} while the dialog is open
+
+const baseName = path => path.split('/').pop();
+const parentOf = path => path.split('/').slice(0, -1).join('/');
+const naming = paths => paths.length === 1 ? cfg.quoted.replace('%s', () => baseName(paths[0])) : cfg.items.replace('%d', paths.length);
+const isFolder = path => $$('#mt-tree .mt-node').some(n => n.dataset.node === path);
+
+/** Whether the items may be put into the folder of this tree node. */
+function fits(node, paths, copy) {
+    const dir = node?.dataset.node;
+    if (dir === undefined) return false;
+    const dirs = paths.filter(isFolder);
+    if (dirs.length && !('create' in node.dataset)) return false;
+    if ((copy || dirs.length < paths.length) && !('upload' in node.dataset)) return false;
+    return !dirs.some(p => dir === p || dir.startsWith(p + '/')) && (copy || paths.some(p => parentOf(p) !== dir));
+}
+
+/**
+ * Open the dialog. All but copying look for uses first and stay locked if there
+ * are some; the server checks it again.
+ *
+ * @param {string} act     usage, rename, move, copy, delete
+ * @param {object} found   answer of a search that was already made, for "move" to `target`
+ */
+function ask(act, paths = selected().map(e => e.dataset.p), found = null, target = null) {
+    if (!paths.length) return;
+    const verb = cfg.verbs[act], mine = job = { act, items: paths, dirs: paths.some(isFolder), target, force: false };
+    $('#mt-do-title').textContent = act === 'usage' ? `${cfg.usage}: ${naming(paths)}` : verb.title.replace('%s', () => naming(paths));
+    $$('[data-for]', box).forEach(d => { d.hidden = !d.dataset.for.split(' ').includes(act) || !!found; });
+    $('#mt-do-uses').replaceChildren();
+    $('#mt-do-free').hidden = true;
+    $('#mt-do-close').textContent = act === 'usage' ? cfg.close : cfg.cancel;
+    note(act === 'delete' ? (job.dirs ? cfg.withAll + ' ' : '') + cfg.noUndo : '');
+
+    const ok = $('[type=submit]', box);
+    ok.hidden = act === 'usage';
+    ok.disabled = true;
+    ok.textContent = verb?.menu ?? '';
+    ok.className = 'b ' + (act === 'delete' ? 'danger' : 'primary');
+
+    const name = $('#mt-do-name');
+    name.disabled = false;
+    if (act === 'rename') {
+        const full = baseName(paths[0]), dot = job.dirs ? -1 : full.lastIndexOf('.');
+        name.value = dot > 0 ? full.slice(0, dot) : full;
+        $('.mt-ext span', box).textContent = dot > 0 ? full.slice(dot) : '';
+    }
+    if ((act === 'move' || act === 'copy') && !found) {
+        const tree = $('#mt-do-tree');
+        tree.innerHTML = $('#mt-branches').innerHTML;
+        $$('.mt-node', tree).forEach(n => { n.classList.remove('sel'); n.classList.toggle('off', !fits(n, paths, act === 'copy')); });
+    }
+    if (!box.open) box.showModal();
+    if (act === 'rename') { name.focus(); name.select(); }
+    if (act === 'move' || act === 'copy') $$('.mt-node', box).find(n => n.dataset.node === field.dir.value)?.scrollIntoView({ block: 'center' });
+
+    if (found) return uses(found);
+    if (act === 'copy') { job.checked = true; return; }
+    $('#mt-do-uses').append($('template', box).content.cloneNode(true));
+    post({ do: 'usage', items: paths }).catch(() => ({ ok: false, message: cfg.failed })).then(answer => {
+        if (job !== mine) return;             // closed in the meantime
+        if (!answer) return box.close();
+        if (!answer.ok) { $('#mt-do-uses').replaceChildren(); return note(answer.message, true); }
+        uses(answer);
+    });
+}
+box.addEventListener('close', () => { job = null; $('#mt-do-tree').replaceChildren(); files().focus({ preventScroll: true }); });
+
+function note(text, bad = false) {
+    $('#mt-do-note').textContent = text;
+    $('#mt-do-note').classList.toggle('bad', bad);
+}
+
+/** Show what the search has found and unlock what is possible. */
+function uses(found) {
+    const ok = $('[type=submit]', box);
+    $('#mt-do-uses').innerHTML = found.html;
+    if (job.act === 'usage') return;
+    if (found.used) {
+        note(!found.force ? cfg.locked : job.act === 'delete' ? cfg.breaks + ' ' + cfg.noUndo : cfg.breaks);
+        if (job.act === 'delete' && found.free.length) {
+            const free = $('#mt-do-free');
+            free.hidden = false;
+            free.textContent = cfg.freeOnly.replace('%d', found.free.length);
+            free.onclick = () => run(found.free, false);
+        }
+        if (!found.force) { ok.hidden = true; $('#mt-do-name').disabled = true; return; }
+        job.force = true;
+        ok.textContent = cfg.verbs[job.act].force;
+        ok.className = 'b danger';
+    }
+    job.checked = true;
+    unlock();
+}
+function unlock() {
+    $('[type=submit]', box).disabled = !job?.checked || ((job.act === 'move' || job.act === 'copy') && job.target === null);
+}
+function pickTarget(node) {
+    if (node.classList.contains('off')) return;
+    $$('.mt-node.sel', box).forEach(n => n.classList.remove('sel'));
+    node.classList.add('sel');
+    job.target = node.dataset.node;
+    unlock();
+}
+$('form', box).addEventListener('submit', e => {
+    e.preventDefault();
+    if (!$('[type=submit]', box).disabled && !$('[type=submit]', box).hidden) run(job.items, job.force);
+});
+
+async function run(paths, force) {
+    const mine = job, buttons = $$('.mt-df .b:not([data-act])', box);
+    buttons.forEach(b => { b.disabled = true; });
+    const answer = await change(mine.act, paths, { dir: mine.target ?? '', name: $('#mt-do-name').value, force: force ? 1 : 0 });
+    buttons.forEach(b => { b.disabled = false; });
+    if (job !== mine) return;
+    if (!answer || answer.ok) return box.close();
+    if (answer.used) return uses(answer);     // someone has used it in the meantime
+    note(answer.message, true);
+    if (mine.act === 'rename') $('#mt-do-name').focus();
+}
+
+/** Do it on the server; tells the user and shows the folder again if it worked. */
+async function change(act, paths, data) {
+    const answer = await post({ do: act, items: paths, ...data }).catch(() => ({ ok: false, message: cfg.failed }));
+    if (!answer?.ok) return answer;
+    if (act !== 'delete') answer.paths.forEach(point);
+    toast(`${cfg.verbs[act].done}: ${answer.paths.length === 1 ? baseName(answer.paths[0]) : cfg.items.replace('%d', answer.paths.length)}`, 'success', 3000);
+    if (answer.message) toast(answer.message, 'warning', 8000);
+    refresh();
+    return answer;
+}
+
+/* Drag what is selected onto a folder: move, with Ctrl copy. */
+let dragged = null;
+const wantsCopy = e => e.ctrlKey || e.altKey || !allowed('move');
+
+root.addEventListener('dragstart', e => {
+    const item = e.target.closest?.('#mt-files .mt-item');
+    if (!item) return;
+    if (!item.classList.contains('sel')) select(item);
+    if (!allowed('move') && !allowed('copy')) { e.preventDefault(); return; }
+    dragged = selected().map(i => i.dataset.p);
+    e.dataTransfer.effectAllowed = 'copyMove';
+    e.dataTransfer.setData('text/plain', dragged.map(p => cfg.media + '/' + p).join('\n'));
+    const ghost = document.createElement('div');
+    ghost.className = 'mt-ghost';
+    ghost.textContent = dragged.length === 1 ? baseName(dragged[0]) : cfg.items.replace('%d', dragged.length);
+    root.append(ghost);
+    e.dataTransfer.setDragImage(ghost, -12, -4);
+    setTimeout(() => { ghost.remove(); selected().forEach(i => i.classList.add('dragging')); });
+});
+addEventListener('dragend', () => { dragged = null; clearDrop(); $$('.dragging').forEach(i => i.classList.remove('dragging')); });
+
+async function dropItems(paths, dir, copy) {
+    const act = copy ? 'copy' : 'move';
+    $('#mt-center').classList.add('htmx-request');
+    const answer = await change(act, paths, { dir });
+    $('#mt-center').classList.remove('htmx-request');
+    if (!answer || answer.ok) return;
+    if (answer.used) ask(act, paths, answer, dir);
+    else toast(answer.message, 'error', 8000);
+}
+
+/* ── Uploads: pieces of cfg.chunk bytes, two files at a time ──────────────── */
+
+const queue = [], tray = $('#mt-up');
+let running = 0, stop = new AbortController(), trayTimer;
+
+function upload(list, dir) {
+    if (!list.length) return;
+    clearTimeout(trayTimer);
+    if (!running && !queue.length) { $('ul', tray).replaceChildren(); stop = new AbortController(); }
+    for (const file of list) {
+        const row = document.createElement('li');
+        row.innerHTML = '<div><span></span><span></span></div><progress max="1" value="0"></progress>';
+        $('span', row).textContent = file.name;
+        $('ul', tray).append(row);
+        if (file.isDir) failed(row, cfg.noDirs); else queue.push({ file, dir, row });
+    }
+    tray.hidden = false;
+    $('header span', tray).textContent = cfg.sending;
+    next();
+}
+function failed(row, text) {
+    row.className = 'bad';
+    $('span + span', row).textContent = text;
+}
+function next() {
+    while (running < 2 && queue.length) {
+        running++;
+        send(queue.shift()).finally(() => { running--; next(); });
+    }
+    if (running || queue.length) return;
+    $('header span', tray).textContent = stop.signal.aborted ? cfg.stopped : cfg.sent;
+    if (!$('.bad', tray)) trayTimer = setTimeout(() => { tray.hidden = true; }, 3000);
+    refresh();
+}
+async function send({ file, dir, row }) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+    const signal = stop.signal, state = $('span + span', row), bar = $('progress', row);
+    const show = bytes => {
+        bar.value = file.size ? Math.min(1, bytes / file.size) : 1;
+        state.textContent = Math.floor(bar.value * 100) + ' %';
+    };
+    let offset = 0, tries = 0;
+    show(0);
+    while (true) {
+        let answer;
+        try {
+            const chunk = file.slice(offset, offset + cfg.chunk);
+            answer = await post({ do: 'upload', dir, name: file.name, id, offset, total: file.size, chunk }, { signal, progress: n => show(offset + Math.min(n, chunk.size)) });
+        } catch (e) {
+            if (signal.aborted) return failed(row, cfg.stopped);
+            if (++tries > 3) return failed(row, cfg.failed);
+            await new Promise(r => setTimeout(r, 1000 * tries));      // the connection may be back
+            if (signal.aborted) return failed(row, cfg.stopped);
+            continue;
+        }
+        if (!answer) { stopUpload(); return failed(row, cfg.failed); }   // logged out: the others would fail too
+        if (!answer.ok) return failed(row, answer.message);
+        if (answer.path) {
+            show(file.size);
+            state.textContent = cfg.ready;
+            point(answer.path);
+            return;
+        }
+        if (answer.offset > offset) tries = 0; else if (++tries > 3) return failed(row, cfg.failed);
+        offset = answer.offset;
+    }
+}
+function stopUpload() {
+    if (!running) { tray.hidden = true; return; }
+    queue.splice(0).forEach(job => failed(job.row, cfg.stopped));
+    stop.abort();
+}
+addEventListener('beforeunload', e => { if (running) e.preventDefault(); });
+
+$('#mt-pick').addEventListener('change', e => { upload([...e.target.files], field.dir.value); e.target.value = ''; });
+
+/* Drop files on the middle (this folder) or on a folder, in the tree or not. */
+const hasFiles = e => !dragged && [...(e.dataTransfer?.types || [])].includes('Files');
+let over = null, openTimer;
+
+function dropTarget(e) {
+    const node = e.target.closest?.('.mt-node'), item = e.target.closest?.('.mt-item[data-dir]');
+    if (dragged) {
+        const at = node ?? item, dir = node?.dataset.node ?? item?.dataset.p;
+        const target = $$('#mt-tree .mt-node').find(n => n.dataset.node === dir);
+        return at ? { mark: at, dir, ok: fits(target, dragged, wantsCopy(e)) } : null;
+    }
+    if (node) return { mark: node, dir: node.dataset.node, ok: 'upload' in node.dataset };
+    if (item) {
+        const twin = $$('.mt-node').find(n => n.dataset.node === item.dataset.p);
+        return { mark: item, dir: item.dataset.p, ok: !!twin && 'upload' in twin.dataset };
+    }
+    return e.target.closest?.('#mt-center') ? { mark: null, dir: field.dir.value, ok: can('upload') } : null;
+}
+function clearDrop() {
+    clearTimeout(openTimer);
+    $$('.drop-ok, .drop-no', root).forEach(n => n.classList.remove('drop-ok', 'drop-no'));
+    $('#mt-drop').hidden = true;
+    over = null;
+}
+addEventListener('dragover', e => {
+    if (!dragged && !hasFiles(e)) return;
+    e.preventDefault();                       // next to the target the browser would open the file
+    const t = $('dialog[open]') ? null : dropTarget(e);
+    e.dataTransfer.dropEffect = !t?.ok ? 'none' : dragged && !wantsCopy(e) ? 'move' : 'copy';
+    const key = t && t.ok + t.dir + (t.mark ? ' ' + t.mark.className.split(' ')[0] : '');
+    if (key === over) return;
+    clearDrop();
+    over = key;
+    if (!t) return;
+    if (t.mark) {
+        t.mark.classList.add(t.ok ? 'drop-ok' : 'drop-no');
+        if (t.mark.matches('.mt-node')) openTimer = setTimeout(() => t.mark.classList.add('open'), 650);
+    } else {
+        const hint = $('#mt-drop');
+        hint.hidden = false;
+        hint.classList.toggle('no', !t.ok);
+        $('i', hint).className = 'fa fa-' + (t.ok ? 'cloud-upload' : 'lock');
+        $('span', hint).textContent = t.ok ? cfg.drop.replace('%s', folderName(t.dir)) : cfg.dropNo;
+    }
+});
+addEventListener('dragleave', e => { if (!e.relatedTarget) clearDrop(); });
+addEventListener('drop', e => {
+    if (!dragged && !hasFiles(e)) return;
+    e.preventDefault();
+    const t = $('dialog[open]') ? null : dropTarget(e), mine = dragged, copy = !!mine && wantsCopy(e);
+    clearDrop();
+    dragged = null;
+    if (!t?.ok) return;
+    if (mine) { dropItems(mine, t.dir, copy); return; }
+    // a folder arrives as a file that cannot be read
+    const entries = [...e.dataTransfer.items].filter(i => i.kind === 'file').map(i => i.webkitGetAsEntry?.());
+    upload([...e.dataTransfer.files].map((f, i) => entries[i]?.isDirectory ? { name: f.name, isDir: true } : f), t.dir);
+});
+
+/* ── Tile size, height ────────────────────────────────────────────────────── */
+
+$('#mt-tile').addEventListener('input', e => root.style.setProperty('--tile', e.target.value + 'px'));
+$('#mt-tile').addEventListener('change', savePrefs);
+
+/* fill the window, whatever the theme puts above */
+function fit() {
+    if (cfg.pick) return;
+    const top = $('#mt-app').getBoundingClientRect().top + scrollY;
+    root.style.setProperty('--mt-h', Math.max(440, innerHeight - top - 70) + 'px');
+}
+addEventListener('resize', () => { fit(); drawDetails(); });
+fit();
+shown();
+if (cfg.select) {
+    const el = items().find(e => e.dataset.p === cfg.select);
+    if (el) { select(el); el.scrollIntoView({ block: 'center' }); }
+}
+if (cfg.pick) files().focus({ focusVisible: false });
+})();

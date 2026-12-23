@@ -19,7 +19,7 @@ return [
             'ENLARGE' => 'Click to enlarge',
             'CLOSE'   => 'Close',
             'MISSING' => 'Image cannot be loaded',
-            'NO_PICK' => 'The elFinder module is not installed — paste a URL instead.',
+            'TITLE'   => 'Media',
         ],
     ],
 
@@ -31,7 +31,7 @@ return [
             'ENLARGE' => 'Zum Vergrößern klicken',
             'CLOSE'   => 'Schließen',
             'MISSING' => 'Bild kann nicht geladen werden',
-            'NO_PICK' => 'Das Modul elFinder ist nicht installiert — bitte eine Adresse eintragen.',
+            'TITLE'   => 'Mediathek',
         ],
     ],
 
@@ -43,7 +43,7 @@ return [
             'ENLARGE' => 'Klik om te vergroten',
             'CLOSE'   => 'Sluiten',
             'MISSING' => 'Afbeelding kan niet worden geladen',
-            'NO_PICK' => 'De module elFinder is niet geïnstalleerd — vul een URL in.',
+            'TITLE'   => 'Media',
         ],
     ],
 
@@ -55,7 +55,7 @@ return [
             'ENLARGE' => 'Kliknij, aby powiększyć',
             'CLOSE'   => 'Zamknij',
             'MISSING' => 'Nie można wczytać obrazu',
-            'NO_PICK' => 'Moduł elFinder nie jest zainstalowany — wpisz adres URL.',
+            'TITLE'   => 'Media',
         ],
     ],
 ];

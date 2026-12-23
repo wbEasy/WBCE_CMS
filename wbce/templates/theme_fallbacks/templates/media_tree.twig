@@ -1,0 +1,11 @@
+{# media_tree.twig — one folder with its subfolders; calls itself. Which
+   branches are open and which folder is current is up to media.js. #}
+<li>
+    <div class="mt-node{{ node.module ? ' mod' : (node.private ? ' own' : '') }}{{ top ? ' open' : '' }}{{ typed and not node.count ? ' none' : '' }}" data-node="{{ node.path|e }}"{{ node.upload ? ' data-upload' : '' }}{{ node.create ? ' data-create' : '' }}>
+        {% if node.children %}<button type="button" class="tw" data-act="branch" aria-label="{{ L_('MEDIA_LIBRARY:OPEN_BRANCH') }}"><i class="fa fa-chevron-right"></i></button>{% else %}<span class="tw"></span>{% endif %}
+        <a class="nm" href="{{ ADMIN_URL }}/media/index.php?dir={{ node.path|url_encode }}" data-go="{{ node.path|e }}"{% if node.module %} title="{{ L_('MEDIA_LIBRARY:OWNED_BY', node.module.label|e) }}"{% elseif node.private %} title="{{ node.private.text|e }}"{% endif %}>
+            <i class="fa fa-{{ top ? 'home' : (node.marked ? 'cube' : (node.private.top|default(false) ? 'folder-o' : 'folder')) }}"></i><span>{{ node.path == '' ? L_('MENU:MEDIA') : node.name|e }}</span></a>
+        {% if node.count %}<span class="n">{{ node.count }}</span>{% endif %}
+    </div>
+    {% if node.children %}<ul>{% for child in node.children %}{% include 'media_tree.twig' with {'node': child, 'top': false} %}{% endfor %}</ul>{% endif %}
+</li>

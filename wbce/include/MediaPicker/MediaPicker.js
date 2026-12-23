@@ -9,8 +9,8 @@
  *     <input type="text" name="og_image" value="…" data-media-picker>
  *
  * Four things, in the order someone meets them:
- *   button      opens the file manager and waits for its postMessage; left out
- *               where none is installed — see MediaPickerConfig.php
+ *   button      opens the media library and waits for its postMessage; left out
+ *               for users without media rights — see MediaPickerConfig.php
  *   thumbnail   the current value, small, as soon as there IS one
  *   hover       a larger floating preview while the pointer is on the thumb
  *   lightbox    the full image on click, closed by Escape, backdrop or button
@@ -18,8 +18,9 @@
  * Nothing is loaded until a value exists: an empty field costs one button.
  *
  * API for a button of one's own (editors, dialogs):
- *     WbceMediaPicker.available()       is there a file manager to open?
+ *     WbceMediaPicker.available()       may the user open the media library?
  *     WbceMediaPicker.open({ current, onSelect(url, title) })
+ *     WbceMediaPicker.open({ multiple: true, onSelect(files) })   files: [{url, title}, …]
  *
  * API for forms rendered after page load (fetch, a modal):
  *     WbceMediaPicker.scan(container)   enhance inputs inside container
@@ -35,7 +36,8 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
     'use strict';
 
     const SEEN = 'data-media-picker-ready';
-    let pending = null;   // callback of the popup that is open, if any
+    let shown   = null;   // the media library that is open: {dialog, frame, onSelect}
+    let pending = null;   // elFinder instead: callback of the popup that is open, if any
     let popup   = null;   // that popup's window
     let box     = null;   // the single lightbox, built once and reused
     let hover   = null;   // the single hover preview, likewise
@@ -67,19 +69,25 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
         return base.replace(/\/+$/, '') + '/' + v.replace(/^\/+/, '');
     }
 
-    // ── File manager ────────────────────────────────────────────────────────────
+    // ── The library ─────────────────────────────────────────────────────────
 
     window.addEventListener('message', function (event) {
         if (event.origin !== window.location.origin) return;
         const data = event.data;
-        if (!data || data.wbceMediaPick !== true || typeof pending !== 'function') return;
+        if (!data || typeof data.wbceMediaPick !== 'boolean') return;
+        if (shown && event.source === shown.frame.contentWindow) {
+            const cb = shown.onSelect;
+            shown.dialog.close();
+            if (data.wbceMediaPick) cb(data);
+            return;
+        }
         // Only our own popup: a module that opens the file manager by itself must
         // not trigger a pick that was cancelled here. The source can be null when
         // the popup has closed before the message arrives.
-        if (event.source && event.source !== popup) return;
+        if (!data.wbceMediaPick || !pending || (event.source && event.source !== popup)) return;
         const cb = pending;
         pending = null;
-        cb(data.url, data.title);
+        cb(data);
     });
 
     function available() {
@@ -87,24 +95,82 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
     }
 
     /**
-     * Open the file manager. One pick at a time: a new call replaces an earlier
-     * one that was closed without a choice.
+     * Let the user pick a file. One pick at a time: a new call replaces an
+     * earlier one that was closed without a choice.
      *
      * @param {Object}   options
-     * @param {Function} options.onSelect  called with (url, title); url is absolute
+     * @param {Function} options.onSelect  called with (url, title); url is absolute.
+     *                                     With "multiple": with a list of {url, title}
+     * @param {boolean}  [options.multiple] several files at once. elFinder still
+     *                                     gives one, then the list has one entry
      * @param {string}   [options.current] URL of the file in use: its folder opens
      *                                     and the file is highlighted
-     * @returns {boolean} false when there is no file manager
+     * @returns {boolean} false when the user has no media library
      */
     function open(options) {
         const o = options || {};
         if (!available() || typeof o.onSelect !== 'function') return false;
-        pending = o.onSelect;
-
         let target = cfg().bridge;
         if (o.current) {
             target += (target.indexOf('?') === -1 ? '?' : '&') + 'select=' + encodeURIComponent(o.current);
         }
+        if (o.multiple) target += (target.indexOf('?') === -1 ? '?' : '&') + 'multiple=1';
+        const picked = function (data) {
+            if (o.multiple) o.onSelect(data.files || [{ url: data.url, title: data.title }]);
+            else o.onSelect(data.url, data.title);
+        };
+        if (cfg().popup) openPopup(target, picked); else openDialog(target, picked);
+        return true;
+    }
+
+    /**
+     * The media library in a <dialog>. A modal dialog lies above everything on
+     * the page, also above the dialogs of the editors that open the picker from
+     * inside (TinyMCE, MicroModal), and leaves them as they are.
+     */
+    function openDialog(target, onSelect) {
+        if (shown) shown.dialog.close();
+        if (!document.getElementById('wmp-dialog-css')) {
+            // here and not in media-picker.css: editors load only this script
+            const style = document.createElement('style');
+            style.id = 'wmp-dialog-css';
+            style.textContent = DIALOG_CSS;
+            document.head.appendChild(style);
+        }
+        const dialog = document.createElement('dialog');
+        dialog.className = 'wmp-dialog';
+        dialog.setAttribute('aria-label', t('title', 'Media'));
+        dialog.innerHTML = '<div class="wmp-bar"><span></span><button type="button">×</button></div><iframe></iframe>';
+        dialog.querySelector('span').textContent = t('title', 'Media');
+        const button = dialog.querySelector('button'), frame = dialog.querySelector('iframe');
+        button.title = t('close', 'Close');
+        button.setAttribute('aria-label', button.title);
+        button.addEventListener('click', function () { dialog.close(); });
+        frame.title = t('title', 'Media');
+        frame.src = target;
+
+        // The dialog of an editor below must not take a click or key as its own.
+        // Escape still closes this one: that is the browser's doing.
+        ['pointerdown', 'mousedown', 'click', 'keydown', 'focusin'].forEach(function (type) {
+            dialog.addEventListener(type, function (e) { e.stopPropagation(); });
+        });
+        dialog.addEventListener('close', function () {
+            shown = null;
+            // files still on their way: out of sight, but only gone when they have arrived
+            (function clear() {
+                let busy = false;
+                try { busy = !!frame.contentWindow.wbceMediaBusy(); } catch (e) { /* another page in there */ }
+                if (busy) setTimeout(clear, 500); else dialog.remove();
+            }());
+        });
+        document.body.appendChild(dialog);
+        shown = { dialog: dialog, frame: frame, onSelect: onSelect };
+        dialog.showModal();
+    }
+
+    /** elFinder, as long as it is installed: in a window of its own. */
+    function openPopup(target, onSelect) {
+        pending = onSelect;
         const w = 900, h = 600;
         popup = window.open(
             target, 'WbceMediaPicker',
@@ -114,8 +180,23 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
             + ',resizable=yes,scrollbars=yes'
         );
         if (popup) popup.focus();
-        return true;
     }
+
+    // Everything set, nothing inherited: the page around may be a website.
+    const DIALOG_CSS = `
+.wmp-dialog { box-sizing: border-box; position: fixed; inset: 0; margin: auto; padding: 0; border: 0; border-radius: 6px; overflow: hidden;
+    width: min(1240px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); max-width: none; max-height: none;
+    background: #fff; color: #1e2530; box-shadow: 0 14px 50px rgba(20, 30, 45, .45); }
+.wmp-dialog[open] { display: flex; flex-direction: column; }
+.wmp-dialog::backdrop { background: rgba(30, 38, 50, .55); }
+.wmp-dialog .wmp-bar { flex: none; display: flex; align-items: center; height: 40px; padding: 0 6px 0 16px;
+    background: linear-gradient(180deg, #677D96, #556C87); color: #fff; font: 600 14px/1 system-ui, sans-serif; }
+.wmp-dialog .wmp-bar span { flex: 1; }
+.wmp-dialog .wmp-bar button { box-sizing: border-box; width: 30px; height: 30px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0;
+    border-radius: 4px; background: none; box-shadow: none; color: #fff; font: 18px/1 system-ui, sans-serif; cursor: pointer; }
+.wmp-dialog .wmp-bar button:hover { background: rgba(255, 255, 255, .2); }
+.wmp-dialog iframe { flex: 1; display: block; width: 100%; min-height: 0; border: 0; }
+@media (max-width: 640px) { .wmp-dialog { width: 100vw; height: 100dvh; border-radius: 0; } }`;
 
     // ── Lightbox ────────────────────────────────────────────────────────────
 

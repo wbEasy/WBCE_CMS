@@ -664,8 +664,9 @@
                     return;
                 }
 
+                // Tab has to leave the widget, with or without a search field
                 if (!this.options.useSearch) {
-                    e.preventDefault();
+                    if (keyCode !== 9) e.preventDefault();
                     return;
                 }
 

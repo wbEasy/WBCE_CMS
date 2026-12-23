@@ -261,12 +261,13 @@ class Admin extends Wbce
         }
     }
 
-    private function renderHeader(string $body_tags, bool $operateBuffer): void
+    /**
+     * The notice for an expired session or missing rights (SessionTimeout.js).
+     * print_header() does it for every backend page; a page without the
+     * backend's frame calls it itself.
+     */
+    public static function insertSessionNotice(): void
     {
-        if ($operateBuffer) ob_start();
-
-        global $MENU, $MESSAGE, $TEXT;
-
         I::insertJsFile(
             WB_URL . '/include/SessionTimeout/SessionTimeout.js',
             'HEAD BTM+',
@@ -290,6 +291,15 @@ class Admin extends Wbce
             'HEAD BTM+',
             'SessionTimeoutText'
         );
+    }
+
+    private function renderHeader(string $body_tags, bool $operateBuffer): void
+    {
+        if ($operateBuffer) ob_start();
+
+        global $MENU, $MESSAGE, $TEXT;
+
+        self::insertSessionNotice();
 
         $wbceTag = in_array(WBCE_TAG, ['', '-'])
             ? '-'

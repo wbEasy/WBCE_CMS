@@ -1,0 +1,26 @@
+{# media_details.twig — the panel for one file or folder #}
+{% if file %}
+<div class="mt-big{{ file.ext == 'svg' ? ' fit' : '' }}">{% if file.thumb %}<img src="{{ file.thumb|e }}" alt="" data-icon="{{ file.icon }}">{% else %}<i class="fa fa-{{ file.icon }}"></i>{% endif %}</div>
+<h3>{{ file.name|e }}</h3>
+<dl class="mt-facts">
+    {% if file.dimensions %}<dt>{{ L_('MEDIA_LIBRARY:DIMENSIONS') }}</dt><dd>{{ file.dimensions }} px</dd>{% endif %}
+    <dt>{{ L_('MEDIA_LIBRARY:SIZE') }}</dt><dd>{{ file.size_text }}</dd>
+    <dt>{{ L_('MEDIA_LIBRARY:MODIFIED') }}</dt><dd>{{ file.ago }}<small>{{ file.date_time|e }}</small></dd>
+</dl>
+<div class="mt-path"><input type="text" readonly value="{{ file.public|e }}" aria-label="{{ L_('MEDIA_LIBRARY:PATH') }}"><button type="button" class="b icon" data-act="copy-path" title="{{ L_('MEDIA_LIBRARY:COPY_PATH') }}" aria-label="{{ L_('MEDIA_LIBRARY:COPY_PATH') }}"><i class="fa fa-clipboard"></i></button></div>
+<a class="b wide" href="{{ file.url|e }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i>{{ L_('MEDIA_LIBRARY:OPEN_ORIGINAL') }}</a>
+{% if 'edit' in file.can|split(' ') %}<button type="button" class="b wide" data-act="edit" data-path="{{ file.path|e }}" data-url="{{ file.url|e }}"><i class="fa fa-crop"></i>{{ L_('MEDIA_LIBRARY:EDIT') }}</button>{% endif %}
+
+<button type="button" class="b wide" data-act="usage" data-path="{{ file.path|e }}"><i class="fa fa-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>
+{% elseif folder %}
+<div class="mt-big{{ folder.private and not folder.module ? ' own' : '' }}"><i class="fa fa-{{ folder.module ? 'cube' : (folder.private ? 'folder-open-o' : 'folder-open') }}"></i></div>
+<h3>{{ folder.name|e }}</h3>
+<dl class="mt-facts">
+    <dt>{{ L_('MEDIA_LIBRARY:CONTENT') }}</dt><dd>{{ Ln_('MEDIA_LIBRARY:N_FILES', folder.files) }}, {{ folder.size }}</dd>
+    {% if folder.module %}<dt>{{ L_('MEDIA_LIBRARY:MODULE') }}</dt><dd>{{ folder.module.label|e }}</dd>{% endif %}
+    {% if folder.private.names|default('') %}<dt>{{ L_('MEDIA_LIBRARY:OWNER') }}</dt><dd>{{ folder.private.names|e }}</dd>{% endif %}
+    <dt>{{ L_('MEDIA_LIBRARY:LATEST') }}</dt><dd>{{ folder.latest|e }}</dd>
+</dl>
+{% if folder.path %}<button type="button" class="b wide" data-act="usage" data-path="{{ folder.path|e }}"><i class="fa fa-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>{% endif %}
+<p class="mt-dim">{{ L_('MEDIA_LIBRARY:PICK_ONE') }}</p>
+{% endif %}

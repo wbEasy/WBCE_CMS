@@ -1,0 +1,510 @@
+# Media library
+
+The core's file manager for `media/`, since WBCE 1.7.0. It replaces elFinder.
+
+**While the folder `modules/elfinder/` exists, elFinder stays in charge** — on the
+media page and in the picker. Remove or rename the folder, and the media library
+takes over. Nothing has to be installed or migrated.
+
+| You want to …                                   | Go to                                             |
+|-------------------------------------------------|---------------------------------------------------|
+| let someone pick a file in your form or editor  | [The picker](#the-picker)                         |
+| let someone upload in your module               | [Uploading from a module](#uploading-from-a-module) |
+| keep your module's files from being tidied away | [Module folders](#module-folders)                 |
+| list, rename, copy, edit media files in PHP     | [PHP classes](#php-classes)                       |
+| know what the page itself does                  | [The page](#the-page)                             |
+
+## Principles
+
+- **The file system is the only source.** No table, no IDs, no index to rebuild. A
+  file that arrives by FTP is simply there.
+- **Nothing is overwritten.** A name that is taken gets a number; editing an image
+  makes a copy.
+- **Files in use are protected.** Before renaming, moving and deleting, the library
+  looks for the file in the database, the templates and the intro page.
+- **Rights are decided in one place**, `MediaLibrary`, on every request.
+
+* * *
+
+## The picker
+
+One script for every field, editor and dialog: `include/MediaPicker/`. The library
+opens in a `<dialog>` above everything else on the page, so it may be opened from
+inside another dialog.
+
+Do not open `admin/media/index.php?pick=1` or the elFinder page yourself. Which one is
+right depends on the site, and only the picker knows.
+
+### An image field
+
+```php
+I::loadPlugin('include/MediaPicker');
+```
+
+```html
+<input type="text" name="image" value="<?= h($image) ?>" data-media-picker>
+```
+
+The script adds a button, a thumbnail with hover preview and lightbox, and a clear
+button. The field keeps its name and posts as before. It holds the **absolute URL** of
+the file.
+
+| Attribute                     | Effect                                                         |
+|-------------------------------|----------------------------------------------------------------|
+| `data-media-picker`           | turns the input into a picker field                            |
+| `data-media-picker-clear="0"` | no clear button                                                |
+| `data-media-picker-base="…"`  | base for showing a relative value; default `WB_URL`            |
+
+After a pick or a clear the input fires `input` and `change`, both bubbling.
+
+### Your own button
+
+```js
+if (window.WbceMediaPicker?.available()) {
+    WbceMediaPicker.open({
+        current: img.src,
+        onSelect(url, title) {
+            img.src = url;
+        },
+    });
+}
+```
+
+| Option     | Type       | Meaning                                                                     |
+|------------|------------|-----------------------------------------------------------------------------|
+| `onSelect` | `function` | required; called with `(url, title)`: absolute URL and file name            |
+| `current`  | `string`   | optional; URL of the file in use. Its folder opens and the file is selected |
+| `multiple` | `boolean`  | optional; several files at once, see below                                  |
+
+Without `current` the folder shown last opens.
+
+**Several files at once.** With `multiple: true`, `onSelect` gets **one list** instead of
+`(url, title)`, also when only one file was picked:
+
+```js
+WbceMediaPicker.open({
+    multiple: true,
+    onSelect(files) {
+        for (const { url, title } of files) addToGallery(url, title);
+    },
+});
+```
+
+- The order is the one shown in the library. Folders in the selection are left out.
+- The files come from one folder, or from one search. Add to your list instead of
+  replacing it, so the user can go on in another folder.
+- While elFinder is installed it gives one file at a time: the list has one entry, and
+  the same code works.
+- `data-media-picker` fields hold one file; there is no such field for several.
+
+| Method                | Meaning                                                                                   |
+|-----------------------|-------------------------------------------------------------------------------------------|
+| `open(options)`       | opens the picker; `false` if the user may not see media or `onSelect` is missing          |
+| `available()`         | whether this user can pick at all                                                         |
+| `scan(container)`     | turns `data-media-picker` inputs into fields after the page has loaded (fetch, a dialog)  |
+| `attach(input)`       | the same for one input                                                                    |
+| `refresh(input)`      | shows the new value after your code has set `input.value`                                 |
+
+Good to know:
+
+- Closing without a choice calls nothing. There is no cancel callback.
+- One pick at a time: a new `open()` replaces the one before.
+- **Every file type can be picked.** There is no option to limit it. If you need an
+  image, check the ending in `onSelect`, and check it again on the server.
+- Whoever has the right can upload, crop and create folders in the picker too. A file
+  uploaded there is selected at once, with `multiple` every uploaded file.
+
+### Is picking possible? (PHP)
+
+`I::loadPlugin()` returns the address of the picker, `''` if this user has none. The
+same without loading anything:
+
+```php
+require_once WB_PATH . '/include/MediaPicker/MediaPickerConfig.php';
+$canPick = MediaPickerConfig::available();
+```
+
+Without the right `media_view`, fields show their thumbnail but no button.
+
+### Pages without the asset queue
+
+- Printed by PHP: `echo MediaPickerConfig::scriptTags();`
+- Loaded by a script: fetch `include/MediaPicker/defaults.php`, store the answer in
+  `window.WbceMediaPickerConfig`, then load `MediaPicker.js`. The address answers only
+  users who may edit pages or the intro page.
+
+Neither brings the stylesheet. `open()` does not need it; `data-media-picker` fields do
+(`media-picker.css`).
+
+* * *
+
+## Uploading from a module
+
+| Way                                       | Fits when                                                             |
+|-------------------------------------------|-----------------------------------------------------------------------|
+| [The upload area](#the-upload-area)       | images that belong to your module: gallery, cover, team photo         |
+| [The picker](#the-picker)                 | the file belongs to the user's media. Nothing to write                |
+| [`addFile()`](#your-own-form-the-users-folder) | your own form puts files into a folder the user may use          |
+| [`moduleFolder()`](#module-folders)       | you write the files of your module yourself, or they are no images    |
+
+### The upload area
+
+A ready-made field for one image or several, by button or drag and drop. The images are
+turned upright, shrunk and converted on the server and land in your module's own folder.
+The form posts their paths. Endpoint, rights, progress and messages come with it.
+
+Put the settings in one place, since both files need them:
+
+```php
+// modules/my_module/upload_area.php
+defined('WB_PATH') or die('No direct access');
+
+return new MediaUploadArea([
+    'module'     => 'my_module',
+    'section_id' => $section_id,
+    'folder'     => "my_module/$section_id",
+    'max_files'  => 10,
+    'max_width'  => 1920,
+    'max_height' => 1080,
+    'format'     => 'webp',
+]);
+```
+
+```php
+// modify.php, inside the form ($saved: list of paths)
+$area = require __DIR__ . '/upload_area.php';
+echo $area->render('images', $saved, 'Gallery');
+```
+
+```php
+// save.php, after the checks for rights and FTAN
+$area  = require __DIR__ . '/upload_area.php';
+$paths = $area->paths($_POST['images'] ?? []);
+
+$database->query('UPDATE `{TP}mod_my_module` SET `images` = ? WHERE `section_id` = ?', [json_encode($paths), $section_id]);
+if (!$database->hasError()) {
+    $area->removeUnused($paths);
+}
+```
+
+```php
+// view.php
+foreach ($saved as $path) {
+    echo '<img src="' . h(MediaLibrary::url($path)) . '" alt="">';
+}
+```
+
+| Option                    | Default                       | Meaning                                                                                 |
+|---------------------------|-------------------------------|-----------------------------------------------------------------------------------------|
+| `module`                  | required                      | directory of your module                                                                |
+| `folder`                  | required                      | target folder below `media/`. Created and marked as yours ([Module folders](#module-folders)) |
+| `section_id`              | `0`                           | **required for page modules**: decides who may upload                                   |
+| `max_files`               | `1`                           | largest number of images. With `1` a new image replaces the old one                     |
+| `max_width`, `max_height` | `0` = any                     | larger images are shrunk in proportion, smaller ones never enlarged                     |
+| `format`                  | `''` = keep                   | `webp`, `avif`, `png` or `jpg`. As JPG, transparent parts become white                  |
+| `quality`                 | `0` = 88, AVIF 75             | 1–100 for JPG, WebP and AVIF                                                            |
+| `types`                   | `jpg, png, gif, webp, avif`   | what may be uploaded, as a list or a text; `bmp` and `svg` are possible too              |
+| `full_access`             | `''` = nobody                 | `superadmin` or `admin` may change the folder in the media library. Counts when the folder is first marked |
+
+A wrong option throws an `InvalidArgumentException`, so mistakes show at once.
+
+| Method                           | Meaning                                                                                    |
+|----------------------------------|--------------------------------------------------------------------------------------------|
+| `render($name, $paths, $label)`  | HTML of the field; brings its CSS and JS                                                   |
+| `paths($posted)`                 | the posted paths, checked: existing images of this folder, no more than `max_files`        |
+| `removeUnused($paths)`           | deletes the other images in the folder that are older than a day; returns how many         |
+| `mayUpload($admin)`              | whether this user may upload here                                                          |
+
+Good to know:
+
+- **Always send the posted value through `paths()`.** It comes from the browser.
+- The field posts `images[]`, with `max_files` 1 a plain `image` (`''` = none). `paths()`
+  takes both and always returns a list. If all images were removed, `images` is missing.
+- Paths are relative to the media directory (`my_module/42/photo.webp`). `paths()` only
+  knows the area's own folder: images saved elsewhere before are dropped.
+- **Who may upload:** with `section_id`, whoever may edit that page and use the module; no
+  media right is needed. Without it, the right `media_upload`. Others see the images only.
+- The options stay on the server. The browser gets a key, so folder, size and format cannot
+  be changed there.
+- **The original is not kept.** An image that fits already is saved as it came, with its
+  EXIF data. SVG and animated images are never changed.
+- If something cannot be converted, the image is saved as it came, and the user is told.
+- Images are uploaded before the form is saved. `removeUnused()` clears away what was
+  removed or never saved. **Use it only if the folder belongs to this one area**:
+  everything else in it counts as unused. Without it, such images stay; users cannot delete
+  them, because the folder is marked (administrators can, with `full_access`).
+- After each change the field fires a bubbling `change`. A form is not sent while images
+  are on their way.
+- An area that comes into the page later is found by itself with htmx, else call
+  `WbceMediaUploader.scan(container)`. Its script and CSS have to be on the page then.
+
+`action.php` is the page's own endpoint. It may change without notice; modules use the
+classes behind it.
+
+### Your own form, the user's folder
+
+`addFile()` checks the user's rights and home folder, cleans the name, refuses blocked
+types and never overwrites. The form needs `enctype="multipart/form-data"` and
+`$admin->getFTAN()`. In `save.php`:
+
+```php
+require '../../config.php';
+$admin_header = false;
+require WB_PATH . '/modules/admin.php';          // rights for the page
+
+if (!$admin->checkFTAN()) {
+    $admin->print_header();
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'], ADMIN_URL . '/pages/modify.php?page_id=' . $page_id);
+}
+if (!$section_id || (int) $section['page_id'] !== $page_id || $section['module'] !== 'my_module') {
+    $admin->print_header();
+    $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL . '/pages/index.php');
+}
+
+$file = $_FILES['photo'] ?? null;
+if (is_string($file['tmp_name'] ?? null) && $file['error'] === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])) {
+    try {
+        $path = MediaLibrary::forUser($admin)->addFile('photos', $file['name'], $file['tmp_name']);
+        $url  = MediaLibrary::url($path);        // photos/my-photo.jpg → https://…/media/photos/my-photo.jpg
+    } catch (DomainException $e) {
+        Lang::loadLanguage(ADMIN_PATH . '/media');
+        $error = L_('MEDIA_LIBRARY:' . $e->getMessage());
+    }
+}
+```
+
+Use the returned path, not the name you sent: it may have been changed. The folder has to
+exist; `createFolder()` makes one.
+
+### Large files in pieces
+
+`MediaUpload` puts a file together from pieces, so the server's upload limits do not
+matter and an interrupted upload can go on. Your endpoint checks rights and FTAN, then
+hands over each request:
+
+```php
+$upload = new MediaUpload(MediaLibrary::forUser($admin), session_id());
+$answer = $upload->receive($id, $folder, $name, $offset, $total, $_FILES['chunk'] ?? []);
+```
+
+| Value     | Meaning                                                                            |
+|-----------|------------------------------------------------------------------------------------|
+| `$id`     | chosen by the browser, one per file: 8–64 characters from `A–Z a–z 0–9 _ -`        |
+| `$offset` | where this piece starts, in bytes                                                  |
+| `$total`  | size of the whole file                                                             |
+| `$answer` | `['path' => null, 'offset' => 4194304]`: send on from there; `path` is set when done |
+
+`MediaUpload::chunkSize()` tells the browser how large a piece may be. Always go on from
+the `offset` in the answer. Pieces of abandoned uploads are deleted after a day. Errors
+are `DomainException`s, as with `addFile()`.
+
+* * *
+
+## Module folders
+
+A module that builds its paths from IDs (`my_module/42/7/photo.jpg`) is invisible to the
+usage search. It gets its folder from the library, which marks it with a `.dirinfo`
+file:
+
+```php
+$dir = MediaLibrary::moduleFolder("my_module/$sectionId", 'my_module');
+if ($dir !== null) {
+    move_uploaded_file($file['tmp_name'], $dir . '/' . MediaLibrary::cleanName($file['name']));
+}
+```
+
+- Users can look at the files but not change them, not even the SuperAdmin. The module
+  itself is free to do as it likes.
+- To let administrators change them: `moduleFolder(…, fullAccess: 'admin')`, or
+  `'superadmin'` for user 1 only. The mark then says `full_access = "admin"`.
+- `cleanName()` throws a `DomainException` for blocked types.
+- `move_uploaded_file()` overwrites. Pick a free name yourself.
+- `addFile()` with `forUser()` does **not** work here: the mark takes the user's rights
+  away, except from those with full access. With `forModule()` it does, and it finds a free name and cleans it:
+
+```php
+$path = MediaLibrary::forModule("my_module/$sectionId", 'my_module')?->addFile("my_module/$sectionId", $file['name'], $file['tmp_name']);
+```
+
+  `forModule()` does not ask for any rights: check them first. It knows only this folder.
+  It takes `fullAccess` too.
+
+All about marks, upgrades and when *not* to mark:
+[docs/reference/MediaLibrary.md](../../docs/reference/MediaLibrary.md).
+
+* * *
+
+## PHP classes
+
+In `framework/Media/`, loaded automatically. **Paths are relative to the media
+directory**, with `/` and without a leading slash; `''` is the media directory itself.
+
+### MediaLibrary
+
+```php
+$lib = MediaLibrary::forUser($admin);            // rights and home folder of the user
+$new = $lib->browse('photos/team', ['sort' => 'new'])['files'] ?? [];
+```
+
+| Method                                 | Returns                                                                     |
+|----------------------------------------|-----------------------------------------------------------------------------|
+| `browse($path, $filter)`               | `folders`, `files`, `size`; `null` if this user has no such folder          |
+| `tree($types)`                         | the folder tree from the user's top folder down                             |
+| `types()`                              | all extensions there are, with count and kind                               |
+| `summary($path, $types)`               | number, size and last change, subfolders included                           |
+| `file($path)`, `folder($path)`         | one entry or canonical path; `null` if there is none for this user          |
+| `absolute($path)`                      | path on the server, `null` likewise                                         |
+| `dimensions($entry)`                   | `[width, height]` as the browser shows the image                            |
+| `may($right, $path)`                   | whether the user may do this in the folder                                  |
+| `mayChange($right, $path)`             | the same for the file or folder itself: `rename`, `delete`                  |
+| `home()`                               | the user's top folder, `''` = all of `media/`; `null` = no access           |
+| `moduleOf($path)`                      | the module a folder belongs to: `owner`, `label`, `allow`, `folder`, and `full` (this user may do everything there); or `null` |
+| `contents($path)`                      | paths of the file or folder and of everything in it                         |
+| `checkUpload($folder, $name)`          | nothing; throws if `addFile()` would refuse this name or folder             |
+| `createFolder($parent, $name)`         | path of the new folder                                                      |
+| `addFile($folder, $name, $source)`     | path of the file; `$source` is moved                                        |
+| `rename($path, $name)`                 | new path; a file keeps its ending                                           |
+| `move($path, $folder)`, `copy(…)`      | new path                                                                    |
+| `delete($path)`                        | nothing; a folder goes with everything in it                                |
+
+Static: `url($path)`, `pathOf($url)` (its opposite), `cleanName($name)`,
+`moduleFolder()`, `claimFolder()`, `forModule()` ([Module folders](#module-folders)),
+`elfinderInstalled()`.
+
+`browse()` filters, all optional:
+
+| Key             | Meaning                                                                         |
+|-----------------|---------------------------------------------------------------------------------|
+| `q`             | part of the file name                                                           |
+| `from`, `until` | modification time as a timestamp; `from` included, `until` not                  |
+| `types`         | list of extensions; `''` stands for files without one                           |
+| `show`          | paths that are listed whatever their type                                       |
+| `sort`          | `name`, `za`, `new`, `old`, `big`, `small`, `type`                              |
+
+`q`, `from` and `until` search all subfolders. A file is an array with `path`, `name`,
+`stem`, `ext`, `kind`, `size` and `mtime`.
+
+Rights are `view`, `upload`, `rename`, `delete` and `create`. Moving needs `rename`, plus
+`upload` (a file) or `create` (a folder) at the destination.
+
+**Errors:** everything that writes throws a `DomainException`. Its message is a key of
+`MEDIA_LIBRARY` in [languages.php](languages.php), such as `ERR_RIGHTS` or `ERR_TYPE`.
+
+**`rename()`, `move()` and `delete()` do not look for uses.** Ask `MediaUsage` first.
+
+### MediaUsage
+
+```php
+$places = (new MediaUsage($database))->find(['photos/team.jpg']);
+$inUse  = in_array(MediaUsage::USED, array_column($places['photos/team.jpg'] ?? [], 'level'), true);
+```
+
+`USED` protects a file. `MAYBE` (only part of the path fits) and `OLD` (in a version
+history) are hints. Nothing found means "no use found", not "unused". For a folder, search
+for everything in it: `find($lib->contents($path))`.
+
+### MediaEditor
+
+```php
+$copy = (new MediaEditor($lib))->saveCopy('photos/team.jpg', [4000, 3000], [
+    ['turn', 90],                    // clockwise: 90, 180, 270
+    ['flip', 'x'],                   // x = left and right, y = top and bottom
+    ['crop', 0, 500, 3000, 2250],    // left, top, width, height
+    ['size', 800],                   // new width, the height follows
+]);                                  // photos/team-800x600.jpg
+
+(new MediaEditor($lib))->saveCopy('photos/logo.png', [400, 200], [], 'webp');  // photos/logo.webp
+```
+
+The second argument is the current size from `dimensions()`. Each step counts in the
+pixels the steps before it have left. Not for SVG and animated images; images only get
+smaller. The copy has no EXIF data.
+
+The optional fourth argument converts: `webp`, `avif`, `png` or `jpg`, with or without steps.
+`MediaEditor::fit($file, $name, $width, $height, $format, $quality)` makes a received file
+ready before it is saved; the upload area uses it.
+
+`canEdit($entry)` tells whether an image can be edited here; `$entry` comes from
+`$lib->file()`. `MediaEditor::formats()` lists what this server can write. As JPG, transparent parts become
+white.
+
+### MediaThumbs
+
+```php
+$file = $lib->file('photos/team.jpg');
+$src  = $file === null ? '' : (new MediaThumbs($lib))->url($file);
+```
+
+The address of a preview of up to 520 px, for the backend: `''` for anything but images.
+It is made on the first request, as AVIF, else WebP; where neither works, the image itself
+is shown. Previews live in `temp/media_thumbs/`, which can be emptied at any time.
+
+Not for the website: a preview that does not exist yet needs a logged-in user.
+
+* * *
+
+## The page
+
+### What users can do
+
+Look at files as tiles or as a list, search by name, filter by period and by file type,
+sort, upload by button or drag and drop, create folders, find uses, rename, move, copy and
+delete, and turn, mirror, crop, shrink and convert images (WebP, AVIF, PNG, JPG). The
+keyboard button lists all shortcuts.
+
+### Rights
+
+The five rights of a group (`media_view`, `media_upload`, `media_rename`, `media_delete`,
+`media_create`), the user's home folder as a hard border, and module folders. Only the
+SuperAdmin may change a file that is in use, after a warning.
+
+Module folders are closed to everybody, unless the module lets administrators in
+([Module folders](#module-folders)). A notice in the folder says what applies.
+
+Blocked file types come from the setting `rename_files_on_upload`. Files a web server may
+run (`php`, `phtml`, `cgi`, `htaccess`, …) are refused whatever it says.
+
+### Home folders
+
+A user's home folder is stored in `users.home_folder` (Users → edit). Nothing is written
+into the folder. Everyone who sees more than that folder finds it marked: green, with an
+outlined icon. In the folder and below it a notice says whose it is. Names are shown to
+administrators and to users with the right `users_view`; others only read that it belongs
+to a user. `UserManager::homeFolderOwners()` returns the list.
+
+### Files
+
+| File                                | Purpose                                                              |
+|-------------------------------------|----------------------------------------------------------------------|
+| `index.php`                         | the page; with `?pick=1` the bare page inside the picker             |
+| `browse.php`                        | the parts of the page htmx fetches; reads only                       |
+| `action.php`                        | everything that changes something: POST with FTAN, answers with JSON |
+| `thumb.php`                         | makes a preview on its first request                                 |
+| `MediaView.php`                     | values for the templates                                             |
+| `media.js`, `media-edit.js`         | selection, keyboard, uploads, dialogs; the image editor              |
+| `media.css`                         | styles; every class starts with `mt-`                                |
+| `languages.php`                     | texts in English and German, group `MEDIA_LIBRARY`                   |
+| `framework/Media/`                  | the classes that do the work                                         |
+| `include/MediaPicker/`              | the picker for fields and editors                                    |
+| `include/MediaUploader/`            | script, styles, texts and endpoint of the upload area                |
+| `templates/theme_fallbacks/templates/media*.twig` | the markup                                             |
+
+### What is kept where
+
+| Where                 | What                                                                     |
+|-----------------------|--------------------------------------------------------------------------|
+| `wbce_media`          | cookie, one year: view, order, details panel, tile size                  |
+| `wbce_media_types`    | cookie, one year: file types to show                                     |
+| `wbce_media_dir`      | cookie, until the browser is closed: folder shown last, for the picker   |
+| `MEDIA_UPLOAD_AREAS`  | session: the settings of the upload areas on the user's pages            |
+| `temp/media_thumbs/`  | previews                                                                 |
+| `var/media_uploads/`  | pieces of uploads that are not complete yet                              |
+
+### Tests
+
+`tests/Framework/Media*Test.php`, and `HomeFolderTest.php` for home folders; in the
+repository only:
+
+```bash
+php phpunit.phar --filter "^(Media|HomeFolder)" tests/Framework
+```

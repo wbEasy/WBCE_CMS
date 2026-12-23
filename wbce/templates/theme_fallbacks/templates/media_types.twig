@@ -1,0 +1,12 @@
+{# media_types.twig — type filter: every file type there is, with its number of
+   files. Nothing ticked = no filter. Behaviour in media.js. #}
+<header><b>{{ L_('MEDIA_LIBRARY:TYPES') }}</b><button type="button" class="b" data-act="clear-types"{{ chosen ? '' : ' disabled' }}>{{ L_('MEDIA_LIBRARY:TYPES_ALL') }}</button></header>
+{% for g in groups %}
+<fieldset>
+    <label class="g"><input type="checkbox"><span>{{ g.label }}</span><small>{{ g.count }}</small></label>
+    <div>
+        {% for t in g.types %}<label><input type="checkbox" value="{{ t.ext|e }}"{{ t.on ? ' checked' : '' }}><span>{{ t.label|e }}</span><small>{{ t.count }}</small></label>{% endfor %}
+    </div>
+</fieldset>
+{% endfor %}
+<p>{{ L_('MEDIA_LIBRARY:TYPES_NOTE') }}</p>

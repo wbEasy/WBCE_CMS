@@ -1,0 +1,15 @@
+{# media_pick.twig — the media library as the page inside the file picker
+   (admin/media/index.php, opened by include/MediaPicker). Styles and
+   scripts come from the asset queue. #}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE|lower }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ L_('MENU:MEDIA') }}</title>
+</head>
+<body class="mt-bare">
+{% include 'media.twig' %}
+</body>
+</html>

@@ -1,8 +1,9 @@
 # MediaPicker
 
 The one way to let someone pick a file of the media library. Editors, dialogs and
-modules call it; only `MediaPickerConfig.php` knows which file manager opens (currently
-elFinder, in a popup).
+modules call it; only `MediaPickerConfig.php` knows what opens: the core's media library in a `<dialog>`,
+or elFinder in a popup as long as `modules/elfinder/` exists. The dialog lies above every
+other dialog on the page, so it may be opened from inside one.
 
 ## Image field
 
@@ -29,7 +30,10 @@ if (window.WbceMediaPicker && WbceMediaPicker.available()) {
 }
 ```
 
-`open()` returns `false` when no file manager is installed. Only one pick is open at a time:
+Several files at once: `multiple: true`, then `onSelect(files)` gets a list of
+`{url, title}`. elFinder gives one file at a time, so the list has one entry there.
+
+`open()` returns `false` when the user has no right to see media (`media_view`). Only one pick is open at a time:
 a new `open()` replaces an earlier one that was closed without a choice.
 
 ## Pages without the asset queue
@@ -38,5 +42,5 @@ a new `open()` replaces an earlier one that was closed without a choice.
 - Loaded by a script: fetch `include/MediaPicker/defaults.php`, store the answer in
   `window.WbceMediaPickerConfig`, then load `MediaPicker.js`.
 
-Do not open `modules/elfinder/ef/elfinder_postmessage.php` yourself. It stays for older
-third-party modules.
+Do not open `modules/elfinder/ef/elfinder_postmessage.php` or `admin/media/index.php?pick=1`
+yourself. The first is gone on sites without elFinder.

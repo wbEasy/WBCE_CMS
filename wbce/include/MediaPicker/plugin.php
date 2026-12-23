@@ -3,7 +3,7 @@
  * include/MediaPicker/plugin.php — I::loadPlugin('include/MediaPicker') entry point.
  *
  * Turns a plain text input holding an image URL into a picker: a button that
- * opens elFinder, a thumbnail of what is set, a hover preview and a lightbox.
+ * opens the media library, a thumbnail of what is set, a hover preview and a lightbox.
  * Nothing about it is specific to one form — a consumer adds one attribute to
  * an input it already has:
  *
@@ -20,11 +20,10 @@
  *   data-media-picker-base="…"    base URL for resolving a relative value
  *                                 (default WB_URL, handed over below)
  *
- * elFinder is OPTIONAL. Without it the script still renders the thumbnail,
- * the hover preview and the lightbox — everything that needs no file manager —
- * and omits the button, because a button that opens nothing is worse than a
- * field someone types into. That is why the bridge URL is handed to the script
- * instead of being hardcoded there: the script cannot test for a module.
+ * A user without media rights still gets the thumbnail, the hover preview and
+ * the lightbox, but no button: one that opens nothing is worse than a field
+ * someone types into. That is why the address is handed to the script instead
+ * of being hardcoded there.
  *
  * License: GPL v2, like the rest of WBCE.
  *
@@ -45,5 +44,5 @@ require_once __DIR__ . '/MediaPickerConfig.php';
 I::insertJsCode(MediaPickerConfig::inlineJs(), 'body_late', 'wbce-media-picker-config');
 
 // So a caller can tell whether picking is possible at all (e.g. to word its
-// own hint differently) without repeating the file test.
+// own hint differently) without repeating the test.
 return MediaPickerConfig::bridgeUrl();

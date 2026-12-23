@@ -1,0 +1,292 @@
+<?php
+/**
+ * framework/Media/MediaUploadArea.php — class MediaUploadArea
+ *
+ * An upload field for images in a module's form.
+ * For modules: yes — the ready-made field, see admin/media/README.md.
+ *
+ * @package    WBCE\Media
+ * @author     Christian M. Stefan  (https://www.wbEasy.de)
+ * @copyright  2026 Christian M. Stefan
+ * @copyright  2026 WBCE CMS Project
+ * @since      WBCE 1.7.0
+ * @license    GNU/GPL v2 https://www.gnu.org/licenses/gpl-2.0.html
+ */
+
+declare(strict_types=1);
+
+defined('WB_PATH') or die('No direct access');
+
+/**
+ * An upload field for images in the form of a module. The images go to the
+ * module's own folder, shrunk and converted as the module wants it.
+ *
+ *   $area = new MediaUploadArea([
+ *       'module'     => 'my_module',
+ *       'section_id' => $section_id,
+ *       'folder'     => "my_module/$section_id",
+ *       'max_files'  => 10,
+ *       'max_width'  => 1920,
+ *       'format'     => 'webp',
+ *   ]);
+ *   echo $area->render('images', $saved);              // modify.php
+ *   $paths = $area->paths($_POST['images'] ?? []);     // save.php
+ *
+ * The browser never learns the settings: render() keeps them in the session and
+ * hands out a key. include/MediaUploader/upload.php reads them there, so nobody
+ * can choose another folder, size or format.
+ *
+ * All options and an example: admin/media/README.md.
+ */
+final class MediaUploadArea
+{
+    private const DEFAULTS = [
+        'module'     => '',      // directory of the module
+        'section_id' => 0,       // for page modules
+        'folder'     => '',      // below the media directory
+        'max_files'  => 1,
+        'max_width'  => 0,       // 0 = any
+        'max_height' => 0,
+        'format'     => '',      // webp, avif, png, jpg; '' keeps it
+        'quality'    => 0,       // 0 = default
+        'types'      => ['jpg', 'png', 'gif', 'webp', 'avif'],
+        'full_access' => '',     // superadmin, admin: who may change the folder in the media library
+    ];
+
+    /** What "types" may contain. */
+    private const TYPES = ['jpg', 'png', 'gif', 'webp', 'avif', 'bmp', 'svg'];
+
+    /** Where the session keeps the settings, and of how many areas. */
+    private const SESSION = 'MEDIA_UPLOAD_AREAS';
+    private const KEPT    = 100;
+
+    private array $settings;
+
+    /**
+     * @param array $settings see DEFAULTS; module and folder are required
+     * @throws InvalidArgumentException a mistake in the module's code
+     */
+    public function __construct(array $settings, private ?string $mediaDir = null)
+    {
+        $unknown = array_diff_key($settings, self::DEFAULTS);
+        if ($unknown) {
+            throw new InvalidArgumentException('MediaUploadArea: unknown option ' . implode(', ', array_keys($unknown)));
+        }
+        $s = array_replace(self::DEFAULTS, $settings);
+        foreach (self::DEFAULTS as $key => $default) {
+            if (is_int($default)) {
+                $s[$key] = max(0, (int) $s[$key]);
+            }
+        }
+        $s['max_files'] = max(1, $s['max_files']);
+        $s['folder']    = trim(str_replace('\\', '/', (string) $s['folder']), '/');
+        $s['format']    = strtr(strtolower((string) $s['format']), ['jpeg' => 'jpg']);
+        $types          = is_array($s['types']) ? $s['types'] : explode(',', (string) $s['types']);
+        $s['types']     = array_values(array_unique(array_map(
+            static fn ($type): string => strtr(strtolower(trim((string) $type, " .\t\n")), ['jpeg' => 'jpg']),
+            $types
+        )));
+
+        if (!is_string($s['module']) || $s['module'] === '' || $s['folder'] === '') {
+            throw new InvalidArgumentException('MediaUploadArea: "module" and "folder" are required');
+        }
+        if (!in_array($s['format'], ['', 'webp', 'avif', 'png', 'jpg'], true)) {
+            throw new InvalidArgumentException('MediaUploadArea: unknown format ' . $s['format']);
+        }
+        if (!$s['types'] || array_diff($s['types'], self::TYPES)) {
+            throw new InvalidArgumentException('MediaUploadArea: "types" may contain ' . implode(', ', self::TYPES));
+        }
+        if (!in_array($s['full_access'], ['', ...MediaLibrary::FULL_ACCESS], true)) {
+            throw new InvalidArgumentException('MediaUploadArea: "full_access" may be ' . implode(' or ', MediaLibrary::FULL_ACCESS));
+        }
+        $this->settings = $s;
+    }
+
+    // ── In the module's form ────────────────────────────────────────────────
+
+    /**
+     * The field. Without the right to upload it shows the images only.
+     *
+     * With max_files 1 it posts one path ('' = none), else a list: name[].
+     *
+     * @param string              $name  name of the form field
+     * @param string|list<string> $paths what is saved, as paths() has returned it
+     * @param string              $label shown above the field
+     */
+    public function render(string $name, string|array $paths = [], string $label = ''): string
+    {
+        global $admin;
+        Lang::loadLanguage(WB_PATH . '/include/MediaUploader');
+        $dir = INCLUDE_URL . '/MediaUploader';
+        I::insertCssFile($dir . '/media-uploader.css', 'head_late', [], 'wbce-media-uploader-css');
+        I::insertJsFile($dir . '/MediaUploader.js', 'body_late', [], 'wbce-media-uploader-js');
+
+        $s     = $this->settings;
+        $may   = $admin instanceof Admin && $this->mayUpload($admin);
+        $files = array_map(static fn (string $path): array => ['path' => $path, 'url' => MediaLibrary::url($path)], $this->paths($paths));
+        $text  = static fn (string $key): string => L_('MEDIA_UPLOADER:' . $key);
+        $facts = [strtoupper(implode(', ', $s['types']))];
+        if ($s['max_files'] > 1) {
+            $facts[] = sprintf($text('UP_TO'), $s['max_files']);
+        }
+        $config = [
+            'name'  => $name . ($s['max_files'] > 1 ? '[]' : ''),
+            'max'   => $s['max_files'],
+            'types' => $s['types'],
+            'files' => $files,
+        ] + ($may ? [
+            'url'   => $dir . '/upload.php',
+            'key'   => $this->remember(),
+            'token' => $admin->getFTAN(false),
+            'chunk' => MediaUpload::chunkSize(),
+            'text'  => array_combine(
+                ['remove', 'full', 'type', 'failed', 'wait', 'changed'],
+                array_map($text, ['REMOVE', 'FULL', 'TYPE', 'FAILED', 'WAIT', 'NOT_CONVERTED'])
+            ),
+        ] : []);
+        $accept = implode(',', array_map(static fn (string $t): string => $t === 'jpg' ? '.jpg,.jpeg' : '.' . $t, $s['types']));
+
+        return '<div class="wmu" role="group"' . ($label !== '' ? ' aria-label="' . h($label) . '"' : '')
+            . ' data-media-uploader="' . h((string) json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . '">'
+            . ($label !== '' ? '<div class="wmu-label">' . h($label) . '</div>' : '')
+            . '<ul class="wmu-list"></ul>'
+            . ($may ? '<label class="wmu-drop"><input type="file" accept="' . h($accept) . '"' . ($s['max_files'] > 1 ? ' multiple' : '') . '>'
+                . '<span><b>' . h($text($s['max_files'] > 1 ? 'CHOOSE_MANY' : 'CHOOSE_ONE')) . '</b> ' . h($text('OR_DROP')) . '</span>'
+                . '<small>' . h(implode(' · ', $facts)) . '</small></label>'
+                . '<ul class="wmu-say" role="status"></ul>' : '')
+            . '</div>';
+    }
+
+    /**
+     * What the form has sent, checked: images that exist in this area's folder,
+     * each once, no more than max_files, in the order of the form. Relative to
+     * the media directory; MediaLibrary::url() makes an address of it.
+     *
+     * @param mixed $posted $_POST[$name], or saved paths
+     * @return list<string>
+     */
+    public function paths(mixed $posted): array
+    {
+        $wanted = array_filter(is_array($posted) ? $posted : [$posted], static fn ($p): bool => is_string($p) && $p !== '');
+        if (!$wanted) {
+            return [];                               // creates no folder just for looking
+        }
+        $library = $this->library();
+        $paths   = [];
+        foreach ($library ? $wanted : [] as $path) {
+            $file = $library->file($path);
+            if ($file !== null && $file['kind'] === 'image') {
+                $paths[] = $file['path'];
+            }
+        }
+        return array_slice(array_values(array_unique($paths)), 0, $this->settings['max_files']);
+    }
+
+    /**
+     * Delete the images in the folder that are not in $keep. Only for an area
+     * with a folder of its own: everything else in there counts as unused. Not
+     * in subfolders, and nothing of the last 24 hours, which may belong to a
+     * form that is still open.
+     *
+     * @param list<string> $keep what was saved, from paths()
+     * @return int number of deleted files
+     */
+    public function removeUnused(array $keep): int
+    {
+        $library = $this->library();
+        $count   = 0;
+        foreach ($library?->browse($this->settings['folder'])['files'] ?? [] as $file) {
+            if ($file['kind'] === 'image' && $file['mtime'] < time() - 86400 && !in_array($file['path'], $keep, true)) {
+                try {
+                    $library->delete($file['path']);
+                    $count++;
+                } catch (DomainException) {
+                    // stays until next time
+                }
+            }
+        }
+        return $count;
+    }
+
+    // ── In the endpoint ─────────────────────────────────────────────────────
+
+    /** The area render() gave this key to in this session. */
+    public static function fromKey(string $key): ?self
+    {
+        $settings = ((array) WbceSession::get(self::SESSION, []))[$key] ?? null;
+        return is_array($settings) ? new self($settings) : null;
+    }
+
+    /**
+     * Page modules (section_id is set): the user may edit the page and use the
+     * module, like modules/admin.php. All others: the right media_upload.
+     */
+    public function mayUpload(Admin $admin): bool
+    {
+        if (!$admin->is_authenticated()) {
+            return false;
+        }
+        if ($this->settings['section_id'] === 0) {
+            return $admin->get_permission('media_upload');
+        }
+        $section = $GLOBALS['database']->fetchRow(
+            'SELECT `page_id`, `module` FROM `{TP}sections` WHERE `section_id` = ?',
+            [$this->settings['section_id']]
+        );
+        return $section
+            && $section['module'] === $this->settings['module']
+            && $admin->get_permission('pages_modify')
+            && $admin->get_permission($section['module'], 'module')
+            && $admin->get_page_permission((int) $section['page_id']);
+    }
+
+    /**
+     * Take one piece of an image, see MediaUpload::receive(). When it is
+     * complete it is made to fit and saved; an original is not kept.
+     *
+     * @param string $owner whose upload it is: session_id()
+     * @return array{offset: int, path: ?string, url?: string, converted?: bool}
+     * @throws DomainException message = key of MEDIA_LIBRARY
+     */
+    public function receive(string $owner, string $id, string $name, int $offset, int $total, array $piece): array
+    {
+        $s    = $this->settings;
+        $name = MediaLibrary::cleanName($name);
+        if (!in_array(strtr(pathinfo($name, PATHINFO_EXTENSION), ['jpeg' => 'jpg']), $s['types'], true)) {
+            throw new DomainException('ERR_TYPE');
+        }
+        $library = $this->library();
+        if ($library === null) {
+            throw new DomainException('ERR_WRITE');
+        }
+        $ok     = true;
+        $answer = (new MediaUpload($library, $owner))->receive(
+            $id, $s['folder'], $name, $offset, $total, $piece,
+            static function (string $file) use ($s, $name, &$ok): string {
+                ['name' => $new, 'ok' => $ok] = MediaEditor::fit($file, $name, $s['max_width'], $s['max_height'], $s['format'], $s['quality']);
+                return $new;
+            }
+        );
+        return $answer['path'] === null
+            ? $answer
+            : $answer + ['url' => MediaLibrary::url($answer['path']), 'converted' => $ok];
+    }
+
+    // ── Internals ───────────────────────────────────────────────────────────
+
+    private function library(): ?MediaLibrary
+    {
+        return MediaLibrary::forModule($this->settings['folder'], $this->settings['module'], $this->mediaDir, $this->settings['full_access']);
+    }
+
+    /** Keep the settings in the session; the same area always has the same key. */
+    private function remember(): string
+    {
+        $key   = substr(hash('sha256', (string) json_encode($this->settings)), 0, 32);
+        $areas = (array) WbceSession::get(self::SESSION, []);
+        unset($areas[$key]);
+        $areas[$key] = $this->settings;
+        WbceSession::set(self::SESSION, array_slice($areas, -self::KEPT, null, true));
+        return $key;
+    }
+}

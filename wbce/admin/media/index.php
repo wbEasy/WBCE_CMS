@@ -10,13 +10,54 @@
  * @license GNU GPL2 (or any later version)
  */
 
-// Print admin header
-require('../../config.php');
-require_once(WB_PATH . '/framework/class.admin.php');
-$admin = new admin('Media', 'media');
+/**
+ * Media page. While modules/elfinder exists it shows elFinder; without the
+ * folder (removed or renamed) the core's own media library.
+ *
+ * With ?pick=1 it is the page inside the file picker (include/MediaPicker):
+ * the library without the backend around it, and a button to take the file.
+ *
+ * The library is one page with parts that htmx reloads from browse.php; what
+ * only concerns the browser (selection, keyboard, menu) is in media.js.
+ */
 
-$noPage = false;
-$modulePath = WB_PATH . '/modules/elfinder/';
-include('../../modules/elfinder/tool.php');
+require '../../config.php';
 
+$pick = isset($_GET['pick']);
+
+if (!$pick && MediaLibrary::elfinderInstalled()) {
+    $admin      = new Admin('Media', 'media');
+    $noPage     = false;
+    $modulePath = WB_PATH . '/modules/elfinder/';
+    include WB_PATH . '/modules/elfinder/tool.php';
+    $admin->print_footer();
+    exit;
+}
+
+require_once __DIR__ . '/MediaView.php';
+
+$admin = $pick ? new Admin('Media', 'media_view', false) : new Admin('Media', 'media');
+$media = MediaView::forUser($admin);
+
+Alerts::ensureToastAssets();
+I::insertCssFile(ADMIN_URL . '/media/media.css', 'head_late');
+I::loadPlugin('include/wbeSelect');
+I::insertJsFile(INCLUDE_URL . '/htmx/htmx.min.js', 'body_late');
+I::insertJsFile(ADMIN_URL . '/media/media-edit.js', 'body_late');
+I::insertJsFile(ADMIN_URL . '/media/media.js', 'body_late');
+
+if ($pick) {
+    I::insertCssFile(array_map(
+        static fn (string $css): string => get_url_from_path($admin->correct_theme_source('../css/' . $css)),
+        ['cp_chrome.css', 'cp_theme.css', 'cp_alerts.css']
+    ), 'head_early');
+    I::insertCssFile(INCLUDE_URL . '/font-awesome/css/font-awesome.css', 'head_early');
+    Admin::insertSessionNotice();
+    ob_start();
+    $admin->getThemeFile('media_pick.twig', $media->page($_GET, true));
+    echo I::doFilter((string) ob_get_clean());
+    exit;
+}
+
+$admin->getThemeFile('media.twig', $media->page($_GET));
 $admin->print_footer();

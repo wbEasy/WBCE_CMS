@@ -2,9 +2,10 @@
 /**
  * include/MediaPicker/MediaPickerConfig.php
  *
- * The server side of the media picker: which file manager opens, and the
- * settings the script needs. This is the ONLY place in the core that knows the
- * address of the file manager. Editors and modules never build it themselves —
+ * The server side of the media picker: which page opens, and the settings the
+ * script needs. That is the core's media library (admin/media/) in a dialog, or
+ * elFinder in a popup as long as modules/elfinder exists. This is the ONLY place
+ * in the core that knows the address. Editors and modules never build it themselves —
  * they call WbceMediaPicker.open() (see MediaPicker.js and README.md).
  *
  * Three ways to get the script into a page:
@@ -22,14 +23,21 @@ defined('WB_PATH') or die('No direct access allowed');
 
 final class MediaPickerConfig
 {
-    /** Path of the page that opens as the picker, below WB_PATH / WB_URL. */
-    private const BRIDGE = '/modules/elfinder/ef/elfinder_postmessage.php';
+    /** elFinder's page for picking; as long as the module is there, it is used. */
+    private const ELFINDER = '/modules/elfinder/ef/elfinder_postmessage.php';
 
-    /** Address of the picker page, '' where no file manager is installed. */
+    private static function elfinder(): bool
+    {
+        return is_file(WB_PATH . self::ELFINDER);
+    }
+
+    /** Address of the picker page, '' if the user may not see the media library. */
     public static function bridgeUrl(): string
     {
-        // The bridge lives in an optional module: the file's presence IS the test.
-        return is_file(WB_PATH . self::BRIDGE) ? WB_URL . self::BRIDGE : '';
+        if (self::elfinder()) {
+            return WB_URL . self::ELFINDER;
+        }
+        return (new Admin())->get_permission('media_view') ? ADMIN_URL . '/media/index.php?pick=1' : '';
     }
 
     /** Whether a file can be picked at all. */
@@ -45,13 +53,13 @@ final class MediaPickerConfig
         $keys = [
             'choose' => 'CHOOSE', 'change' => 'CHANGE', 'clear'  => 'CLEAR',
             'enlarge' => 'ENLARGE', 'close' => 'CLOSE', 'missing' => 'MISSING',
-            'noPick' => 'NO_PICK',
+            'title' => 'TITLE',
         ];
         $i18n = [];
         foreach ($keys as $js => $key) {
             $i18n[$js] = L_('MEDIA_PICKER:' . $key);
         }
-        return ['bridge' => self::bridgeUrl(), 'base' => WB_URL, 'i18n' => $i18n];
+        return ['bridge' => self::bridgeUrl(), 'popup' => self::elfinder(), 'base' => WB_URL, 'i18n' => $i18n];
     }
 
     /** The settings as a statement for a <script> block. */

@@ -10,6 +10,10 @@
 ### Fixed
 - **A cancelled pick could still be applied.** Closing the file window without choosing left its listener waiting; the next file picked was then also written to the image or dialog of the earlier attempt.
 
+### Removed
+- `elfinder_tinymce.php`, the module's own elFinder popup: nothing opens it since the switch to `include/MediaPicker`. A module that still calls it should use `WbceMediaPicker.open()`.
+- `generate_theme.php` and `css/elfinder-material/`: they only coloured that popup and had not been used for a long time.
+
 ## v0.4.4 — 2026-12-07
 
 ### Fixed

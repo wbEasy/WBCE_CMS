@@ -1,0 +1,23 @@
+{# media_items.twig — files as tiles or rows. In long folders the last element
+   fetches the next page when it is scrolled into sight and is replaced by it. #}
+{% for f in files %}
+{% set pic = f.thumb ? '<img src="' ~ f.thumb|e ~ '" alt="" draggable="false" loading="lazy" decoding="async" data-icon="' ~ f.icon ~ '">' : '<i class="fa fa-' ~ f.icon ~ '"></i>' %}
+{% if state.view == 'list' %}
+<tr class="mt-item" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-url="{{ f.url|e }}">
+    <td class="nm"><div><span class="mt-ck" data-ck><i class="fa fa-check"></i></span><span class="th{{ f.ext == 'svg' ? ' fit' : '' }}">{{ pic }}</span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.stem|e }}</span><span>{{ f.ext ? '.' ~ f.ext|e : '' }}</span></span>{% if f.show_folder and f.folder %}<small class="mt-in">{{ f.folder|e }}</small>{% endif %}</div></td>
+    <td class="opt">{{ f.ext|upper|e }}</td><td class="opt">{{ f.dimensions }}</td><td class="r">{{ f.size_text }}</td><td class="r opt">{{ f.date|e }}</td>
+</tr>
+{% else %}
+<div class="mt-item mt-tile" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-url="{{ f.url|e }}">
+    <div class="mt-pic{{ f.ext == 'svg' ? ' fit' : '' }}">{{ pic }}</div>
+    <span class="mt-ck" data-ck><i class="fa fa-check"></i></span>
+    <div class="mt-cap"><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.stem|e }}</span><span>{{ f.ext ? '.' ~ f.ext|e : '' }}</span></span>
+        <small>{% if f.show_folder and f.folder %}{{ f.folder|e }} · {{ f.date|e }}{% elseif state.sort in ['new', 'old'] %}{{ f.date|e }}{% elseif state.sort in ['big', 'small'] %}{{ f.size_text }}{% else %}{{ f.dimensions ?: f.size_text }}{% endif %}</small></div>
+</div>
+{% endif %}
+{% endfor %}
+{% if next %}
+{% set more = 'hx-get="' ~ next|e ~ '" hx-trigger="intersect once root:#mt-files" hx-swap="outerHTML" hx-target="this"' %}
+{% if state.view == 'list' %}<tr class="mt-more" {{ more }}><td colspan="5"><span class="cp-spinner"></span></td></tr>
+{% else %}<div class="mt-more" {{ more }}><span class="cp-spinner"></span></div>{% endif %}
+{% endif %}

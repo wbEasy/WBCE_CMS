@@ -24,6 +24,7 @@
  *   validatePassword()
  *   getGroupsForForm()
  *   getHomeFolders()
+ *   homeFolderOwners()
  */
 
 declare(strict_types=1);
@@ -524,6 +525,33 @@ class UserManager
         $media = rtrim(str_replace('\\', '/', $media), '/');
         $path  = str_replace('\\', '/', $path);
         return str_starts_with($path, $media . '/') ? $path : null;
+    }
+
+    /**
+     * Whose home folder is which: path below the media directory (without a
+     * slash in front) => names of the users, "Anna (anna)". Several users may
+     * share a folder. Folders that do not exist are left out.
+     *
+     * @return array<string, list<string>>
+     */
+    public function homeFolderOwners(): array
+    {
+        $media  = rtrim(str_replace('\\', '/', (string) realpath(WB_PATH . MEDIA_DIRECTORY)), '/');
+        $owners = [];
+        $rows   = $this->db->fetchAll(
+            "SELECT `username`, `display_name`, `home_folder` FROM `{TP}users` WHERE `home_folder` <> ? ORDER BY `display_name`",
+            ['']
+        );
+        foreach ($rows as $row) {
+            $path = self::homeFolderPath((string) $row['home_folder']);
+            if ($path !== null) {
+                $name = trim((string) $row['display_name']);
+                $owners[substr($path, strlen($media) + 1)][] = $name === '' || $name === $row['username']
+                    ? $row['username']
+                    : $name . ' (' . $row['username'] . ')';
+            }
+        }
+        return $owners;
     }
 
     /**

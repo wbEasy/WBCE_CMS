@@ -1,0 +1,16 @@
+{# media_time.twig — period filter: quick choices, files per month (drag to
+   choose), two dates. Behaviour in media.js. #}
+<div class="mt-presets">
+    <button type="button" class="b" data-days="0">{{ L_('MEDIA_LIBRARY:LAST_DAY') }}</button>
+    <button type="button" class="b" data-days="6">{{ L_('MEDIA_LIBRARY:LAST_7') }}</button>
+    <button type="button" class="b" data-days="29">{{ L_('MEDIA_LIBRARY:LAST_30') }}</button>
+    <button type="button" class="b" data-days="year">{{ L_('MEDIA_LIBRARY:THIS_YEAR') }}</button>
+</div>
+<div class="mt-hist" id="mt-hist">
+    {% for m in months %}<i data-from="{{ m.from }}" data-to="{{ m.to }}" style="--h: {{ (m.count / most * 100)|round }}%" title="{{ m.label|e }}: {{ Ln_('MEDIA_LIBRARY:N_FILES', m.count) }}"></i>{% endfor %}
+</div>
+<div class="mt-hx"><span>{{ months|first.label|e }}</span><span>{{ L_('MEDIA_LIBRARY:PER_MONTH') }}</span><span>{{ L_('MEDIA_LIBRARY:TODAY') }}</span></div>
+<div class="mt-range">
+    <label>{{ L_('MEDIA_LIBRARY:FROM') }}<input type="date" id="mt-from"></label>
+    <label>{{ L_('MEDIA_LIBRARY:TO') }}<input type="date" id="mt-to"></label>
+</div>
