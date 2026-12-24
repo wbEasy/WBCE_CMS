@@ -41,7 +41,9 @@ $media = MediaView::forUser($admin);
 
 Alerts::ensureToastAssets();
 I::insertCssFile(ADMIN_URL . '/media/media.css', 'head_late');
+I::insertCssFile(ADMIN_URL . '/media/media-icons.css', 'head_late');
 I::loadPlugin('include/wbeSelect');
+I::loadPlugin('include/litebox');
 I::insertJsFile(INCLUDE_URL . '/htmx/htmx.min.js', 'body_late');
 I::insertJsFile(ADMIN_URL . '/media/media-edit.js', 'body_late');
 I::insertJsFile(ADMIN_URL . '/media/media.js', 'body_late');

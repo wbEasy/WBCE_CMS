@@ -4,29 +4,29 @@
     <div class="mt-crumbs">
         {% for c in crumbs %}
             {% if loop.last %}<b>{{ c.name|e }}</b>
-            {% else %}<a href="{{ ADMIN_URL }}/media/index.php?dir={{ c.path|url_encode }}" data-go="{{ c.path|e }}">{{ c.name|e }}</a><i class="fa fa-chevron-right sep"></i>{% endif %}
+            {% else %}<a href="{{ ADMIN_URL }}/media/index.php?dir={{ c.path|url_encode }}" data-go="{{ c.path|e }}">{{ c.name|e }}</a><i class="mi mi-chevron-right sep"></i>{% endif %}
         {% endfor %}
         {% if state.from or state.to %}
-            <span class="mt-chip"><i class="fa fa-calendar"></i>{{ from_text ?: L_('MEDIA_LIBRARY:START') }} – {{ to_text ?: L_('MEDIA_LIBRARY:TODAY') }}<button type="button" data-act="clear-time" aria-label="{{ L_('MEDIA_LIBRARY:PERIOD_CLEAR') }}"><i class="fa fa-times"></i></button></span>
+            <span class="mt-chip"><i class="mi mi-calendar"></i>{{ from_text ?: L_('MEDIA_LIBRARY:START') }} – {{ to_text ?: L_('MEDIA_LIBRARY:TODAY') }}<button type="button" data-act="clear-time" aria-label="{{ L_('MEDIA_LIBRARY:PERIOD_CLEAR') }}"><i class="mi mi-x"></i></button></span>
         {% endif %}
         {% if types %}
-            <span class="mt-chip" id="mt-typed" title="{{ types|join(', ')|e }}">{{ types|slice(0, 4)|join(', ')|e }}{% if types|length > 4 %} +{{ types|length - 4 }}{% endif %}<button type="button" data-act="clear-types" aria-label="{{ L_('MEDIA_LIBRARY:TYPES_CLEAR') }}"><i class="fa fa-times"></i></button></span>
+            <span class="mt-chip" id="mt-typed" title="{{ types|join(', ')|e }}">{{ types|slice(0, 4)|join(', ')|e }}{% if types|length > 4 %} +{{ types|length - 4 }}{% endif %}<button type="button" data-act="clear-types" aria-label="{{ L_('MEDIA_LIBRARY:TYPES_CLEAR') }}"><i class="mi mi-x"></i></button></span>
         {% endif %}
         {% if state.q %}
-            <span class="mt-chip">{{ state.q|e }}<button type="button" data-act="clear-search" aria-label="{{ L_('MEDIA_LIBRARY:CLEAR_SEARCH') }}"><i class="fa fa-times"></i></button></span>
+            <span class="mt-chip">{{ state.q|e }}<button type="button" data-act="clear-search" aria-label="{{ L_('MEDIA_LIBRARY:CLEAR_SEARCH') }}"><i class="mi mi-x"></i></button></span>
         {% endif %}
     </div>
     <div class="mt-files" id="mt-files" tabindex="0" aria-label="{{ L_('MEDIA_LIBRARY:FILES') }}">
         {% if module %}
-        <div class="mt-notice"><i class="fa fa-cube"></i><div>{{ L_('MEDIA_LIBRARY:OWNED_BY', module.label|e) }} {{ L_(module.full ? 'MEDIA_LIBRARY:OWNED_FULL' : (module.allow|length > 1 ? 'MEDIA_LIBRARY:OWNED_SOME' : 'MEDIA_LIBRARY:OWNED_VIEW')) }}</div></div>
+        <div class="mt-notice"><i class="mi mi-box"></i><div>{{ L_('MEDIA_LIBRARY:OWNED_BY', module.label|e) }} {{ L_(module.full ? 'MEDIA_LIBRARY:OWNED_FULL' : (module.allow|length > 1 ? 'MEDIA_LIBRARY:OWNED_SOME' : 'MEDIA_LIBRARY:OWNED_VIEW')) }}</div></div>
         {% endif %}
         {% if private %}
-        <div class="mt-notice own"><i class="fa fa-user"></i><div>{{ private.text|e }}</div></div>
+        <div class="mt-notice own"><i class="mi mi-user"></i><div>{{ private.text|e }}</div></div>
         {% endif %}
         {% if empty %}
         <div class="mt-empty">
-            {% if filtered %}<i class="fa fa-search"></i>{{ L_('MEDIA_LIBRARY:NOTHING_FOUND') }}<br><button type="button" class="b" data-act="clear-all">{{ L_('MEDIA_LIBRARY:RESET_FILTER') }}</button>
-            {% else %}<i class="fa fa-folder-open-o"></i>{{ L_('MEDIA_LIBRARY:EMPTY') }}{% if 'upload' in can %}<br>{{ L_('MEDIA_LIBRARY:EMPTY_UPLOAD') }}<br><button type="button" class="b" data-act="upload"><i class="fa fa-upload"></i>{{ L_('MEDIA_LIBRARY:UPLOAD') }}</button>{% endif %}{% endif %}
+            {% if filtered %}<i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:NOTHING_FOUND') }}<br><button type="button" class="b" data-act="clear-all">{{ L_('MEDIA_LIBRARY:RESET_FILTER') }}</button>
+            {% else %}<i class="mi mi-folder-open"></i>{{ L_('MEDIA_LIBRARY:EMPTY') }}{% if 'upload' in can %}<br>{{ L_('MEDIA_LIBRARY:EMPTY_UPLOAD') }}<br><button type="button" class="b" data-act="upload"><i class="mi mi-upload"></i>{{ L_('MEDIA_LIBRARY:UPLOAD') }}</button>{% endif %}{% endif %}
         </div>
         {% elseif state.view == 'list' %}
         <table class="mt-list">
@@ -34,7 +34,7 @@
                 {% for key, label in {'name': 'NAME', 'type': 'TYPE', '': 'DIMENSIONS', 'big': 'SIZE', 'new': 'MODIFIED'} %}
                 {% set on = key and (key == state.sort or state.sort == {'name': 'za', 'new': 'old', 'big': 'small'}[key]|default('-')) %}
                 <th class="{{ key in ['type', '', 'new'] ? 'opt ' : '' }}{{ key in ['big', 'new'] ? 'r' : '' }}">
-                    {%- if key %}<button type="button" data-sort="{{ key }}">{{ L_('MEDIA_LIBRARY:' ~ label) }}{% if on %} <i class="fa fa-caret-{{ state.sort in ['new', 'big', 'za'] ? 'down' : 'up' }}"></i>{% endif %}</button>
+                    {%- if key %}<button type="button" data-sort="{{ key }}">{{ L_('MEDIA_LIBRARY:' ~ label) }}{% if on %} <i class="mi mi-caret-{{ state.sort in ['new', 'big', 'za'] ? 'down' : 'up' }}"></i>{% endif %}</button>
                     {%- else %}<span>{{ L_('MEDIA_LIBRARY:' ~ label) }}</span>{% endif -%}
                 </th>
                 {% endfor %}
@@ -42,7 +42,7 @@
             <tbody>
                 {% for f in folders %}
                 <tr class="mt-item{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{% if f.private %} title="{{ f.private.text|e }}"{% endif %}>
-                    <td class="nm"><div><span class="th dir"><i class="fa fa-{{ f.icon }}"></i></span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.name|e }}</span></span></div></td>
+                    <td class="nm"><div><span class="th dir"><i class="mi mi-{{ f.icon }}"></i></span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.name|e }}</span></span></div></td>
                     <td class="opt">{{ L_('MEDIA_LIBRARY:FOLDER') }}</td><td class="opt"></td><td class="r"></td><td class="r opt"></td>
                 </tr>
                 {% endfor %}
@@ -53,7 +53,7 @@
         {% if folders %}
         <div class="mt-dirs">
             {% for f in folders %}
-            <div class="mt-item mt-dir{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{% if f.private %} title="{{ f.private.text|e }}"{% endif %}><i class="fa fa-{{ f.icon }}"></i><span{% if not f.private %} title="{{ f.name|e }}"{% endif %}>{{ f.name|e }}</span><small>{{ f.count }}</small></div>
+            <div class="mt-item mt-dir{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{% if f.private %} title="{{ f.private.text|e }}"{% endif %}><i class="mi mi-{{ f.icon }}"></i><span{% if not f.private %} title="{{ f.name|e }}"{% endif %}>{{ f.name|e }}</span><small>{{ f.count }}</small></div>
             {% endfor %}
         </div>
         {% endif %}

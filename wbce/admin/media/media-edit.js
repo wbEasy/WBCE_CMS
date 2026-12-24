@@ -1,8 +1,8 @@
 /**
  * media-edit.js — the dialog "Edit image" of the media library.
  *
- * Collects steps (turn, mirror, crop, shrink) and a format, and shows them on a canvas. The
- * server does them again with the original and saves a copy: MediaEditor.php,
+ * Collects steps (turn, mirror, crop, shrink, effects) and a format, and shows them on a
+ * canvas. The server does them again with the original and saves a copy: MediaEditor.php,
  * where the steps are described. Sizes are always those of the real image; the
  * canvas may hold a smaller one.
  *
@@ -14,11 +14,20 @@ window.WbceMediaEditor = (dialog, cfg, save) => {
 if (!dialog) return null;
 
 const PREVIEW = 1600;                         // longest side of the canvas in px
+const BLUR_SIDE = 1200;                       // as in MediaEditor.php
+const DETAIL = 3200;                          // the same at most when zoomed in
+const QUICK = 800;                            // the same while something is blurred: that takes long
 const $ = s => dialog.querySelector(s);
 const canvas = $('canvas'), frame = $('.mt-crop'), stage = $('.mt-stage'), ok = $('[type=submit]');
 const inW = $('#mt-edit-w'), inH = $('#mt-edit-h'), out = $('.mt-out'), say = $('.mt-say');
 
-let file, image = null, steps = [], format = '', crop = null, ratio = 0, busy = false;
+const inFx = $('#mt-fx'), inN = $('#mt-fx-n'), fxs = $('.mt-fxs');
+const zoomN = $('#mt-zoom'), zoomFit = $('.mt-zoom output button');
+const fxList = window.WbeSelect?.init(inFx, { useSearch: false });
+
+// crop and fx: shown, but not a step yet; at most one of them at a time
+let file, image = null, steps = [], format = '', crop = null, fx = null, ratio = 0, busy = false;
+let zoom = 0, detail = PREVIEW, sharper = 0, pinch = null, shown = '';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 /** The height that belongs to a new width, rounded like MediaEditor::follow(). */
@@ -34,20 +43,33 @@ function measure(list = steps) {
     }
     return size;
 }
-const all = () => crop ? [...steps, ['crop', crop.x, crop.y, crop.w, crop.h]] : steps;
+const all = () => crop ? [...steps, ['crop', crop.x, crop.y, crop.w, crop.h]] : fx && fx[1] !== 0 ? [...steps, fx] : steps;
 
 function sheet(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
     return [c, c.getContext('2d')];
 }
-/** The image with all steps, small enough for the screen. */
+/** The image with all steps but the crop frame, small enough for the screen. */
 function build() {
-    let size = measure([]), k = Math.min(1, PREVIEW / Math.max(...size));
+    const list = fx ? all() : steps, side = !list.some(s => s[0] === 'blur') ? detail : detail > PREVIEW ? BLUR_SIDE : QUICK;
+    let size = measure([]), k = Math.min(1, side / Math.max(...size));
     let [c, g] = sheet(size[0] * k, size[1] * k);
     g.drawImage(image, 0, 0, c.width, c.height);
-    for (const [act, a, y, w, h] of steps) {
+    for (const [act, a, y, w, h] of list) {
         if (act === 'size') { const n = follow(a, size); k *= size[0] / a; size = [a, n]; continue; }
+        if (act in EFFECT) {
+            if (k > 1) {                      // shrunk before: work with the pixels there will be
+                const [o, p] = sheet(...size);
+                p.imageSmoothingQuality = 'high';
+                p.drawImage(c, 0, 0, o.width, o.height);
+                c = o; k = 1;
+            }
+            const p = c.getContext('2d'), data = p.getImageData(0, 0, c.width, c.height);
+            EFFECT[act](data, a, y, k, Math.min(1, BLUR_SIDE / Math.max(...size)));
+            p.putImageData(data, 0, 0);
+            continue;
+        }
         const [o, p] = act === 'turn' ? sheet(c.height, c.width) : act === 'crop' ? sheet(w * k, h * k) : sheet(c.width, c.height);
         if (act === 'turn') {
             p.translate(o.width / 2, o.height / 2); p.rotate(a * Math.PI / 180);
@@ -65,6 +87,54 @@ function build() {
     return c;
 }
 
+/* ── Effects: the same sums as PHP's imagefilter() ─────────────────────────── */
+
+/** Every colour value on its own. */
+function curve({ data }, f) {
+    const to = Uint8ClampedArray.from({ length: 256 }, (_, v) => Math.trunc(f(v)));
+    for (let i = 0; i < data.length; i += 4) { data[i] = to[data[i]]; data[i + 1] = to[data[i + 1]]; data[i + 2] = to[data[i + 2]]; }
+}
+function gray({ data }, r = 0, g = 0) {
+    for (let i = 0; i < data.length; i += 4) {
+        const v = Math.trunc(.299 * data[i] + .587 * data[i + 1] + .114 * data[i + 2]);
+        data[i] = v + r; data[i + 1] = v + g; data[i + 2] = v;
+    }
+}
+/** Mix every pixel with its neighbours: mix(old, left, right, at, above, below) → value. */
+function around({ data, width: w, height: h }, times, mix) {
+    for (; times > .02; times--) {
+        const old = data.slice(), part = Math.min(1, times);
+        for (let y = 0, i = 0; y < h; y++) {
+            const up = y ? -4 * w : 0, down = y < h - 1 ? 4 * w : 0;
+            for (let x = 0; x < w; x++, i += 4) {
+                const left = x ? -4 : 0, right = x < w - 1 ? 4 : 0;
+                for (let c = i; c < i + 3; c++) {
+                    const v = Math.max(0, Math.min(255, mix(old, left, right, c, up, down)));
+                    data[c] = old[c] + (v - old[c]) * part;
+                }
+            }
+        }
+    }
+}
+const soft = (o, l, r, c, u, d) => (o[c + u + l] + o[c + u + r] + o[c + d + l] + o[c + d + r] + 2 * (o[c + u] + o[c + d] + o[c + l] + o[c + r]) + 4 * o[c]) / 16;
+const rough = (o, l, r, c, u, d) => 9 * o[c] - (o[c + u + l] + o[c + u] + o[c + u + r] + o[c + l] + o[c + r] + o[c + d + l] + o[c + d] + o[c + d + r]);
+/** SimpleImage::sharpen(): the difference to the neighbours, times this. */
+const sharp = n => { const by = n / (100 - n) / 8; return (o, l, r, c, u, d) => o[c] + by * (rough(o, l, r, c, u, d) - o[c]); };
+/**
+ * k = pixels of the canvas per pixel of the image. A pass reaches one pixel far, so on a
+ * smaller canvas k² of it do the same. The server blurs large images at the scale "at".
+ */
+const EFFECT = {
+    brighten:   (d, n) => curve(d, v => v + Math.trunc(2.55 * n + 1e-6)),
+    darken:     (d, n) => curve(d, v => v - Math.trunc(2.55 * n + 1e-6)),
+    contrast:   (d, n) => curve(d, v => ((v / 255 - .5) * ((100 + n) / 100) ** 2 + .5) * 255),
+    desaturate: d => gray(d),
+    sepia:      d => gray(d, 70, 35),
+    sketch:     (d, a, b, k) => around(d, k * k, rough),
+    sharpen:    (d, n, b, k) => around(d, k * k, sharp(n)),
+    blur:       (d, n, b, k, at) => around(d, n * (k / at) ** 2, soft),
+};
+
 function show() {
     const c = build();
     const g = canvas.getContext('2d'), alpha = format === 'jpg' && hasAlpha(c);
@@ -72,6 +142,7 @@ function show() {
     if (alpha) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }     // as it will be saved
     g.drawImage(c, 0, 0);
     $('.mt-alpha').textContent = alpha ? cfg.noAlpha : '';
+    if (shown !== (shown = String(measure()))) zoom = 0;      // turned, cropped or shrunk: show all of it
     fit();
     info();
 }
@@ -81,18 +152,87 @@ function hasAlpha(c) {
     for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
     return false;
 }
-/** As large as the stage allows; small images are not blown up. */
-function fit() {
+
+/* ── Zoom: 1 = a pixel of the image is a pixel of the page; 0 = as large as fits ── */
+
+const LARGEST = 4;
+/** What fits into the stage; small images are not blown up. */
+function fitting() {
     const css = getComputedStyle(stage), [w, h] = measure();
-    const k = Math.min(1, (stage.clientWidth - 2 * parseFloat(css.paddingLeft)) / w, (stage.clientHeight - 2 * parseFloat(css.paddingTop)) / h);
-    canvas.style.width = w * k + 'px'; canvas.style.height = h * k + 'px';
+    return Math.min(1, (stage.offsetWidth - 2 * parseFloat(css.paddingLeft)) / w, (stage.offsetHeight - 2 * parseFloat(css.paddingTop)) / h);
 }
+function fit() {
+    const [w, h] = measure(), least = fitting(), k = zoom || least;
+    canvas.style.width = Math.floor(w * k) + 'px'; canvas.style.height = Math.floor(h * k) + 'px';
+    zoomN.value = Math.log(k / least) / Math.log(LARGEST / least) * 100;
+    zoomFit.textContent = Math.round(k * 100) + ' %';
+    stage.classList.toggle('zoomed', !!zoom);
+    // a magnified image needs more pixels than the canvas has
+    clearTimeout(sharper);
+    const need = Math.min(DETAIL, detail * w * k * devicePixelRatio / canvas.width);
+    if (need > detail * 1.05 && detail < Math.max(...measure([]))) sharper = setTimeout(() => { if (image) { detail = need; show(); } }, 150);
+}
+/** Zoom so that the point x, y of the window stays where it is; without one, the middle. */
+function zoomTo(k, x, y) {
+    if (!image) return;
+    const least = fitting(), at = stage.getBoundingClientRect(), old = canvas.getBoundingClientRect();
+    x ??= at.left + at.width / 2; y ??= at.top + at.height / 2;
+    zoom = k <= least * 1.005 ? 0 : Math.min(k, LARGEST);
+    fit();
+    const now = canvas.getBoundingClientRect();
+    stage.scrollLeft += now.left + (x - old.left) / old.width * now.width - x;
+    stage.scrollTop += now.top + (y - old.top) / old.height * now.height - y;
+}
+const zoomNow = () => zoom || fitting();
+const inStage = e => { const r = stage.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+
+zoomN.addEventListener('input', () => { if (image) { const least = fitting(); zoomTo(least * (LARGEST / least) ** (zoomN.value / 100)); } });
+zoomFit.addEventListener('click', () => zoomTo(zoom ? 0 : 1));
+dialog.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => zoomTo(zoomNow() * b.dataset.zoom)));
+dialog.addEventListener('wheel', e => {       // also what a touchpad sends for two fingers
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const by = Math.exp(-clamp(e.deltaY * (e.deltaMode ? 33 : 1), -25, 25) * .01);
+    if (inStage(e)) zoomTo(zoomNow() * by, e.clientX, e.clientY); else zoomTo(zoomNow() * by);
+}, { passive: false });
+dialog.addEventListener('keydown', e => {
+    const by = { '+': 1.25, '=': 1.25, '-': .8, '0': 0 }[e.key];
+    if (by === undefined || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    e.preventDefault();
+    zoomTo(zoomNow() * by);
+});
+/* two fingers */
+const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+stage.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2 || !image) return;
+    e.preventDefault();
+    pinch = { from: zoomNow(), wide: spread(e.touches) };
+}, { passive: false });
+stage.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const [a, b] = e.touches;
+    zoomTo(pinch.from * spread(e.touches) / pinch.wide, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+}, { passive: false });
+for (const end of ['touchend', 'touchcancel']) stage.addEventListener(end, e => { if (!e.touches.length) pinch = null; });
+/* the mouse pulls the magnified image */
+stage.addEventListener('pointerdown', e => {
+    if (e.button || e.pointerType !== 'mouse' || !zoom || frame.contains(e.target) || e.offsetX > stage.clientWidth && e.target === stage) return;
+    e.preventDefault();
+    stage.setPointerCapture(e.pointerId);
+    const left = stage.scrollLeft + e.clientX, top = stage.scrollTop + e.clientY;
+    const move = m => { stage.scrollLeft = left - m.clientX; stage.scrollTop = top - m.clientY; };
+    stage.addEventListener('pointermove', move);
+    stage.addEventListener('lostpointercapture', () => stage.removeEventListener('pointermove', move), { once: true });
+});
+
 function info() {
     const [w, h] = measure(), [ow, oh] = measure(all()), changed = all().length > 0;
     const own = file.ext.slice(1).replace('jpeg', 'jpg');
+    showFx();
     frame.hidden = !crop;
     if (crop) Object.assign(frame.style, { left: crop.x / w * 100 + '%', top: crop.y / h * 100 + '%', width: crop.w / w * 100 + '%', height: crop.h / h * 100 + '%' });
-    dialog.querySelectorAll('.mt-cropbar button').forEach(b => { b.disabled = !crop; });   // hidden they would shift what is below
+    dialog.querySelectorAll('.mt-cropbar button').forEach(b => { b.disabled = b.dataset.do.endsWith('fx') ? !fx : !crop; });   // hidden they would shift what is below
     dialog.querySelectorAll('[data-ratio]').forEach(b => b.classList.toggle('on', !!crop && toRatio(b.dataset.ratio) === ratio));
     inW.value = ow; inH.value = oh;
     dialog.querySelectorAll('[data-format]').forEach(b => {
@@ -102,8 +242,19 @@ function info() {
     const ext = format ? '.' + format : file.ext;
     out.children[0].textContent = changed ? `${file.stem}-${ow}x${oh}${ext}` : format ? file.name + ext : cfg.noChange;
     out.children[1].textContent = `${ow} × ${oh} px`;
-    $('[data-do=undo]').disabled = !changed;
+    $('[data-do=undo]').disabled = !(changed || fx);
     ok.disabled = busy || !(changed || format);
+}
+/** The list and the slider as fx says. */
+function showFx() {
+    const name = fx?.[0] ?? '', n = fx?.[1];
+    if (inFx.value !== name) { inFx.value = name; fxList?.refresh(); }
+    fxs.classList.toggle('off', typeof n !== 'number');
+    fxs.querySelectorAll('span').forEach(s => s.classList.toggle('on', s.dataset.fx === name));
+    if (typeof n !== 'number') return;
+    const { min, max } = inFx.selectedOptions[0].dataset;
+    inN.min = min; inN.max = max; inN.value = n;
+    fxs.querySelector('output').textContent = fx[0] === 'blur' ? n : (min < 0 && n > 0 ? '+' : '') + n + ' %';
 }
 function tell(text = say.dataset.text, bad = false) {
     say.textContent = text;
@@ -113,11 +264,11 @@ function tell(text = say.dataset.text, bad = false) {
 /* ── Steps ────────────────────────────────────────────────────────────────── */
 
 const toRatio = text => { const [a, b] = text.split(':'); return b ? a / b : 0; };
-const keepCrop = () => { steps = all(); crop = null; };
+const keep = () => { steps = all(); crop = fx = null; };
 
 /** Turns and mirrors that cancel each other out leave no step behind. */
 function add(step) {
-    keepCrop();
+    keep();
     const last = steps.at(-1);
     if (last?.[0] === step[0] && step[0] === 'turn') {
         steps.pop();
@@ -131,12 +282,16 @@ const DO = {
     right:  () => add(['turn', 90]),
     flip_x: () => add(['flip', 'x']),
     flip_y: () => add(['flip', 'y']),
-    crop:    keepCrop,
+    turn:   turnRatios,
+    crop:    keep,
     no_crop: () => { crop = null; },
-    undo:    () => { if (crop) crop = null; else steps.pop(); },
+    fx:      keep,
+    no_fx:   () => { fx = null; },
+    undo:    () => { if (crop || fx) crop = fx = null; else steps.pop(); },
 };
 /** Start with 80 % of the image, in the middle. */
 function startCrop(text) {
+    if (fx) keep();
     const [w, h] = measure();
     ratio = toRatio(text);
     let cw = w * .8, ch = h * .8;
@@ -144,8 +299,24 @@ function startCrop(text) {
     cw = Math.max(1, Math.round(cw)); ch = Math.max(1, Math.round(ch));
     crop = { x: Math.floor((w - cw) / 2), y: Math.floor((h - ch) / 2), w: cw, h: ch };
 }
+/** 4:3 becomes 3:4 and back; a frame that is already there turns with it. */
+function turnRatios() {
+    const active = crop && ratio && [...dialog.querySelectorAll('[data-ratio]')].find(b => toRatio(b.dataset.ratio) === ratio);
+    dialog.querySelectorAll('[data-ratio*=":"]').forEach(b => { b.textContent = b.dataset.ratio = b.dataset.ratio.split(':').reverse().join(':'); });
+    const on = $('[data-do=turn]').getAttribute('aria-pressed') !== 'true';
+    $('[data-do=turn]').setAttribute('aria-pressed', on);
+    $('[data-do=turn]').classList.toggle('on', on);
+    if (!active) return;
+    ratio = toRatio(active.dataset.ratio);
+    const [w, h] = measure(), k = Math.min(1, w / crop.h, h / crop.w);
+    const cw = Math.max(1, Math.round(crop.h * k)), ch = Math.max(1, Math.round(crop.w * k));
+    crop = {
+        x: clamp(Math.round(crop.x + (crop.w - cw) / 2), 0, w - cw),
+        y: clamp(Math.round(crop.y + (crop.h - ch) / 2), 0, h - ch), w: cw, h: ch,
+    };
+}
 function shrink(input) {
-    keepCrop();
+    keep();
     if (steps.at(-1)?.[0] === 'size') steps.pop();      // a new size replaces the last one
     const size = measure(), wish = Math.round(input.value);
     const w = wish > 0 ? clamp(Math.round(input === inW ? wish : wish * size[0] / size[1]), 1, size[0]) : size[0];
@@ -159,6 +330,22 @@ dialog.addEventListener('click', e => {
     if (b.dataset.format) format = b.getAttribute('aria-pressed') === 'true' || file.ext.replace('jpeg', 'jpg') === '.' + b.dataset.format ? '' : b.dataset.format;
     else if (b.dataset.do) DO[b.dataset.do](); else startCrop(b.dataset.ratio);
     tell(); show();
+});
+/** Another effect replaces the one that is not applied yet. */
+inFx.addEventListener('change', () => {
+    if (!image || busy) return showFx();
+    if (crop) keep();
+    const name = inFx.value, { start } = inFx.selectedOptions[0].dataset;
+    fx = !name ? null : start ? [name, +start] : [name];
+    tell(); show();
+});
+let due = 0;
+inN.addEventListener('input', () => {
+    if (!fx || busy) return;
+    fx = [fx[0], +inN.value];
+    showFx();
+    cancelAnimationFrame(due);
+    due = requestAnimationFrame(() => { if (image) show(); });
 });
 inW.addEventListener('change', () => image && shrink(inW));
 inH.addEventListener('change', () => image && shrink(inH));
@@ -190,7 +377,7 @@ frame.addEventListener('pointerdown', e => {
     frame.focus({ focusVisible: false });
     frame.setPointerCapture(e.pointerId);
     const from = crop, corner = e.target.dataset.h, k = measure()[0] / canvas.getBoundingClientRect().width;
-    const move = m => crop && drag(from, corner, (m.clientX - e.clientX) * k, (m.clientY - e.clientY) * k);
+    const move = m => crop && !pinch && drag(from, corner, (m.clientX - e.clientX) * k, (m.clientY - e.clientY) * k);
     const end = () => { frame.removeEventListener('pointermove', move); };
     frame.addEventListener('pointermove', move);
     frame.addEventListener('lostpointercapture', end, { once: true });
@@ -226,15 +413,16 @@ $('form').addEventListener('submit', async e => {
 // Enter in a size field sets the size; it does not save
 [inW, inH].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (image) shrink(i); } }));
 
-dialog.addEventListener('close', () => { file = image = crop = null; steps = []; format = ''; canvas.width = canvas.height = 0; });
+dialog.addEventListener('close', () => { file = image = crop = fx = null; steps = []; format = ''; canvas.width = canvas.height = 0; });
 addEventListener('resize', () => { if (dialog.open && image) fit(); });
 
 return async (path, url) => {
     const name = path.split('/').pop(), dot = name.lastIndexOf('.');
     const mine = file = { path, name: name.slice(0, dot), stem: name.slice(0, dot), ext: name.slice(dot).toLowerCase() };
-    image = crop = null; steps = []; format = ''; busy = false;
+    image = crop = fx = null; steps = []; format = ''; busy = false; zoom = 0; detail = PREVIEW; shown = '';
     $('.mt-alpha').textContent = '';
     $('#mt-edit-title').textContent = cfg.editing.replace('%s', () => name);
+    showFx();
     frame.hidden = true; ok.disabled = true;
     canvas.width = canvas.height = 0;
     tell();

@@ -34,7 +34,7 @@ function toast(text, type, duration) {
 
 function savePrefs() {
     const panel = cols.classList.contains('no-panel') ? 0 : 1;
-    document.cookie = `${cfg.cookie}=${[field.view.value, field.sort.value, panel, $('#mt-tile').value].join('.')}`
+    document.cookie = `${cfg.cookie}=${[field.view.value, field.sort.value, panel, $('#mt-tile').value, $('#mt-row').value, cols.classList.contains('no-tree') ? 0 : 1].join('.')}`
         + `;path=${cfg.path};max-age=31536000;samesite=lax`;
 }
 
@@ -57,7 +57,7 @@ function set(change, push = true) {
     if (push !== null && !cfg.pick) history[push ? 'pushState' : 'replaceState']({ mt: readState() }, '', address());
     htmx.trigger(form, 'mt:load');
 }
-const go = dir => { cols.classList.remove('show-tree'); set({ dir, q: '', from: '', to: '' }); };
+const go = dir => { cols.classList.remove('show-tree'); drawTree(); set({ dir, q: '', from: '', to: '' }); };
 
 if (!cfg.pick) history.replaceState({ mt: readState() }, '');
 addEventListener('popstate', e => { if (e.state?.mt) set(e.state.mt, null); });
@@ -150,6 +150,12 @@ function markTree() {
 /* ── Details ──────────────────────────────────────────────────────────────── */
 
 const narrow = () => $('#mt-app').clientWidth <= 900;
+const drawer = () => $('#mt-app').clientWidth <= 640;      // the tree lies over the files, as in media.css
+function drawTree() {
+    const open = drawer() ? cols.classList.contains('show-tree') : !cols.classList.contains('no-tree');
+    $('#mt-tree-btn').classList.toggle('on', open);
+    $('#mt-tree-btn').setAttribute('aria-expanded', open);
+}
 const panelOpen = () => narrow() ? cols.classList.contains('show-panel') : !cols.classList.contains('no-panel');
 
 let detailsFor = null, detailsTimer;
@@ -211,7 +217,22 @@ function openItem(el) {
     else if (cfg.pick) take([el]);
     else showOriginal(el);
 }
-const showOriginal = el => window.open(el.dataset.url, '_blank', 'noopener');
+/** Images in the lightbox, with the others of the list to page through; the rest in a new tab. */
+function showOriginal(el) {
+    if (!('img' in el.dataset) || !window.litebox) { window.open(el.dataset.url, '_blank', 'noopener'); return; }
+    // asked again on every step: scrolling to the image loads the next part of a long folder
+    const list = () => items().filter(e => 'img' in e.dataset).map(e => ({ el: e, href: e.dataset.url, title: baseName(e.dataset.p) }));
+    litebox.open(list, list().findIndex(i => i.el === el), {
+        showTranspBg: true,
+        buttons: editor ? [{
+            icon: '<i class="lbx-i mt-lbx-crop"></i>', title: cfg.edit,
+            show:  i => allowed('edit', [i.el]),
+            click: i => { litebox.close(); editor(i.el.dataset.p, i.el.dataset.url); },
+        }] : [],
+        show:  i => i.el.scrollIntoView({ block: 'nearest' }),
+        close: i => { if (i.el.isConnected && !i.el.classList.contains('sel')) select(i.el); },
+    });
+}
 
 /** Tell the page around the picker which files it is; without one, that nothing is wanted. */
 function take(els) {
@@ -255,7 +276,11 @@ const ACT = {
     upload: () => can('upload') && $('#mt-pick').click(),
     create: () => can('create') && askFolder(),
     'stop-upload': () => stopUpload(),
-    tree:  () => cols.classList.toggle('show-tree'),
+    tree:  () => {
+        if (drawer()) cols.classList.toggle('show-tree');
+        else { cols.classList.toggle('no-tree'); savePrefs(); }
+        drawTree();
+    },
     panel: () => {
         if (narrow()) cols.classList.toggle('show-panel');
         else { cols.classList.toggle('no-panel'); savePrefs(); }
@@ -278,7 +303,7 @@ const ACT = {
     },
     none: () => selectAll(false),
     all:  () => selectAll(true),
-    open: () => { const el = selected()[0]; el.dataset.dir ? openItem(el) : showOriginal(el); },
+    open: () => { const el = selected()[0]; if (el) el.dataset.dir ? openItem(el) : showOriginal(el); },
     take: () => allowed('take') && take(selected().filter(e => !e.dataset.dir)),
     'copy-path': copyPath,
     download,
@@ -307,8 +332,9 @@ root.addEventListener('click', e => {
     if (!t.closest('.mt-menu') || act) closeMenu();
     if (!t.closest('#mt-time, #mt-time-btn')) toggleTime(false);
     if (!t.closest('#mt-types, #mt-types-btn')) toggleTypes(false);
-    if (!t.closest('#mt-tree, [data-act=tree]')) cols.classList.remove('show-tree');
+    if (!t.closest('#mt-tree, [data-act=tree]')) { cols.classList.remove('show-tree'); drawTree(); }
     if (t.closest('#mt-do-tree .nm')) { e.preventDefault(); pickTarget(t.closest('.mt-node')); return; }
+    if (act?.href && (e.ctrlKey || e.metaKey || e.shiftKey)) return;      // a new tab, as with any link
     if (act) { e.preventDefault(); ACT[act.dataset.act](act); return; }
 
     const link = t.closest('[data-go]');
@@ -356,18 +382,18 @@ root.addEventListener('contextmenu', e => {
 
     const sel = selected(), one = sel.length === 1, entries = [];
     if (allowed('take', sel)) entries.push(['take', 'check', cfg.take]);
-    if (one) entries.push(sel[0].dataset.dir ? ['open', 'folder-open-o', cfg.open] : ['open', 'external-link', cfg.newTab]);
+    if (one) entries.push(sel[0].dataset.dir ? ['open', 'folder-open', cfg.open] : ['open', 'img' in sel[0].dataset ? 'zoom-in' : 'external-link', cfg.newTab]);
     if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy]);
     if (allowed('edit', sel)) entries.push(['edit', 'crop', cfg.edit]);
     if (one) entries.push(['usage', 'search', cfg.usage]);
     if (allowed('download', sel)) entries.push(['download', 'download', cfg.zip && (!one || sel[0].dataset.dir) ? cfg.fetch : cfg.download]);
-    const more = [['rename', 'pencil', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['zip', 'file-archive-o'], ['unzip', 'folder-open-o'], ['delete', 'trash-o', cfg.keyDel]]
+    const more = [['rename', 'rename', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['zip', 'file-zip'], ['unzip', 'package-export'], ['delete', 'trash', cfg.keyDel]]
         .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, (cfg.verbs[act] ?? cfg[act]).menu, key]);
     if (more.length) entries.push(null, ...more);
     if (!sel.length) {
         if (can('upload')) entries.push(['upload', 'upload', cfg.upload]);
-        if (can('create')) entries.push(['create', 'folder-o', cfg.create]);
-        entries.push(['all', 'check-square-o', cfg.all]);
+        if (can('create')) entries.push(['create', 'folder-plus', cfg.create]);
+        entries.push(['all', 'square-check', cfg.all]);
     }
     if (!entries.length) return;
 
@@ -378,7 +404,7 @@ root.addEventListener('contextmenu', e => {
         const [act, icon, label, key] = entry;
         const b = document.createElement('button');
         b.type = 'button'; b.dataset.act = act; b.setAttribute('role', 'menuitem');
-        b.innerHTML = `<i class="fa fa-${icon}"></i><span></span><small></small>`;
+        b.innerHTML = `<i class="mi mi-${icon}"></i><span></span><small></small>`;
         $('span', b).textContent = label; $('small', b).textContent = key ?? '';
         b.classList.toggle('danger', act === 'delete');
         menu.append(b);
@@ -951,7 +977,7 @@ addEventListener('dragover', e => {
         const hint = $('#mt-drop');
         hint.hidden = false;
         hint.classList.toggle('no', !t.ok);
-        $('i', hint).className = 'fa fa-' + (t.ok ? 'cloud-upload' : 'lock');
+        $('i', hint).className = 'mi mi-' + (t.ok ? 'cloud-upload' : 'lock');
         $('span', hint).textContent = t.ok ? cfg.drop.replace('%s', folderName(t.dir)) : cfg.dropNo;
     }
 });
@@ -969,10 +995,12 @@ addEventListener('drop', e => {
     upload([...e.dataTransfer.files].map((f, i) => entries[i]?.isDirectory ? { name: f.name, isDir: true } : f), t.dir);
 });
 
-/* ── Tile size, height ────────────────────────────────────────────────────── */
+/* ── Preview size, height ────────────────────────────────────────────────────── */
 
-$('#mt-tile').addEventListener('input', e => root.style.setProperty('--tile', e.target.value + 'px'));
-$('#mt-tile').addEventListener('change', savePrefs);
+for (const name of ['tile', 'row']) {          // tiles, previews in the list
+    $('#mt-' + name).addEventListener('input', e => root.style.setProperty('--' + name, e.target.value + 'px'));
+    $('#mt-' + name).addEventListener('change', savePrefs);
+}
 
 /* fill the window, whatever the theme puts above */
 function fit() {
@@ -980,8 +1008,8 @@ function fit() {
     const top = $('#mt-app').getBoundingClientRect().top + scrollY;
     root.style.setProperty('--mt-h', Math.max(440, innerHeight - top - 70) + 'px');
 }
-addEventListener('resize', () => { fit(); drawDetails(); });
-fit();
+addEventListener('resize', () => { fit(); drawDetails(); drawTree(); });
+fit(); drawTree();
 shown();
 if (cfg.select) {
     const el = items().find(e => e.dataset.p === cfg.select);

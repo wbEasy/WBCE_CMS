@@ -2,7 +2,7 @@
 /**
  * framework/Media/MediaEditor.php — class MediaEditor
  *
- * Turns, crops, shrinks and converts images; always saves a copy.
+ * Turns, crops, shrinks and converts images, with effects; always saves a copy.
  * For modules: optional.
  *
  * @package    WBCE\Media
@@ -18,8 +18,8 @@ declare(strict_types=1);
 defined('WB_PATH') or die('No direct access');
 
 /**
- * Light image editing for the media library: turn, mirror, crop, shrink, and
- * convert to another format.
+ * Light image editing for the media library: turn, mirror, crop, shrink, a few
+ * effects, and convert to another format.
  *
  * The original is never touched. All steps together make one copy in the same
  * folder, named after its size: foto.jpg becomes foto-800x600.jpg.
@@ -29,6 +29,11 @@ defined('WB_PATH') or die('No direct access');
  *       ['flip', 'x'],                    // x = left and right, y = top and bottom
  *       ['crop', 0, 500, 3000, 2250],     // left, top, width, height
  *       ['size', 800],                    // new width, the height follows
+ *       ['brighten', 20],                 // or darken: 1 to 100 percent
+ *       ['contrast', 25],                 // -100 to 100, more than 0 = stronger
+ *       ['blur', 5],                      // passes: 1 to 20
+ *       ['sharpen', 50],                  // 1 to 90 percent
+ *       ['sepia'],                        // or desaturate (black and white), sketch
  *   ]);
  *   $editor->saveCopy('bilder/foto.png', [4000, 3000], [], 'webp');   // foto.webp
  *
@@ -53,6 +58,16 @@ final class MediaEditor
 
     /** An editor needs a few steps, not thousands. */
     private const MAX_STEPS = 100;
+
+    /** Passes of the blur: at most in one step, and in all steps together. */
+    private const BLUR = [20, 60];
+
+    /**
+     * Larger images are blurred at this size and enlarged again. A pass reaches one
+     * pixel far: on a large photo nobody would see it, and it would take seconds.
+     * The same in media-edit.js, so the preview shows what is saved.
+     */
+    private const BLUR_SIDE = 1200;
 
     /** Memory per pixel while turning: the image, its turned copy, reserve. */
     private const BYTES = 10;
@@ -145,6 +160,12 @@ final class MediaEditor
                     'flip' => $image->flip($step[1]),
                     'crop' => $image->crop($step[1], $step[2], $step[1] + $step[3], $step[2] + $step[4]),
                     'size' => $image->resize($step[1], self::follow($step[1], [$image->getWidth(), $image->getHeight()])),
+                    // @: SimpleImage hands GD a fraction, which PHP 8.1 and later report
+                    'brighten', 'darken' => @$image->{$step[0]}($step[1]),
+                    'contrast' => $image->contrast(-$step[1]),      // GD counts the other way round
+                    'sharpen' => $image->sharpen($step[1]),
+                    'blur' => self::blur($image, $step[1]),
+                    'sketch', 'sepia', 'desaturate' => $image->{$step[0]}(),
                 };
             }
             $type = $format === null ? $image->getMimeType() : self::FORMATS[$format];
@@ -235,6 +256,23 @@ final class MediaEditor
         return ['name' => $name, 'ok' => false];
     }
 
+    /** Blur; a large image at a smaller size, see BLUR_SIDE. */
+    private static function blur(\claviska\SimpleImage $image, int $passes): void
+    {
+        [$w, $h] = [$image->getWidth(), $image->getHeight()];
+        $k = self::BLUR_SIDE / max($w, $h);
+        if ($k < 1) {
+            $image->resize(max(1, (int) round($w * $k)), max(1, (int) round($h * $k)));
+        }
+        @set_time_limit(120);
+        // GD rounds down in every pass, which darkens the image; in the negative it
+        // brightens it, so half of the passes there make up for the other half
+        $image->blur('gaussian', intdiv($passes, 2))->invert()->blur('gaussian', $passes - intdiv($passes, 2))->invert();
+        if ($k < 1) {
+            $image->resize($w, $h);
+        }
+    }
+
     /** Save as $type; false if this server cannot. JPG has no transparency: white. */
     private static function write(\claviska\SimpleImage $image, string $file, string $type, int $quality = 0): bool
     {
@@ -273,6 +311,7 @@ final class MediaEditor
     {
         [$w, $h] = $size;
         $ok = array_is_list($steps) && $steps && count($steps) <= self::MAX_STEPS;
+        $passes = 0;
         foreach ($ok ? $steps : [] as $step) {
             $numbers = is_array($step) && array_is_list($step) ? array_slice($step, 1) : [];
             $ints    = $numbers && $numbers === array_filter($numbers, 'is_int');
@@ -299,6 +338,25 @@ final class MediaEditor
                     if ($ok) {
                         [$w, $h] = [$numbers[0], self::follow($numbers[0], [$w, $h])];
                     }
+                    break;
+                case 'brighten':
+                case 'darken':
+                    $ok = $ints && count($numbers) === 1 && $numbers[0] >= 1 && $numbers[0] <= 100;
+                    break;
+                case 'contrast':
+                    $ok = $ints && count($numbers) === 1 && abs($numbers[0]) <= 100;
+                    break;
+                case 'blur':
+                    $ok = $ints && count($numbers) === 1 && $numbers[0] >= 1 && $numbers[0] <= self::BLUR[0]
+                        && ($passes += $numbers[0]) <= self::BLUR[1];
+                    break;
+                case 'sharpen':                      // SimpleImage divides by zero at 100
+                    $ok = $ints && count($numbers) === 1 && $numbers[0] >= 1 && $numbers[0] <= 90;
+                    break;
+                case 'sketch':
+                case 'sepia':
+                case 'desaturate':
+                    $ok = $numbers === [];
                     break;
                 default:
                     $ok = false;

@@ -5,7 +5,7 @@
     {% for path, list in files %}
     {% if not single %}<li class="f">{{ path|e }}</li>{% endif %}
     {% for p in list|slice(0, shown) %}
-    <li><i class="fa fa-{{ p.icon }}"></i>
+    <li><i class="mi mi-{{ p.icon }}"></i>
         {%- if p.page_id %}<a href="{{ ADMIN_URL }}/pages/modify.php?page_id={{ p.page_id }}" target="_blank" rel="noopener">{{ p.title|e }}</a>{% else %}<span>{{ p.title|e }}</span>{% endif -%}
         {% if p.label %}<small>{{ p.label|e }}</small>{% endif %}</li>
     {% endfor %}
@@ -16,10 +16,10 @@
 {% import _self as m %}
 <div class="mt-use {{ files ? 'used' : 'free' }}">
     {% if files %}
-    <header><i class="fa fa-lock"></i>{{ single ? Ln_('MEDIA_LIBRARY:USED_SINGLE', files|first|length) : Ln_('MEDIA_LIBRARY:USED_FILES', files|length) }}</header>
+    <header><i class="mi mi-lock"></i>{{ single ? Ln_('MEDIA_LIBRARY:USED_SINGLE', files|first|length) : Ln_('MEDIA_LIBRARY:USED_FILES', files|length) }}</header>
     {{ m.places(files, single, shown) }}
     {% else %}
-    <header><i class="fa fa-check"></i>{{ L_('MEDIA_LIBRARY:NO_USE') }}</header>
+    <header><i class="mi mi-check"></i>{{ L_('MEDIA_LIBRARY:NO_USE') }}</header>
     {% endif %}
     {% if maybe %}<p>{{ L_('MEDIA_LIBRARY:USED_MAYBE') }}</p>{{ m.places(maybe, single, shown) }}{% endif %}
     {% if old %}<p>{{ Ln_('MEDIA_LIBRARY:USED_OLD', old) }}</p>{% endif %}

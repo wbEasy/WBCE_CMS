@@ -9,16 +9,16 @@
     The backend's Twig runs WITHOUT autoescape: file and folder names come from
     the file system, every one printed here needs |e.
 #}
-<section class="cp-main mt" id="mt" style="--tile: {{ tile }}px" data-config="{{ js|json_encode|e('html_attr') }}">
+<section class="cp-main mt" id="mt" style="--tile: {{ tile }}px; --row: {{ row }}px" data-config="{{ js|json_encode|e('html_attr') }}">
     {% if not pick %}<nav class="cp-tabs tabs-right"><ul>
-        <li class="area-title"><span><i class="fa fa-picture-o"></i> {{ L_('MENU:MEDIA') }}</span></li>
-        <li><a class="tab button-tab" href="#" data-act="help"><i class="fa fa-keyboard-o"></i> {{ L_('MEDIA_LIBRARY:SHORTCUTS') }}</a></li>
+        <li class="area-title"><span><i class="mi mi-photo"></i> {{ L_('MENU:MEDIA') }}</span></li>
+        <li><a class="tab button-tab" href="#" data-act="help"><i class="mi mi-keyboard"></i> {{ L_('MEDIA_LIBRARY:SHORTCUTS') }}</a></li>
     </ul></nav>{% endif %}
 
     {% if denied %}
-        <div class="mt-empty"><i class="fa fa-lock"></i>{{ L_('MEDIA_LIBRARY:NO_ACCESS') }}</div>
+        <div class="mt-empty"><i class="mi mi-lock"></i>{{ L_('MEDIA_LIBRARY:NO_ACCESS') }}</div>
     {% else %}
-    <div class="mt-app{{ many ? ' mt-many' : '' }}" id="mt-app"><div class="mt-cols{{ panel ? '' : ' no-panel' }}" id="mt-cols">
+    <div class="mt-app{{ many ? ' mt-many' : '' }}" id="mt-app"><div class="mt-cols{{ panel ? '' : ' no-panel' }}{{ folders_open ? '' : ' no-tree' }}" id="mt-cols">
 
         <nav class="mt-tree" id="mt-tree" aria-label="{{ L_('MEDIA_LIBRARY:FOLDERS') }}">
             <ul id="mt-branches">{% include 'media_tree.twig' with {'node': tree, 'top': true} %}</ul>
@@ -34,16 +34,16 @@
                 <input type="hidden" name="to" value="{{ state.to|e }}">
                 <input type="hidden" name="view" value="{{ state.view|e }}">
                 <input type="hidden" name="show" value="{{ state.show|e }}">
-                <button type="button" class="b icon only-narrow" data-act="tree" title="{{ L_('MEDIA_LIBRARY:TOGGLE_TREE') }}" aria-label="{{ L_('MEDIA_LIBRARY:TOGGLE_TREE') }}"><i class="fa fa-sitemap"></i></button>
-                <button type="button" class="b primary" data-act="upload" data-can="upload" title="{{ L_('MEDIA_LIBRARY:UPLOAD') }}"{{ 'upload' in can ? '' : ' hidden' }}><i class="fa fa-upload"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:UPLOAD') }}</span></button>
-                <button type="button" class="b" data-act="create" data-can="create" title="{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}"{{ 'create' in can ? '' : ' hidden' }}><i class="fa fa-folder-o"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}</span></button>
+                <button type="button" class="b icon{{ folders_open ? ' on' : '' }}" data-act="tree" id="mt-tree-btn" aria-controls="mt-tree" aria-expanded="{{ folders_open ? 'true' : 'false' }}" title="{{ L_('MEDIA_LIBRARY:TOGGLE_TREE') }}" aria-label="{{ L_('MEDIA_LIBRARY:TOGGLE_TREE') }}"><i class="mi mi-folder-tree"></i></button>
+                <button type="button" class="b primary" data-act="upload" data-can="upload" title="{{ L_('MEDIA_LIBRARY:UPLOAD') }}"{{ 'upload' in can ? '' : ' hidden' }}><i class="mi mi-upload"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:UPLOAD') }}</span></button>
+                <button type="button" class="b" data-act="create" data-can="create" title="{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}"{{ 'create' in can ? '' : ' hidden' }}><i class="mi mi-folder-plus"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}</span></button>
                 <div class="mt-search">
-                    <i class="fa fa-search"></i>
+                    <i class="mi mi-search"></i>
                     <input type="text" name="q" id="mt-search" value="{{ state.q|e }}" placeholder="{{ L_('MEDIA_LIBRARY:SEARCH') }}" aria-label="{{ L_('MEDIA_LIBRARY:SEARCH') }}">
-                    <button type="button" data-act="clear-search" title="{{ L_('MEDIA_LIBRARY:CLEAR_SEARCH') }}" aria-label="{{ L_('MEDIA_LIBRARY:CLEAR_SEARCH') }}"><i class="fa fa-times"></i></button>
+                    <button type="button" data-act="clear-search" title="{{ L_('MEDIA_LIBRARY:CLEAR_SEARCH') }}" aria-label="{{ L_('MEDIA_LIBRARY:CLEAR_SEARCH') }}"><i class="mi mi-x"></i></button>
                 </div>
-                <button type="button" class="b" id="mt-time-btn" data-act="time" aria-expanded="false" title="{{ L_('MEDIA_LIBRARY:PERIOD_HINT') }}"><i class="fa fa-calendar"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:PERIOD') }}</span></button>
-                <button type="button" class="b" id="mt-types-btn" data-act="types" aria-expanded="false" title="{{ L_('MEDIA_LIBRARY:TYPES_HINT') }}"><i class="fa fa-filter"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:TYPES') }}</span></button>
+                <button type="button" class="b" id="mt-time-btn" data-act="time" aria-expanded="false" title="{{ L_('MEDIA_LIBRARY:PERIOD_HINT') }}"><i class="mi mi-calendar"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:PERIOD') }}</span></button>
+                <button type="button" class="b" id="mt-types-btn" data-act="types" aria-expanded="false" title="{{ L_('MEDIA_LIBRARY:TYPES_HINT') }}"><i class="mi mi-filter"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:TYPES') }}</span></button>
                 <span class="grow"></span>
                 {# icons: Tabler Icons (MIT), shown by include/wbeSelect #}
                 {% set sort_icons = {
@@ -59,38 +59,43 @@
                     {% for s in sorts %}<option value="{{ s }}" data-svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ sort_icons[s] }}</svg>'{{ s == state.sort ? ' selected' : '' }}>{{ L_('MEDIA_LIBRARY:SORT_' ~ s|upper) }}</option>{% endfor %}
                 </select>
                 <span class="mt-seg">
-                    {% for v, icon in {'grid': 'th-large', 'list': 'list'} %}
-                    <button type="button" class="b icon{{ v == state.view ? ' on' : '' }}" data-view="{{ v }}" aria-pressed="{{ v == state.view ? 'true' : 'false' }}" title="{{ L_('MEDIA_LIBRARY:VIEW_' ~ v|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:VIEW_' ~ v|upper) }}"><i class="fa fa-{{ icon }}"></i></button>
+                    {% for v, icon in {'grid': 'layout-grid', 'list': 'list'} %}
+                    <button type="button" class="b icon{{ v == state.view ? ' on' : '' }}" data-view="{{ v }}" aria-pressed="{{ v == state.view ? 'true' : 'false' }}" title="{{ L_('MEDIA_LIBRARY:VIEW_' ~ v|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:VIEW_' ~ v|upper) }}"><i class="mi mi-{{ icon }}"></i></button>
                     {% endfor %}
                 </span>
-                <button type="button" class="b icon" data-act="panel" id="mt-panel-btn" title="{{ L_('MEDIA_LIBRARY:TOGGLE_PANEL') }}" aria-label="{{ L_('MEDIA_LIBRARY:TOGGLE_PANEL') }}"><i class="fa fa-info"></i></button>
-                {% if pick %}<button type="button" class="b icon" data-act="help" title="{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}" aria-label="{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}"><i class="fa fa-keyboard-o"></i></button>{% endif %}
+                <button type="button" class="b icon" data-act="panel" id="mt-panel-btn" title="{{ L_('MEDIA_LIBRARY:TOGGLE_PANEL') }}" aria-label="{{ L_('MEDIA_LIBRARY:TOGGLE_PANEL') }}"><i class="mi mi-info-circle"></i></button>
+                {% if pick %}<button type="button" class="b icon" data-act="help" title="{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}" aria-label="{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}"><i class="mi mi-keyboard"></i></button>{% endif %}
             </form>
             <div class="mt-pop mt-time" id="mt-time" hidden></div>
             <div class="mt-pop mt-types" id="mt-types" hidden></div>
-            <div class="mt-drop" id="mt-drop" hidden><i class="fa"></i><span></span></div>
+            <div class="mt-drop" id="mt-drop" hidden><i class="mi"></i><span></span></div>
 
             {% include 'media_view.twig' %}
 
             <div class="mt-foot" id="mt-foot">
                 <span id="mt-count" aria-live="polite"></span>
-                <button type="button" class="b icon" data-act="none" id="mt-none" hidden title="{{ L_('MEDIA_LIBRARY:SELECT_NONE') }}" aria-label="{{ L_('MEDIA_LIBRARY:SELECT_NONE') }}"><i class="fa fa-times"></i></button>
+                <button type="button" class="b icon" data-act="none" id="mt-none" hidden title="{{ L_('MEDIA_LIBRARY:SELECT_NONE') }}" aria-label="{{ L_('MEDIA_LIBRARY:SELECT_NONE') }}"><i class="mi mi-x"></i></button>
                 <span class="grow"></span>
-                {% for act, icon in {'rename': 'pencil', 'move': 'arrow-right', 'copy': 'copy', 'zip': 'file-archive-o', 'unzip': 'folder-open-o', 'delete': 'trash-o'} %}
-                <button type="button" class="b icon mt-do" data-act="{{ act }}" hidden title="{{ L_('MEDIA_LIBRARY:' ~ act|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:' ~ act|upper) }}"><i class="fa fa-{{ icon }}"></i></button>
+                {% for act, icon in {'rename': 'rename', 'move': 'arrow-right', 'copy': 'copy', 'zip': 'file-zip', 'unzip': 'package-export', 'delete': 'trash'} %}
+                <button type="button" class="b icon mt-do" data-act="{{ act }}" hidden title="{{ L_('MEDIA_LIBRARY:' ~ act|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:' ~ act|upper) }}"><i class="mi mi-{{ icon }}"></i></button>
                 {% endfor %}
-                <button type="button" class="b" data-act="download" id="mt-download" hidden><i class="fa fa-download"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:DOWNLOAD') }}</span></button>
-                <span class="mt-sizer" title="{{ L_('MEDIA_LIBRARY:TILE_SIZE') }}">
-                    <i class="fa fa-th"></i>
+                <button type="button" class="b" data-act="download" id="mt-download" hidden><i class="mi mi-download"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:DOWNLOAD') }}</span></button>
+                <span class="mt-sizer for-grid" title="{{ L_('MEDIA_LIBRARY:TILE_SIZE') }}">
+                    <i class="mi mi-grid-dots"></i>
                     <input type="range" id="mt-tile" min="{{ tile_min }}" max="{{ tile_max }}" step="4" value="{{ tile }}" aria-label="{{ L_('MEDIA_LIBRARY:TILE_SIZE') }}">
-                    <i class="fa fa-th-large"></i>
+                    <i class="mi mi-layout-grid"></i>
                 </span>
-                {% if pick %}<button type="button" class="b primary" data-act="take" id="mt-take" disabled><i class="fa fa-check"></i>{{ L_(many ? 'MEDIA_LIBRARY:TAKE_MANY' : 'MEDIA_LIBRARY:TAKE') }}</button>{% endif %}
+                <span class="mt-sizer for-list" title="{{ L_('MEDIA_LIBRARY:ROW_SIZE') }}">
+                    <i class="mi mi-photo"></i>
+                    <input type="range" id="mt-row" min="{{ row_min }}" max="{{ row_max }}" step="2" value="{{ row }}" aria-label="{{ L_('MEDIA_LIBRARY:ROW_SIZE') }}">
+                    <i class="mi mi-photo"></i>
+                </span>
+                {% if pick %}<button type="button" class="b primary" data-act="take" id="mt-take" disabled><i class="mi mi-check"></i>{{ L_(many ? 'MEDIA_LIBRARY:TAKE_MANY' : 'MEDIA_LIBRARY:TAKE') }}</button>{% endif %}
             </div>
         </div>
 
         <aside class="mt-panel" aria-label="{{ L_('MEDIA_LIBRARY:DETAILS') }}">
-            <button type="button" class="b icon mt-close" data-act="panel" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="fa fa-times"></i></button>
+            <button type="button" class="b icon mt-close" data-act="panel" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button>
             <div id="mt-details"></div>
         </aside>
     </div></div>
@@ -99,7 +104,7 @@
     <input type="file" id="mt-pick" multiple hidden>
 
     <dialog id="mt-new" aria-label="{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}">
-        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}">×</button></div>
+        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
         <form class="mt-db" novalidate>
             <label for="mt-new-name">{{ L_('MEDIA_LIBRARY:NAME') }}</label>
             <input type="text" id="mt-new-name" maxlength="100" autocomplete="off" aria-describedby="mt-new-note">
@@ -110,7 +115,7 @@
 
     {# rename, move, copy, delete, find uses: media.js shows the parts it needs #}
     <dialog id="mt-do" aria-labelledby="mt-do-title">
-        <div class="mt-dh"><span id="mt-do-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}">×</button></div>
+        <div class="mt-dh"><span id="mt-do-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
         <form class="mt-db" novalidate>
             <div data-for="rename">
                 <label for="mt-do-name">{{ L_('MEDIA_LIBRARY:NEW_NAME') }}</label>
@@ -133,17 +138,17 @@
 
     {# what was unpacked from a ZIP and what was not: media.js fills it #}
     <dialog id="mt-zip" aria-labelledby="mt-zip-title">
-        <div class="mt-dh"><span id="mt-zip-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}">×</button></div>
+        <div class="mt-dh"><span id="mt-zip-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
         <div class="mt-db">
             <section class="bad"><h4>{{ L_('MEDIA_LIBRARY:SKIP_LIST') }} (<span></span>)</h4><ul></ul><p>{{ L_('MEDIA_LIBRARY:UNZIP_NOTE') }}</p></section>
             <section><h4>{{ L_('MEDIA_LIBRARY:UNZIP_LIST') }} (<span></span>)</h4><ul></ul></section>
-            <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CLOSE') }}</button><button type="button" class="b primary" data-act="open-unzipped"><i class="fa fa-folder-open-o"></i>{{ L_('MEDIA_LIBRARY:OPEN_FOLDER') }}</button></div>
+            <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CLOSE') }}</button><button type="button" class="b primary" data-act="open-unzipped"><i class="mi mi-folder-open"></i>{{ L_('MEDIA_LIBRARY:OPEN_FOLDER') }}</button></div>
         </div>
     </dialog>
 
     {# turn, mirror, crop, shrink: media-edit.js #}
     <dialog id="mt-edit" aria-labelledby="mt-edit-title">
-        <div class="mt-dh"><span id="mt-edit-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}">×</button></div>
+        <div class="mt-dh"><span id="mt-edit-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
         <form class="mt-db" novalidate>
             <div class="mt-ed">
                 <div class="mt-stage">
@@ -154,20 +159,59 @@
                 </div>
                 <div class="mt-tools">
                     <fieldset><legend>{{ L_('MEDIA_LIBRARY:TURN_FLIP') }}</legend>
-                        {% for do, icon in {'left': 'rotate-left', 'right': 'rotate-right', 'flip_x': 'arrows-h', 'flip_y': 'arrows-v'} %}
-                        <button type="button" class="b icon" data-do="{{ do }}" title="{{ L_('MEDIA_LIBRARY:TURN_' ~ do|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:TURN_' ~ do|upper) }}"><i class="fa fa-{{ icon }}"></i></button>
+                        {% for do, icon in {'left': 'rotate', 'right': 'rotate-clockwise', 'flip_x': 'flip-horizontal', 'flip_y': 'flip-vertical'} %}
+                        <button type="button" class="b icon" data-do="{{ do }}" title="{{ L_('MEDIA_LIBRARY:TURN_' ~ do|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:TURN_' ~ do|upper) }}"><i class="mi mi-{{ icon }}"></i></button>
                         {% endfor %}
                     </fieldset>
                     <fieldset><legend>{{ L_('MEDIA_LIBRARY:CROP') }}</legend>
                         <button type="button" class="b" data-ratio="0">{{ L_('MEDIA_LIBRARY:CROP_FREE') }}</button>
                         {% for r in ['1:1', '4:3', '3:2', '16:9'] %}<button type="button" class="b" data-ratio="{{ r }}">{{ r }}</button>{% endfor %}
+                        <button type="button" class="b icon" data-do="turn" aria-pressed="false" title="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}" aria-label="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}"><i class="mi mi-rotate-rectangle"></i></button>
                         <div class="mt-cropbar"><button type="button" class="b" data-do="crop">{{ L_('MEDIA_LIBRARY:CROP_APPLY') }}</button><button type="button" class="b" data-do="no_crop">{{ L_('MEDIA_LIBRARY:CROP_DROP') }}</button></div>
                     </fieldset>
                     <fieldset><legend>{{ L_('MEDIA_LIBRARY:SHRINK') }}</legend>
                         <input type="number" id="mt-edit-w" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:WIDTH_PX') }}"> × <input type="number" id="mt-edit-h" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:HEIGHT_PX') }}"> px
                     </fieldset>
+                    {# icons: Tabler Icons (MIT) #}
+                    {% set fx_icons = {
+                        'wand': '<path d="M6 21l15 -15l-3 -3l-15 15l3 3"/><path d="M15 6l3 3"/><path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/><path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/>',
+                        'brighten': '<path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656"/><path d="M6.343 17.657l-1.414 1.414"/><path d="M6.343 6.343l-1.414 -1.414"/><path d="M17.657 6.343l1.414 -1.414"/><path d="M17.657 17.657l1.414 1.414"/><path d="M4 12h-2"/><path d="M12 4v-2"/><path d="M20 12h2"/><path d="M12 20v2"/>',
+                        'darken': '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/>',
+                        'contrast': '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 17a5 5 0 0 0 0 -10v10"/>',
+                        'blur': '<path d="M12 21a9.01 9.01 0 0 0 2.32 -.302a9 9 0 0 0 1.74 -16.733a9 9 0 1 0 -4.06 17.035"/><path d="M12 3v17"/><path d="M12 12h9"/><path d="M12 9h8"/><path d="M12 6h6"/><path d="M12 18h6"/><path d="M12 15h8"/>',
+                        'sharpen': '<path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/>',
+                        'sketch': '<path d="M3 15c2 3 4 4 7 4s7 -3 7 -7s-3 -7 -6 -7s-5 1.5 -5 4s2 5 6 5s8.408 -2.453 10 -5"/>',
+                        'sepia': '<path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M4 16l16 0"/><path d="M4 12l3 -3c.928 -.893 2.072 -.893 3 0l4 4"/><path d="M13 12l2 -2c.928 -.893 2.072 -.893 3 0l2 2"/><path d="M14 7l.01 0"/>',
+                        'desaturate': '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 3v18"/><path d="M12 14l7 -7"/><path d="M12 19l8.5 -8.5"/><path d="M12 9l4.5 -4.5"/>',
+                        'dim': '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M4 12h.01"/><path d="M12 4v.01"/><path d="M20 12h.01"/><path d="M12 20v.01"/><path d="M6.31 6.31l-.01 -.01"/><path d="M17.71 6.31l-.01 -.01"/><path d="M17.7 17.7l.01 .01"/><path d="M6.3 17.7l.01 .01"/>',
+                        'flat': '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>',
+                        'drop': '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546"/>',
+                    } %}
+                    {% macro icon(paths) %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ paths }}</svg>{% endmacro %}
+                    {# effect: smallest, largest and first value of its slider, the icons beside it #}
+                    {% set effects = {
+                        'brighten':   [1, 100, 20, 'dim', 'brighten'],
+                        'darken':     [1, 100, 20, 'dim', 'darken'],
+                        'contrast':   [-100, 100, 25, 'flat', 'contrast'],
+                        'blur':       [1, 20, 6, 'drop', 'blur'],
+                        'sharpen':    [1, 90, 50, 'flat', 'sharpen'],
+                        'sketch':     [], 'sepia': [], 'desaturate': [],
+                    } %}
+                    <fieldset class="mt-fx"><legend>{{ L_('MEDIA_LIBRARY:EFFECT') }}</legend>
+                        <select id="mt-fx" aria-label="{{ L_('MEDIA_LIBRARY:EFFECT') }}">
+                            <option value="" data-svg='{{ _self.icon(fx_icons.wand) }}'>{{ L_('MEDIA_LIBRARY:FX_NONE') }}</option>
+                            {% for fx, s in effects %}<option value="{{ fx }}" data-svg='{{ _self.icon(fx_icons[fx]) }}'{% if s %} data-min="{{ s[0] }}" data-max="{{ s[1] }}" data-start="{{ s[2] }}"{% endif %}>{{ L_('MEDIA_LIBRARY:FX_' ~ fx|upper) }}</option>{% endfor %}
+                        </select>
+                        <div class="mt-sizer mt-fxs">
+                            {% for fx, s in effects|filter(s => s) %}<span data-fx="{{ fx }}">{{ _self.icon(fx_icons[s[3]]) }}</span>{% endfor %}
+                            <input type="range" id="mt-fx-n" step="1" aria-label="{{ L_('MEDIA_LIBRARY:FX_STRENGTH') }}">
+                            {% for fx, s in effects|filter(s => s) %}<span data-fx="{{ fx }}">{{ _self.icon(fx_icons[s[4]]) }}</span>{% endfor %}
+                            <output for="mt-fx-n"></output>
+                        </div>
+                        <div class="mt-cropbar"><button type="button" class="b" data-do="fx">{{ L_('MEDIA_LIBRARY:CROP_APPLY') }}</button><button type="button" class="b" data-do="no_fx">{{ L_('MEDIA_LIBRARY:CROP_DROP') }}</button></div>
+                    </fieldset>
                     <p class="mt-out" aria-live="polite"><span></span><small></small></p>
-                    <button type="button" class="b" data-do="undo"><i class="fa fa-undo"></i>{{ L_('MEDIA_LIBRARY:STEP_BACK') }}</button>
+                    <button type="button" class="b" data-do="undo"><i class="mi mi-arrow-back-up"></i>{{ L_('MEDIA_LIBRARY:STEP_BACK') }}</button>
                     <fieldset class="mt-formats"><legend>{{ L_('MEDIA_LIBRARY:CONVERT') }}</legend>
                         {% for f in formats %}<button type="button" class="b" data-format="{{ f }}" aria-pressed="false">{{ {'webp': 'WebP', 'avif': 'AVIF', 'png': 'PNG', 'jpg': 'JPG'}[f] }}</button>{% endfor %}
                         <p class="mt-alpha" role="status"></p>
@@ -176,6 +220,12 @@
             </div>
             <div class="mt-df">
                 <span class="mt-say" role="status" data-text="{{ L_('MEDIA_LIBRARY:ORIGINAL_STAYS')|e }}"></span>
+                <span class="mt-sizer mt-zoom" title="{{ L_('MEDIA_LIBRARY:ZOOM_KEYS') }}">
+                    <output for="mt-zoom"><button type="button" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_FIT') }}" title="{{ L_('MEDIA_LIBRARY:ZOOM_FIT') }}"></button></output>
+                    <button type="button" data-zoom=".8" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_OUT') }}"><i class="mi mi-zoom-out"></i></button>
+                    <input type="range" id="mt-zoom" min="0" max="100" step="any" value="0" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM') }}">
+                    <button type="button" data-zoom="1.25" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_IN') }}"><i class="mi mi-zoom-in"></i></button>
+                </span>
                 <button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button>
                 <button type="submit" class="b primary">{{ L_('MEDIA_LIBRARY:SAVE_COPY') }}</button>
             </div>
@@ -183,13 +233,13 @@
     </dialog>
 
     <div class="mt-up" id="mt-up" role="status" hidden>
-        <header><span></span><button type="button" data-act="stop-upload" title="{{ L_('MEDIA_LIBRARY:CANCEL_UPLOAD') }}" aria-label="{{ L_('MEDIA_LIBRARY:CANCEL_UPLOAD') }}">×</button></header>
+        <header><span></span><button type="button" data-act="stop-upload" title="{{ L_('MEDIA_LIBRARY:CANCEL_UPLOAD') }}" aria-label="{{ L_('MEDIA_LIBRARY:CANCEL_UPLOAD') }}"><i class="mi mi-x"></i></button></header>
         <ul></ul>
     </div>
     {% endif %}
 
     <dialog id="mt-help" aria-label="{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}">
-        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}">×</button></div>
+        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:SHORTCUTS') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
         <dl class="mt-keys">
             <dt><kbd>{{ L_('MEDIA_LIBRARY:KEY_ARROWS') }}</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_ARROWS') }}</dd>
             <dt><kbd>{{ L_('MEDIA_LIBRARY:KEY_CTRL') }}</kbd> + {{ L_('MEDIA_LIBRARY:KEY_CLICK') }}</dt><dd>{{ L_('MEDIA_LIBRARY:DO_CTRL') }}</dd>

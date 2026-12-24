@@ -411,6 +411,7 @@ $copy = (new MediaEditor($lib))->saveCopy('photos/team.jpg', [4000, 3000], [
     ['flip', 'x'],                   // x = left and right, y = top and bottom
     ['crop', 0, 500, 3000, 2250],    // left, top, width, height
     ['size', 800],                   // new width, the height follows
+    ['contrast', 25],                // an effect, see below
 ]);                                  // photos/team-800x600.jpg
 
 (new MediaEditor($lib))->saveCopy('photos/logo.png', [400, 200], [], 'webp');  // photos/logo.webp
@@ -419,6 +420,21 @@ $copy = (new MediaEditor($lib))->saveCopy('photos/team.jpg', [4000, 3000], [
 The second argument is the current size from `dimensions()`. Each step counts in the
 pixels the steps before it have left. Not for SVG and animated images; images only get
 smaller. The copy has no EXIF data.
+
+| Effect                                  | Values                                                             |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `['brighten', 20]`, `['darken', 20]`    | 1 to 100 percent                                                   |
+| `['contrast', 25]`                      | -100 to 100; more than 0 is stronger (SimpleImage counts the other way round) |
+| `['blur', 6]`                           | passes, 1 to 20                                                    |
+| `['sharpen', 50]`                       | 1 to 90 percent                                                    |
+| `['sketch']`, `['sepia']`, `['desaturate']` | none                                                           |
+
+They are those of `claviska/SimpleImage`. Images larger than 1200 px are blurred at that size
+and enlarged again, otherwise the blur would hardly be seen and take very long. The editor
+shows the effects live; `media-edit.js` does the same sums in the browser.
+
+Zoom in the editor: slider, Ctrl and mouse wheel, Ctrl and + or − (Ctrl and 0: whole image) or two
+fingers. It only changes the view, never the saved copy.
 
 The optional fourth argument converts: `webp`, `avif`, `png` or `jpg`, with or without steps.
 `MediaEditor::fit($file, $name, $width, $height, $format, $quality)` makes a received file
@@ -526,6 +542,7 @@ to a user. `UserManager::homeFolderOwners()` returns the list.
 | `MediaView.php`                     | values for the templates                                             |
 | `media.js`, `media-edit.js`         | selection, keyboard, uploads, dialogs; the image editor              |
 | `media.css`                         | styles; every class starts with `mt-`                                |
+| `media-icons.css`                   | the icons, `<i class="mi mi-upload"></i>`: Tabler Icons (MIT); file types: Font Awesome |
 | `languages.php`                     | texts in English and German, group `MEDIA_LIBRARY`                   |
 | `framework/Media/`                  | the classes that do the work                                         |
 | `include/MediaPicker/`              | the picker for fields and editors                                    |
@@ -536,7 +553,7 @@ to a user. `UserManager::homeFolderOwners()` returns the list.
 
 | Where                 | What                                                                     |
 |-----------------------|--------------------------------------------------------------------------|
-| `wbce_media`          | cookie, one year: view, order, details panel, tile size                  |
+| `wbce_media`          | cookie, one year: view, order, folders and details shown or not, sizes   |
 | `wbce_media_types`    | cookie, one year: file types to show                                     |
 | `wbce_media_dir`      | cookie, until the browser is closed: folder shown last, for the picker   |
 | `MEDIA_UPLOAD_AREAS`  | session: the settings of the upload areas on the user's pages            |

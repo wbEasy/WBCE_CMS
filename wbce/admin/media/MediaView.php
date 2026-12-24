@@ -29,6 +29,9 @@ final class MediaView
     /** Tile width in px: smallest, largest, default. */
     private const TILE = [96, 260, 142];
 
+    /** The same for the previews in the list. */
+    private const ROW = [28, 160, 38];
+
     private const COOKIE = 'wbce_media';
 
     /** The folder shown last, for the picker; until the browser is closed. */
@@ -47,6 +50,7 @@ final class MediaView
         'KIND_OTHER'    => ['file'],
     ];
 
+    /** Files: Font Awesome; folders: media-icons.css */
     private const ICONS = [
         'folder' => 'folder', 'image' => 'file-image-o', 'video' => 'file-video-o', 'audio' => 'file-audio-o',
         'archive' => 'file-archive-o', 'pdf' => 'file-pdf-o', 'word' => 'file-word-o', 'excel' => 'file-excel-o',
@@ -109,9 +113,13 @@ final class MediaView
             'formats'  => MediaEditor::formats(),
             'zip'      => MediaArchive::available(),
             'panel'    => $prefs['panel'],
+            'folders_open' => $prefs['tree'],
             'tile'     => $prefs['tile'],
             'tile_min' => self::TILE[0],
             'tile_max' => self::TILE[1],
+            'row'      => $prefs['row'],
+            'row_min'  => self::ROW[0],
+            'row_max'  => self::ROW[1],
             'js'       => [
                 'browse'   => ADMIN_URL . '/media/browse.php',
                 'page'     => ADMIN_URL . '/media/index.php',
@@ -291,7 +299,7 @@ final class MediaView
      */
     public static function usage(array $places, int $searched): array
     {
-        $icons = ['page' => 'file-text-o', 'module' => 'cube', 'template' => 'code', 'user' => 'user', 'setting' => 'cog', 'intro' => 'home', 'table' => 'database'];
+        $icons = ['page' => 'file-text', 'module' => 'box', 'template' => 'code', 'user' => 'user', 'setting' => 'settings', 'intro' => 'home', 'table' => 'database'];
         $files = $maybe = [];
         $old   = 0;
         foreach ($places as $path => $list) {
@@ -417,7 +425,7 @@ final class MediaView
         ));
         if ($entry['kind'] === 'folder') {
             $entry['private'] = $this->privateOf($entry['path']);
-            $entry['icon']    = $entry['marked'] ? 'cube' : ($entry['private']['top'] ?? false ? 'folder-o' : 'folder');
+            $entry['icon']    = $entry['marked'] ? 'box' : ($entry['private']['top'] ?? false ? 'folder-line' : 'folder');
             return $entry;
         }
         $size   = $this->library->dimensions($entry);
@@ -499,16 +507,19 @@ final class MediaView
         ));
     }
 
-    /** The user's way of looking at it: "grid.name.1.142" (view, order, panel, tile). */
+    /** The user's way of looking at it: "grid.name.1.142.38.1" (view, order, panel, tile, preview in the list, tree). */
     private function prefs(): array
     {
         $raw = explode('.', is_string($_COOKIE[self::COOKIE] ?? null) ? $_COOKIE[self::COOKIE] : '');
-        [$min, $max, $default] = self::TILE;
+        $size = static fn (int $part, array $range): int => ctype_digit($raw[$part] ?? '')
+            ? max($range[0], min($range[1], (int) $raw[$part])) : $range[2];
         return [
             'view'  => ($raw[0] ?? '') === 'list' ? 'list' : 'grid',
             'sort'  => in_array($raw[1] ?? '', MediaLibrary::SORTS, true) ? $raw[1] : 'name',
             'panel' => ($raw[2] ?? '1') !== '0',
-            'tile'  => ctype_digit($raw[3] ?? '') ? max($min, min($max, (int) $raw[3])) : $default,
+            'tile'  => $size(3, self::TILE),
+            'row'   => $size(4, self::ROW),
+            'tree'  => ($raw[5] ?? '1') !== '0',
         ];
     }
 }
