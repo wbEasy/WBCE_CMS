@@ -205,6 +205,7 @@ foreach ($saved as $path) {
 | `max_size`                | `0` = any                     | largest file that may be sent, in bytes                                                 |
 | `captions`                | `false`                       | a text for each image, at most 255 characters                                           |
 | `rename`                  | `false`                       | the names of the files can be changed in the field                                      |
+| `preview`                 | `false`                       | the image is shown larger at the mouse pointer                                          |
 | `format`                  | `''` = keep                   | `webp`, `avif`, `png` or `jpg`. As JPG, transparent parts become white                  |
 | `quality`                 | `0` = 88, AVIF 75             | 1–100 for JPG, WebP and AVIF                                                            |
 | `types`                   | `jpg, png, gif, webp, avif`   | what may be uploaded, as a list or a text; `bmp` and `svg` are possible too              |

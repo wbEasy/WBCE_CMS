@@ -56,6 +56,7 @@ final class MediaUploadArea
         'types'      => ['jpg', 'png', 'gif', 'webp', 'avif'],
         'captions'   => false,   // a text for each image
         'rename'     => false,   // the names of the files can be changed
+        'preview'    => false,   // larger at the mouse pointer (include/litebox)
         'full_access' => '',     // superadmin, admin: who may change the folder in the media library
     ];
 
@@ -164,6 +165,7 @@ final class MediaUploadArea
             'files' => $files,
         ] + ($s['captions'] ? ['texts' => $name . '_text' . $list, 'length' => self::CAPTION] : [])
           + ($s['rename'] ? ['names' => $name . '_name' . $list] : [])
+          + ($s['preview'] ? ['preview' => true] : [])
           + ($may ? [
             'url'   => $dir . '/upload.php',
             'key'   => $this->remember(),

@@ -5,7 +5,8 @@
  * Shows the images as tiles with a hidden input each, so the form posts their
  * paths, in the order of the tiles: drag them, or use the arrow keys on the grip.
  * A single image (max 1) is a row instead: name, thumbnail, change, remove.
- * A click on an image opens it in the litebox.
+ * A click on an image opens it in the litebox; with the option "preview" it is
+ * shown larger at the mouse pointer, too.
  * New images are sent in pieces to upload.php, two at a time.
  *
  *   WbceMediaUploader.scan(container)   areas that came into the page later
@@ -91,6 +92,7 @@ function start(root) {
         const pic = document.createElement('div'), link = document.createElement('a');
         Object.assign(img, { src: file.url, alt: name, loading: 'lazy', draggable: false });
         Object.assign(link, { href: file.url, title: name, target: '_blank', draggable: false });
+        if (cfg.preview) link.dataset.preview = '';
         link.addEventListener('click', e => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || !window.litebox) return;
             e.preventDefault();
