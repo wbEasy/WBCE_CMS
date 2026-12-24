@@ -135,6 +135,24 @@ litebox.open(liste, 0, {
 Ein Icon im Stil der Leiste: `<i class="lbx-i mein-icon"></i>`, dazu im CSS
 `.mein-icon { --lbx-i: url("data:image/svg+xml,…"); }`. Die Farbe kommt von der Leiste.
 
+## Vorschau am Mauszeiger
+
+Solange die Maus über einem Link steht, kann dessen Bild als Tooltip erscheinen, das dem Mauszeiger folgt.
+Ein Klick öffnet es wie gewohnt in der litebox. Standardmäßig ist das ausgeschaltet.
+
+```html
+<a class="cb" data-preview href="gross.jpg" title="Bildunterschrift"><img src="klein.jpg" alt=""></a>
+```
+
+```js
+litebox.preview = true;       // für alle Links der Seite; data-preview="false" nimmt einen aus
+```
+
+- Nur für Bilder, nicht für Videos, Iframes und `litebox.open()`, und nicht auf Touchscreens.
+- `data-preview` wirkt auch bei Links, die nichts in der litebox öffnen, `<a data-preview href="gross.jpg">`.
+- Der `title` des Links steht unter dem Bild, statt des Tooltips vom Browser.
+- Die Vorschau lädt das Bild, auf das der Link zeigt. Bei vielen sehr großen Bildern besser auslassen.
+
 ## Transparenz sichtbar machen
 
 Durchsichtige Bilder stehen normalerweise auf Weiß. Mit `showTranspBg` liegt ein Karomuster dahinter:
@@ -144,6 +162,7 @@ litebox.showTranspBg = true;                       // für die ganze Seite, auch
 litebox.open(liste, 0, { showTranspBg: true });    // nur für diesen Aufruf, geht vor
 ```
 
+Die Vorschau am Mauszeiger richtet sich nach `litebox.showTranspBg`.
 Bei Bildern ohne Transparenz ändert sich nichts. Die Mediathek hat es eingeschaltet.
 
 ## Texte
@@ -182,6 +201,7 @@ Außerdem: Galerien laufen immer im Kreis, eine Diashow gibt es nur mit `rel="cs
 
 ## Bedienung
 
+- Maus über einem Link, wenn eingeschaltet: Vorschau am Mauszeiger
 - Klick auf ein großes Bild: Originalgröße, erneuter Klick: eingepasst
 - Zoom bis 400 %: Regler (nicht auf kleinen Bildschirmen), Strg und Mausrad, Strg und + oder − (Strg und 0: eingepasst) oder zwei Finger
 - Klick auf die Prozentzahl: Originalgröße oder eingepasst
@@ -205,7 +225,7 @@ Aktuelle Browser mit `<dialog>` und CSS Container Queries (ab etwa Chrome 105, F
 
 Das Aussehen steht in `litebox.css`, z. B. die Abdunklung bei `#litebox { background: ... }`.
 Durchsichtige Bilder stehen auf Weiß, zu ändern bei `.lbx-stage img { background: ... }`,
-das Karomuster bei `.lbx-stage.transp img`.
+das Karomuster bei `.lbx-stage.transp img`. Die Vorschau am Mauszeiger ist `#lbx-tip`.
 
 ## Autor und Lizenz
 

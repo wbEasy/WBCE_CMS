@@ -1,4 +1,4 @@
-/*! litebox 2.2 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
+/*! litebox 2.3 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
 /*
  * A lightweight lightbox made to fit the needs of WBCE CMS, above all those of the new
  * media library. It can be used in the frontend just as well.
@@ -35,7 +35,8 @@
   var texts = de
     ? { play: 'Start/Stop', prev: 'Zurück', next: 'Weiter', tab: 'In neuem Tab öffnen', close: 'Schließen', in: 'Vergrößern', out: 'Verkleinern', range: 'Zoom', size: 'Eingepasst oder Originalgröße', error: 'Bild nicht gefunden', media: 'Diese Datei lässt sich hier nicht abspielen' }
     : { play: 'Start/Stop', prev: 'Previous', next: 'Next', tab: 'Open in a new tab', close: 'Close', in: 'Zoom in', out: 'Zoom out', range: 'Zoom', size: 'Fitted or original size', error: 'Image not found', media: 'This file cannot be played here' };
-  var d, stage, source, busy, on = {}, set = [], own = [], i = 0, timer, playing, first, sx, sy, left, top, down, moved, tx = null, pinch = null, range, fit = 1;
+  var d, stage, source, busy, on = {}, set = [], own = [], i = 0, timer, playing, first, sx, sy, left, top, down, moved, tx = null, pinch = null, range, fit = 1,
+    tip, over = null, title, wait, mx, my;
 
   function q(s) { return d.querySelector(s); }
   /** What a file is played with; the ending decides if the item does not say. */
@@ -323,6 +324,69 @@
     show();
   }
 
+  /* The preview at the mouse pointer */
+
+  /** data-preview or data-preview="false" at the link, else litebox.preview; only for images. */
+  function previews(a) {
+    var own = a.getAttribute('data-preview');
+    return (own === null ? api.preview : own !== 'false') && !a.matches(FRAME) && !player(a);
+  }
+  function hover(a) {
+    unhover();
+    over = a;
+    title = a.title;
+    wait = setTimeout(function () {                       // not for every link the mouse only crosses
+      var img = new Image(), text = document.createElement('span');
+      if (title) a.title = '';                            // else the browser shows it as well
+      text.textContent = title;
+      img.alt = '';
+      img.onload = function () {
+        if (over !== a) return;
+        if (!tip) {
+          tip = document.createElement('div');
+          tip.id = 'lbx-tip';
+          tip.setAttribute('aria-hidden', 'true');
+        }
+        tip.className = api.showTranspBg ? 'transp' : '';
+        tip.replaceChildren(img, text);
+        (a.closest('dialog') || document.body).appendChild(tip);   // a dialog covers the rest of the page
+        follow();
+      };
+      img.src = a.href;
+    }, 120);
+  }
+  function unhover() {
+    clearTimeout(wait);
+    if (over && title && !over.title) over.title = title;
+    if (tip) tip.remove();
+    over = null;
+  }
+  /** Next to the pointer, never below it, and always inside the window. */
+  function follow() {
+    var w = tip.offsetWidth, h = tip.offsetHeight, wide = document.documentElement.clientWidth;
+    var x = mx + 18 + w > wide - 8 ? mx - 18 - w : mx + 18;
+    tip.style.left = Math.max(8, x) + 'px';
+    tip.style.top = Math.max(8, Math.min(my + 18, innerHeight - 8 - h)) + 'px';
+  }
+  document.addEventListener('pointerover', function (e) {
+    var a = e.pointerType !== 'touch' && !e.buttons && e.target.closest && e.target.closest(SEL + ',a[data-preview]');
+    if (a === over) return;
+    mx = e.clientX; my = e.clientY;
+    if (a && previews(a)) hover(a);
+    else unhover();
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!over) return;
+    mx = e.clientX; my = e.clientY;
+    if (!over.isConnected) unhover();
+    else if (tip && tip.isConnected) follow();
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (!e.relatedTarget) unhover();                      // out of the window
+  });
+  // before anybody else handles them: the link needs its title back
+  ['pointerdown', 'click'].forEach(function (name) { document.addEventListener(name, unhover, true); });
+
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest(SEL);
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -335,5 +399,6 @@
   });
 
   // showTranspBg: chequerboard behind transparent images, for all links and calls that do not say otherwise
-  var api = window.litebox = { open: open, close: close, texts: texts, showTranspBg: false };
+  // preview: the image at the mouse pointer while it is over a link, for all links that do not say otherwise
+  var api = window.litebox = { open: open, close: close, texts: texts, showTranspBg: false, preview: false };
 })();

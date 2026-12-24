@@ -133,6 +133,24 @@ litebox.open(list, 0, {
 An icon in the style of the bar: `<i class="lbx-i my-icon"></i>` and in the CSS
 `.my-icon { --lbx-i: url("data:image/svg+xml,…"); }`. The bar gives it its colour.
 
+## Preview at the mouse pointer
+
+While the mouse is over a link, its image can be shown as a tooltip that follows the pointer.
+A click opens it in the litebox as usual. It is switched off by default.
+
+```html
+<a class="cb" data-preview href="large.jpg" title="Caption"><img src="small.jpg" alt=""></a>
+```
+
+```js
+litebox.preview = true;       // for all links of the page; data-preview="false" excludes one
+```
+
+- Works for images only, not for videos, iframes and `litebox.open()`, and not on touch screens.
+- `data-preview` also works at links that open nothing in the litebox, `<a data-preview href="large.jpg">`.
+- The `title` of the link is shown below the image, instead of the browser's own tooltip.
+- The preview loads the image the link points to. With many very large images better leave it off.
+
 ## Showing transparency
 
 Transparent images normally stand on white. With `showTranspBg` there is a chequerboard behind them:
@@ -142,6 +160,7 @@ litebox.showTranspBg = true;                       // for the whole page, links 
 litebox.open(list, 0, { showTranspBg: true });     // for this call only, takes precedence
 ```
 
+The preview at the mouse pointer follows `litebox.showTranspBg`.
 Nothing changes for images without transparency. The media library has it switched on.
 
 ## Texts
@@ -180,6 +199,7 @@ Also: galleries always loop, and only `rel="cslide"` makes a slideshow.
 
 ## Controls
 
+- Mouse over a link, if switched on: preview at the pointer
 - Click on a large image: original size; click again: fitted
 - Zoom, up to 400 %: slider (not on small screens), Ctrl and mouse wheel, Ctrl and + or − (Ctrl and 0: fitted), or two fingers
 - Click on the percentage: original size or fitted
@@ -203,7 +223,7 @@ Current browsers with `<dialog>` and CSS container queries (from about Chrome 10
 
 The appearance is in `litebox.css`, e.g. the dark background in `#litebox { background: ... }`.
 Transparent images are shown on white; change it in `.lbx-stage img { background: ... }`,
-the chequerboard in `.lbx-stage.transp img`.
+the chequerboard in `.lbx-stage.transp img`. The preview at the mouse pointer is `#lbx-tip`.
 
 ## Author and license
 

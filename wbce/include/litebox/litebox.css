@@ -1,4 +1,4 @@
-/*! litebox 2.2 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
+/*! litebox 2.3 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
 html.lbx-lock{overflow:hidden}
 #litebox{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:8px 8px 0;border:0;background:rgba(0,0,0,.88);color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
 #litebox[open]{display:flex;flex-direction:column;animation:lbx-in .3s}
@@ -57,3 +57,9 @@ html.lbx-lock{overflow:hidden}
 #litebox .lbx-in,#litebox .lbx-out,#litebox .lbx-range{display:none}
 }
 #litebox [hidden]{display:none}
+/* the preview at the mouse pointer */
+#lbx-tip{position:fixed;z-index:2147483000;box-sizing:border-box;max-width:min(372px,calc(100vw - 16px));padding:5px;border:1px solid rgba(0,0,0,.25);border-radius:6px;background:#fff;color:#333;box-shadow:0 6px 24px rgba(0,0,0,.35);font:13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;animation:lbx-in .15s}
+#lbx-tip img{display:block;width:auto;height:auto;max-width:min(360px,100%);max-height:min(360px,60vh);margin:auto;border:0;border-radius:3px}
+#lbx-tip.transp img{background:repeating-conic-gradient(#ededed 0 25%,#fff 0 50%) 0 0/24px 24px}
+#lbx-tip span{display:block;margin-top:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lbx-tip span:empty{display:none}
