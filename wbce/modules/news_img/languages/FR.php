@@ -37,7 +37,6 @@ $MOD_NEWS_IMG['CURRENT_SECTION'] = 'Section actuelle';
 $MOD_NEWS_IMG['DEACTIVATE'] = "désactiver";
 $MOD_NEWS_IMG['DEACTIVATE_POST'] = "désactiver le post";
 $MOD_NEWS_IMG['DELETE'] = "effacer";
-$MOD_NEWS_IMG['DELETEIMAGE'] = 'Supprimer cette image?';
 $MOD_NEWS_IMG['DESCENDING'] = 'absenté';
 $MOD_NEWS_IMG['EXPERT_MODE'] = 'mode expert';
 $MOD_NEWS_IMG['EXPIRED_NOTE'] = "La publication n'est plus affichée dans le front-end car la date d'expiration est dépassée.";
@@ -50,14 +49,8 @@ $MOD_NEWS_IMG['GLOBAL'] = 'Mot clé global';
 $MOD_NEWS_IMG['GOBACK'] = 'Retour';
 $MOD_NEWS_IMG['GROUP'] = 'Groupe';
 $MOD_NEWS_IMG['GROUPS'] = 'Groupes';
-$MOD_NEWS_IMG['IMAGE_FILENAME_ERROR'] = 'Le nom du fichier est trop long (maximum 256 caractères autorisés)';
-$MOD_NEWS_IMG['IMAGE_INVALID_TYPE'] = "Type d'image non support&eacute";
-$MOD_NEWS_IMG['IMAGE_LARGER_THAN'] = "L'image est trop grande, max. Taille: ";
-$MOD_NEWS_IMG['IMAGE_TOO_SMALL'] = "L'image est trop petite";
-$MOD_NEWS_IMG['IMAGEUPLOAD'] = 'Télécharger des images';
 $MOD_NEWS_IMG['IMPORT_OPTIONS'] = "Importer les paramètres";
 $MOD_NEWS_IMG['INFO_GLOBAL'] = "Les mots clés globaux s'appliquent à toutes les sections.";
-$MOD_NEWS_IMG['INFO_RELOAD_PAGE'] = "La page se recharge; toutes les modifications non enregistrées seront perdues!";
 $MOD_NEWS_IMG['LINK'] = 'Lien';
 $MOD_NEWS_IMG['LOAD_VALUES'] = "Charger les valeurs";
 $MOD_NEWS_IMG['MANAGE_POSTS'] = "G&eaucte;rer les post";
@@ -78,6 +71,7 @@ $MOD_NEWS_IMG['POST_SETTINGS'] = 'Paramètres postaux';
 $MOD_NEWS_IMG['POSTED_BY'] = 'Publié par';
 $MOD_NEWS_IMG['POSTS'] = 'Messages';
 $MOD_NEWS_IMG['PREVIEWIMAGE'] = "Aperçu de l'image";
+$MOD_NEWS_IMG['README'] = 'Aide';
 $MOD_NEWS_IMG['SAVEGOBACK'] = 'Sauvegarder et revenir en arrière';
 $MOD_NEWS_IMG['SETTINGS'] = 'Paramètres de News';
 $MOD_NEWS_IMG['SHOW_SETTINGS_ONLY_ADMINS'] = 'Paramètres seulement pour administrateurs';
@@ -87,30 +81,27 @@ $MOD_NEWS_IMG['TAG_EXISTS'] = 'Balise existe';
 $MOD_NEWS_IMG['TAGS'] = 'Balises'; 
 $MOD_NEWS_IMG['TAGS_INFO'] = 'Pour utiliser des mots clés, modifiez une publication et sélectionnez les mots clés souhaités.';
 $MOD_NEWS_IMG['TO'] = "à";
-$MOD_NEWS_IMG['UPLOAD'] = 'Télécharger une nouvelle image';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK'] = 'Utiliser le deuxième bloc';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK_HINT'] = 'Doit être pris en charge par le modèle';
 $MOD_NEWS_IMG['VIEW'] = 'Présentation / Vue';
 $MOD_NEWS_IMG['VIEW_INFO'] = 'After changing the setting, hit save; the markups for post loop and post details view will be adjusted automatically.'; //
 
 // parametres d'image
+$MOD_NEWS_IMG['CONVERT'] = 'Conversion des images à l’envoi';
+$MOD_NEWS_IMG['CONVERT_NONE'] = 'Aucune conversion';
+$MOD_NEWS_IMG['CONVERT_TO'] = 'en';
 $MOD_NEWS_IMG['CROP'] = 'Recadrage';
 $MOD_NEWS_IMG['GALLERY'] = "Galerie d'images";
 $MOD_NEWS_IMG['GALLERY_INFO'] = 'Après avoir modifié les paramètres de la galerie, cliquez sur enregistrer; le balisage de la boucle image sera ajusté automatiquement.';
 $MOD_NEWS_IMG['GALLERY_WARNING'] = "Êtes-vous sûr? Notez que les paramètres personnalisés pour le balisage de la boucle d'image seront perdus.";
 $MOD_NEWS_IMG['IMAGE_MAX_SIZE'] = "Max. taille de l'image en kilooctets ";
 $MOD_NEWS_IMG['RESIZE_PREVIEW_IMAGE_TO'] = "Redimensionner l'image d'aperçu en";
+$MOD_NEWS_IMG['MISSING_GD'] = 'L’extension PHP GD est absente de ce serveur : les images ne peuvent pas être redimensionnées.';
 $MOD_NEWS_IMG['RESIZE_GALLERY_IMAGES_TO'] = 'Redimensionner les images de la galerie en';
 $MOD_NEWS_IMG['TEXT_CROP'] = "Si le rapport de format de l'original ne correspond pas au rapport de format spécifié, le chevauchement du bord le plus long sera supprimé.";
 $MOD_NEWS_IMG['TEXT_DEFAULTS'] = 'Tailles par défaut';
 $MOD_NEWS_IMG['TEXT_DEFAULTS_CLICK'] = 'Cliquez pour choisir parmi les paramètres par défaut';
 $MOD_NEWS_IMG['THUMB_SIZE'] = 'Taille de la vignette';
-
-// Uploader
-$MOD_NEWS_IMG['DRAG_N_DROP_HERE'] = 'Glisser &amp; Déposez les fichiers ici';
-$MOD_NEWS_IMG['CLICK_TO_ADD'] = 'Cliquez pour ajouter des fichiers';
-$MOD_NEWS_IMG['NO_FILES_UPLOADED'] = 'Aucun fichier téléchargé.';
-$MOD_NEWS_IMG['COMPLETE_MESSAGE'] = 'Enregistrez vos modifications pour afficher le téléchargement dans la galerie';
 
 // Variables pour le frontend
 $MOD_NEWS_IMG['PAGE_NOT_FOUND'] = 'Page non trouvée';

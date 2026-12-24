@@ -1,0 +1,210 @@
+{#
+    news_img/twig/modify_settings.twig — settings of a section.
+
+    page_id, section_id, FTAN
+    settings         row of mod_news_img_settings
+    has_gd           can the server resize JPEG images
+    sizes            { size: label } — quadratic default sizes
+    preview, thumb   [width, height]
+    max_size         largest gallery image in KB
+    convert_formats  { format: name } the server can convert to
+    convert_to       chosen format, '' for none
+    views            names of the folders in views/
+
+    Clicks and dependent fields: backend_body.js
+#}
+{% extends '_frame.twig' %}
+{% import '_macros.twig' as nwi %}
+{% block icon %}fa-cog{% endblock %}
+{% block title %}{{ L_('MOD_NEWS_IMG:SETTINGS') }}{% endblock %}
+{% block content %}
+{% set save_url = WB_URL ~ '/modules/news_img/save_settings.php' %}
+{% set advanced = settings.mode == 'advanced' %}
+{% set desc     = L_('MOD_NEWS_IMG:DESCENDING') %}
+{% set newest   = desc ~ ' = ' ~ L_('MOD_NEWS_IMG:NEWEST_FIRST') %}
+
+{# the mode is saved on its own, right when it is switched #}
+<form name="modify_mode" action="{{ save_url }}" method="post">
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <input type="hidden" name="mode" value="{{ advanced ? 'default' : 'advanced' }}">
+    <div class="cp-toolbar">
+        <span class="nwi-mode pull-right">{{ nwi.ucfirst(L_('MOD_NEWS_IMG:EXPERT_MODE')) }}
+            <input type="checkbox" switch="bool" id="toggle_mode"{{ advanced ? ' checked' }}>
+            <label for="toggle_mode" class="labeled" data-on-label="{{ L_('TEXT:ENABLED')|e }}" data-off-label="{{ L_('TEXT:DISABLED')|e }}"></label>
+        </span>
+    </div>
+</form>
+
+<form name="modify" action="{{ save_url }}" method="post">
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+
+    {# ═══════ overview page ═══════════════════════════════════════════════ #}
+    <div class="cp-card">
+        <div class="cp-card-head"><label><i class="fa fa-list"></i> {{ L_('MOD_NEWS_IMG:OVERVIEW_SETTINGS') }}</label></div>
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:SHOW_SETTINGS_ONLY_ADMINS') }}</div>
+                <div class="cp-setting-value">{{ nwi.switch('show_settings_only_admins', 'nwi_only_admins', settings.show_settings_only_admins == 'Y', 'Y') }}</div>
+            </div>
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_view_order">{{ L_('MOD_NEWS_IMG:ORDERBY') }}</label>
+                <div class="cp-setting-value">
+                    <select name="view_order" id="nwi_view_order">
+{% for label in [
+    L_('TEXT:CUSTOM'),
+    L_('TEXT:PUBL_START_DATE') ~ ' (' ~ newest ~ ')',
+    L_('TEXT:PUBL_END_DATE') ~ ' (' ~ desc ~ ' = ' ~ L_('MOD_NEWS_IMG:FIRST_EXPIRING_LAST') ~ ')',
+    L_('TEXT:SUBMITTED') ~ ' (' ~ newest ~ ')',
+    L_('TEXT:SUBMISSION_ID') ~ ' (' ~ newest ~ ')',
+    L_('TEXT:PUBL_END_DATE') ~ ' (' ~ L_('MOD_NEWS_IMG:FIRST_EXPIRING_FIRST') ~ ')'
+] %}
+                        <option value="{{ loop.index0 }}"{{ settings.view_order == loop.index0 ? ' selected' }}>{{ label }}</option>
+{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_posts_per_page">{{ L_('TEXT:POSTS_PER_PAGE') }}</label>
+                <div class="cp-setting-value">
+                    <select name="posts_per_page" id="nwi_posts_per_page">
+                        <option value="">{{ L_('TEXT:UNLIMITED') }}</option>
+{% for n in range(5, 100, 5) %}
+                        <option value="{{ n }}"{{ settings.posts_per_page == n ? ' selected' }}>{{ n }}</option>
+{% endfor %}
+                    </select>
+                </div>
+            </div>
+            {{ nwi.code('header', L_('TEXT:HEADER'), settings.header, 5) }}
+            {{ nwi.code('post_loop', L_('{TEXT:POST} {TEXT:LOOP}'), settings.post_loop, 8) }}
+            {{ nwi.code('footer', L_('TEXT:FOOTER'), settings.footer, 5) }}
+{% if has_gd %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:RESIZE_PREVIEW_IMAGE_TO') }}</div>
+                <div class="cp-setting-value">
+                    {{ nwi.size('resize', preview[0], preview[1]) }}
+                    {{ nwi.size_defaults('resize', sizes) }}
+                </div>
+            </div>
+{% endif %}
+        </div>
+    </div>
+
+    {# ═══════ single post ═════════════════════════════════════════════════ #}
+    <div class="cp-card">
+        <div class="cp-card-head"><label><i class="fa fa-file-text-o"></i> {{ L_('MOD_NEWS_IMG:POST_SETTINGS') }}</label></div>
+        <div class="cp-card-body">
+            {{ nwi.code('post_header', L_('TEXT:POST_HEADER'), settings.post_header, 5) }}
+            {{ nwi.code('post_content', L_('MOD_NEWS_IMG:POST_CONTENT'), settings.post_content, 5) }}
+            {{ nwi.code('post_footer', L_('TEXT:POST_FOOTER'), settings.post_footer, 5) }}
+{% if advanced %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:USE_SECOND_BLOCK') }}</div>
+                <div class="cp-setting-value">
+                    {{ nwi.switch('use_second_block', 'nwi_second_block', settings.use_second_block == 'Y', 'Y') }}
+                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:USE_SECOND_BLOCK_HINT') }}</div>
+                </div>
+            </div>
+            <div data-nwi-second-block{{ settings.use_second_block != 'Y' ? ' hidden' }}>
+            {{ nwi.code('block2', L_('TEXT:BLOCK') ~ ' 2', settings.block2, 5) }}
+            </div>
+{% endif %}
+        </div>
+    </div>
+
+    {# ═══════ gallery and images ══════════════════════════════════════════ #}
+    <div class="cp-card">
+        <div class="cp-card-head"><label><i class="fa fa-picture-o"></i> {{ L_('MOD_NEWS_IMG:GALLERY_SETTINGS') }}</label></div>
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_gallery">{{ L_('MOD_NEWS_IMG:GALLERY') }}</label>
+                <div class="cp-setting-value">
+                    <select name="gallery" id="nwi_gallery" data-nwi-gallery data-confirm="{{ L_('MOD_NEWS_IMG:GALLERY_WARNING')|e }}">
+{% for value, label in {fotorama: 'Fotorama', masonry: 'Masonry', lightcase: 'Lightcase', none: L_('MOD_NEWS_IMG:NONE')} %}
+                        <option value="{{ value }}"{{ settings.gallery == value ? ' selected' }}>{{ label }}</option>
+{% endfor %}
+                    </select>
+{% if advanced %}
+                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:GALLERY_INFO') }}</div>
+{% endif %}
+                </div>
+            </div>
+{% if convert_formats %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:CONVERT') }}</div>
+                <div class="cp-setting-value">
+                    <div class="radio-switch-group">
+                        <input type="radio" class="switch-radio" name="img_convert" id="nwi_convert_none" value=""{{ convert_to == '' ? ' checked' }}><label for="nwi_convert_none">{{ L_('MOD_NEWS_IMG:CONVERT_NONE') }}</label>
+{% for format, name in convert_formats %}
+                        <input type="radio" class="switch-radio" name="img_convert" id="nwi_convert_{{ format }}" value="{{ format }}"{{ convert_to == format ? ' checked' }}><label for="nwi_convert_{{ format }}">{{ L_('MOD_NEWS_IMG:CONVERT_TO') }} {{ name }}</label>
+{% endfor %}
+                    </div>
+                </div>
+            </div>
+{% endif %}
+{% if advanced %}
+            {{ nwi.code('image_loop', L_('{TEXT:IMAGE} {TEXT:LOOP}'), settings.image_loop, 5) }}
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_max_size">{{ L_('MOD_NEWS_IMG:IMAGE_MAX_SIZE') }}</label>
+                <div class="cp-setting-value">
+                    <input type="text" class="nwi-number" inputmode="numeric" name="gal_img_max_size" id="nwi_max_size" value="{{ max_size }}">
+                </div>
+            </div>
+{% if has_gd %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:RESIZE_GALLERY_IMAGES_TO') }}</div>
+                <div class="cp-setting-value">{{ nwi.size('gal_img_resize', settings.imgmaxwidth, settings.imgmaxheight) }}</div>
+            </div>
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:THUMB_SIZE') }}</div>
+                <div class="cp-setting-value">
+                    {{ nwi.size('thumb', thumb[0], thumb[1]) }}
+                    {{ nwi.size_defaults('thumb', sizes) }}
+                </div>
+            </div>
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:CROP') }}</div>
+                <div class="cp-setting-value">
+                    {# sends "on" — save_settings.php expects exactly that #}
+                    {{ nwi.switch('crop_preview', 'crop_preview', settings.crop_preview == 'Y') }}
+                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:TEXT_CROP') }}</div>
+                </div>
+            </div>
+{% else %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name"></div>
+                <div class="cp-setting-value"><div class="alert-danger">{{ L_('MOD_NEWS_IMG:MISSING_GD') }}</div></div>
+            </div>
+{% endif %}
+{% endif %}
+        </div>
+    </div>
+
+    {# ═══════ expert mode: view ═══════════════════════════════════════════ #}
+{% if advanced %}
+    <div class="cp-card">
+        <div class="cp-card-head"><label><i class="fa fa-sliders"></i> {{ L_('MOD_NEWS_IMG:ADVANCED_SETTINGS') }}</label></div>
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_view">{{ L_('MOD_NEWS_IMG:VIEW') }}</label>
+                <div class="cp-setting-value">
+                    <select name="view" id="nwi_view">
+{% for view in views %}
+                        <option value="{{ view|e }}"{{ settings.view == view ? ' selected' }}>{{ view|e }}</option>
+{% endfor %}
+                    </select>
+                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:VIEW_INFO') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+    <div class="cp-card">
+        {{ nwi.buttons(ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id) }}
+    </div>
+</form>
+{% endblock %}

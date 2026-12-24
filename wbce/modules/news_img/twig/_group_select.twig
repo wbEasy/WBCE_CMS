@@ -1,0 +1,21 @@
+{#
+    news_img/twig/_group_select.twig — target group of a post, over all news
+    sections of the site.
+
+    group_options    list from mod_nwi_group_options():
+                       kind 'none'  — no group, in section_id (current: this section)
+                       kind 'page'  — separator, the groups of another page follow
+                       kind 'group' — a group
+    selected_group   group_id of the post
+#}
+<select name="group" id="nwi_group">
+{% for o in group_options %}
+{% if o.kind == 'page' %}
+    <option disabled>----- {{ L_('TEXT:PAGE') }} {{ o.page_title|e }} ({{ o.page_id }}) -----</option>
+{% elseif o.kind == 'none' %}
+    <option value="{{ o.value }}">{{ L_('TEXT:NONE') }} ({{ o.current ? L_('MOD_NEWS_IMG:CURRENT_SECTION') : L_('TEXT:SECTION') }} #{{ o.section_id }})</option>
+{% else %}
+    <option value="{{ o.value }}"{{ selected_group == o.group_id ? ' selected' }}>{{ o.title|e }} ({{ L_('TEXT:SECTION') }} #{{ o.section_id }})</option>
+{% endif %}
+{% endfor %}
+</select>

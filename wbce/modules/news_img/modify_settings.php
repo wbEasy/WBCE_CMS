@@ -73,10 +73,6 @@ if (substr_count($settings['imgthumbsize'], 'x')>0) {
     list($thumbwidth, $thumbheight) = explode('x', $settings['imgthumbsize'], 2);
 }
 
-// Set raw html <'s and >'s to be replaced by friendly html code
-$raw = array('<', '>');
-$friendly = array('&lt;', '&gt;');
-
 // default image sizes
 $SIZES['50'] = '50x50px';
 $SIZES['75'] = '75x75px';
@@ -84,6 +80,10 @@ $SIZES['100'] = '100x100px';
 $SIZES['125'] = '125x125px';
 $SIZES['150'] = '150x150px';
 $SIZES['220'] = '200x200px';
+
+// formats this server can convert images to
+$convert_formats = array_intersect_key(array('webp' => 'WebP', 'avif' => 'AVIF'), array_flip(MediaEditor::formats()));
+$convert_to      = array_key_exists(mod_nwi_img_format($settings), $convert_formats) ? mod_nwi_img_format($settings) : '';
 
 $FTAN = $admin->getFTAN();
 
@@ -97,7 +97,20 @@ if(defined('CAT_PATH')) {
     }
 }
 
-include __DIR__.'/templates/default/modify_settings.phtml';
+echo mod_nwi_render('modify_settings.twig', array(
+    'page_id'         => $page_id,
+    'section_id'      => $section_id,
+    'FTAN'            => $FTAN,
+    'settings'        => $settings,
+    'has_gd'          => extension_loaded('gd') && function_exists('imageCreateFromJpeg'),
+    'sizes'           => $SIZES,
+    'preview'         => array($previewwidth, $previewheight),
+    'thumb'           => array($thumbwidth, $thumbheight),
+    'max_size'        => intval($settings['imgmaxsize']) / 1024,
+    'convert_formats' => $convert_formats,
+    'convert_to'      => $convert_to,
+    'views'           => $views,
+));
 
 // Print admin footer
 $admin->print_footer();

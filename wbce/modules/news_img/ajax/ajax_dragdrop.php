@@ -8,7 +8,7 @@ $aJsonRespond['message'] = '';
 $aJsonRespond['icon'] = '';
 
 
-if (!isset($_POST['action']) || !isset($_POST['post_id']) && !isset($_POST['group_id']) && !isset($_POST['img_id'])) {
+if (!isset($_POST['action']) || !isset($_POST['post_id']) && !isset($_POST['group_id'])) {
     $aJsonRespond['message'] = 'one of the parameters does not exist';
     exit(json_encode($aJsonRespond));
 } else {
@@ -28,13 +28,12 @@ if (!isset($_POST['action']) || !isset($_POST['post_id']) && !isset($_POST['grou
 
         // Each list is redeemed with the purpose of its rows, and every row
         // must belong to one news_img section on a page the user may
-        // administrate (images: to one post). All of it is checked before
-        // anything is written, so a bad entry leaves the order untouched.
+        // administrate. All of it is checked before anything is written, so a
+        // bad entry leaves the order untouched.
         $aLists = array(
             //  POST field   purpose   table                  id column   descending
             'post_id'  => array('post',  'mod_news_img_posts',  'post_id',  true),
             'group_id' => array('group', 'mod_news_img_groups', 'group_id', false),
-            'img_id'   => array('image', 'mod_news_img_img',    'id',       false),
         );
         $aUpdates = array();
         foreach ($aLists as $sField => $aList) {
@@ -54,18 +53,11 @@ if (!isset($_POST['action']) || !isset($_POST['post_id']) && !isset($_POST['grou
                 $aIds[] = $id;
             }
             $aSections = array();
-            $aPosts    = array();
             foreach ($aIds as $id) {
                 $aSections[mod_nwi_owner_section($sPurpose, $id)] = true;
-                if ($sPurpose === 'image') {
-                    $aPosts[(int) $database->fetchValue(
-                        "SELECT `post_id` FROM `{TP}mod_news_img_img` WHERE `id` = ?", array($id)
-                    )] = true;
-                }
             }
             $iSection = (int) key($aSections);
-            if (count($aSections) !== 1 || $iSection === 0 || !mod_nwi_may_manage_section($iSection)
-                || ($sPurpose === 'image' && count($aPosts) !== 1)) {
+            if (count($aSections) !== 1 || $iSection === 0 || !mod_nwi_may_manage_section($iSection)) {
                 $aJsonRespond['message'] = 'insuficcient rights';
                 exit(json_encode($aJsonRespond));
             }

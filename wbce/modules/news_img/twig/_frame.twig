@@ -1,0 +1,14 @@
+{#
+    news_img/twig/_frame.twig — frame of the module's own pages (post, group,
+    tag, settings, mass action): title bar and content pane.
+#}
+<section class="cp-main mod_news_img">
+    <nav class="cp-tabs">
+        <ul>
+            <li class="area-title"><span><i class="fa {% block icon %}fa-newspaper-o{% endblock %}"></i> {% block title %}{% endblock %}</span></li>
+        </ul>
+    </nav>
+    <div class="cp-pane-inlay">
+{% block content %}{% endblock %}
+    </div>
+</section>

@@ -13,7 +13,7 @@
  *
  */
 
-global $page_id, $section_id, $post_id, $allowed_suffixes;
+global $page_id, $section_id, $post_id;
 
 require_once __DIR__.'/functions.inc.php';
 
@@ -149,17 +149,10 @@ if (!is_writable(WB_PATH.PAGES_DIRECTORY.'/posts/')) {
 
 list($publishedwhen, $publisheduntil) = mod_nwi_get_dates();
 
-// post images (gallery images)
-$imageErrorMessage = '';
-if (isset($_FILES["foto"])) {
-    $imageErrorMessage = mod_nwi_img_upload($post_id);
-}
+// preview image and gallery, with the settings of the section the form came from
+$imagesSaved = mod_nwi_img_save_preview((int) $old_section_id, (int) $post_id)
+    && mod_nwi_img_save_gallery((int) $old_section_id, (int) $post_id);
 
-// ----- post (preview) picture; shown on overview page ----------------------------------
-if (isset($_FILES["postfoto"]) && $_FILES["postfoto"]["name"] != "") {
-    $imageErrorMessage .= mod_nwi_img_upload($post_id, true);
-} 
-  
 // strip HTML from title
 $title = strip_tags($title);
 
@@ -189,22 +182,6 @@ $database->query(
     . " `posted_by` = '".$admin->get_user_id()."'"
     . " WHERE `post_id` = '$post_id'"
 );
-
-// when no error has occurred go ahead and update the image descriptions
-if (!($database->is_error())) {
-    //update Bildbeschreibungen der tabelle mod_news_img_img
-    $images = mod_nwi_img_get_by_post($post_id,false);
-    if (count($images) > 0) {
-        foreach ($images as $row) {
-            $row_id = $row['id'];
-            $picdesc = isset($_POST['picdesc'][$row_id])
-                     ? mod_nwi_escapeString(strip_tags($_POST['picdesc'][$row_id]))
-                     : '';
-            $database->query("UPDATE `".TABLE_PREFIX."mod_news_img_img` SET `picdesc` = '$picdesc' WHERE id = '$row_id'");
-        }
-    }
-}
-
 
 $pageQuery = "SELECT * from `".TABLE_PREFIX."sections` WHERE `section_id`=".$section_id;	
 $query_page = $database->query($pageQuery);
@@ -272,12 +249,12 @@ if ($database->is_error()) {
     }
     $admin->print_error($database->get_error(), WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
 } else {
-    if ($imageErrorMessage!='') {
+    if (!$imagesSaved) {
         $post_id_key = $admin->getIDKEY($id, 'post');
         if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
             $post_id_key = $id;
         }
-        $admin->print_error($MOD_NEWS_IMG['GENERIC_IMAGE_ERROR'].'<br />'.$imageErrorMessage, WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
+        $admin->print_error($MOD_NEWS_IMG['GENERIC_IMAGE_ERROR'], WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
     } else {
         if (isset($_POST['savegoback']) && $_POST['savegoback']=='1') {
             $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);

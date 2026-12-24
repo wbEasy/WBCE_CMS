@@ -1,0 +1,58 @@
+{#
+    news_img/twig/_macros.twig — small helpers for the backend templates.
+    The backend's Twig runs WITHOUT autoescape: every value gets |e.
+#}
+
+{# first letter upper case, the rest untouched (|capitalize would lower it) #}
+{% macro ucfirst(text) %}{{ text|slice(0, 1)|upper ~ text|slice(1) }}{% endmacro %}
+
+{# On/off switch. "off" is sent as a hidden value before the checkbox, so the
+   ticked box overrides it; without "off" nothing is sent when it is off. #}
+{% macro switch(name, id, checked, value, off) %}
+<span>
+    {%- if off is not null %}<input type="hidden" name="{{ name }}" value="{{ off }}">{% endif -%}
+    <input type="checkbox" switch="bool" name="{{ name }}" id="{{ id }}"{% if value is not null %} value="{{ value }}"{% endif %}{{ checked ? ' checked' }}>
+    <label for="{{ id }}" class="labeled" data-on-label="{{ L_('TEXT:YES')|e }}" data-off-label="{{ L_('TEXT:NO')|e }}"></label>
+</span>
+{% endmacro %}
+
+{# width × height in pixels #}
+{% macro size(name, width, height) %}
+<div class="nwi-size">
+    <label for="{{ name }}_width">{{ L_('TEXT:WIDTH') }}</label>
+    <input type="text" inputmode="numeric" maxlength="4" name="{{ name }}_width" id="{{ name }}_width" value="{{ width|e }}">
+    <span>&times;</span>
+    <label for="{{ name }}_height">{{ L_('TEXT:HEIGHT') }}</label>
+    <input type="text" inputmode="numeric" maxlength="4" name="{{ name }}_height" id="{{ name }}_height" value="{{ height|e }}">
+    <span>px</span>
+</div>
+{% endmacro %}
+
+{# quadratic default sizes; a click fills the two fields of size() above
+   (backend_body.js) #}
+{% macro size_defaults(name, sizes) %}
+<div class="cp-setting-hint nwi-defaults" title="{{ L_('MOD_NEWS_IMG:TEXT_DEFAULTS_CLICK')|e }}">
+    {{ L_('MOD_NEWS_IMG:TEXT_DEFAULTS') }}:
+    {% for size, label in sizes %}
+    <button type="button" class="nwi-default" data-nwi-size="{{ name }}" data-value="{{ size|e }}">{{ label|e }}</button>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{# One textarea row with HTML markup #}
+{% macro code(name, label, value, rows) %}
+<div class="cp-setting-row">
+    <label class="cp-setting-name" for="nwi_{{ name }}">{{ label }}</label>
+    <div class="cp-setting-value">
+        <textarea class="cp-code" name="{{ name }}" id="nwi_{{ name }}" rows="{{ rows|default(4) }}" spellcheck="false">{{ value|e }}</textarea>
+    </div>
+</div>
+{% endmacro %}
+
+{# "save" and "cancel" at the end of a form #}
+{% macro buttons(cancel_url) %}
+<div class="cp-buttons-row">
+    <a href="{{ cancel_url }}" class="button ico-cancel">{{ L_('TEXT:CANCEL') }}</a>
+    <button type="submit" name="save" value="1" class="button ico-save pos-right">{{ L_('TEXT:SAVE') }}</button>
+</div>
+{% endmacro %}

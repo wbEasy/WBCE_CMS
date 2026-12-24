@@ -1,0 +1,48 @@
+{#
+    news_img/twig/modify.twig — the section in admin/pages/modify.php:
+    tabs for posts, groups and tags.
+
+    page_id, section_id, section_key (IDKEY), FTAN (hidden input)
+    tab                  'p' posts | 'g' groups | 's' tags
+    settings             row of mod_news_img_settings
+    show_settings        may the user open the settings
+    is_admin_group       member of the administrators group (global tags)
+    posts, groups, tags  rows, each with its id_key
+    num_posts, num_groups
+    import_sources       [ {label, sections: [id, …]}, … ]
+#}
+{% set mod_url  = WB_URL ~ '/modules/news_img/' %}
+{% set ids      = 'page_id=' ~ page_id ~ '&amp;section_id=' ~ section_id %}
+{% set page_url = ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id %}
+{% set advanced = settings.mode == 'advanced' %}
+{% set tab      = tab == 's' and not advanced ? 'p' : tab %}
+
+<section class="cp-main mod_news_img" id="nwi_{{ section_id }}">
+    <nav class="cp-tabs">
+        <ul>
+            <li><a class="tab{{ tab == 'p' ? ' sel' }}" href="{{ page_url }}" data-nwi-tab="p"><i class="fa fa-clone"></i> {{ L_('MOD_NEWS_IMG:POSTS') }}</a></li>
+            <li><a class="tab{{ tab == 'g' ? ' sel' }}" href="{{ page_url }}&amp;tab=g" data-nwi-tab="g"><i class="fa fa-cubes"></i> {{ L_('MOD_NEWS_IMG:GROUPS') }}</a></li>
+{% if advanced %}
+            <li><a class="tab{{ tab == 's' ? ' sel' }}" href="{{ page_url }}&amp;tab=s" data-nwi-tab="s"><i class="fa fa-tags"></i> {{ L_('MOD_NEWS_IMG:TAGS') }}</a></li>
+{% endif %}
+            <li class="nwi-push"></li>
+{% if show_settings %}
+            <li><a class="tab button-tab" href="{{ mod_url }}modify_settings.php?{{ ids }}&amp;section_key={{ section_key }}"><i class="fa fa-cog"></i> {{ L_('MOD_NEWS_IMG:OPTIONS') }}</a></li>
+{% endif %}
+            <li><a class="tab button-tab" href="{{ mod_url }}readme.html" target="_blank" rel="noopener"
+                   onclick="window.open(this.href,'readme','width=800,height=600,top=50,left=50');return false;"><i class="fa fa-question-circle"></i> {{ L_('MOD_NEWS_IMG:README') }}</a></li>
+        </ul>
+    </nav>
+
+    <div class="cp-pane-inlay" data-nwi-pane="p"{{ tab != 'p' ? ' hidden' }}>
+{% include 'modify_posts.twig' %}
+    </div>
+    <div class="cp-pane-inlay" data-nwi-pane="g"{{ tab != 'g' ? ' hidden' }}>
+{% include 'modify_groups.twig' %}
+    </div>
+{% if advanced %}
+    <div class="cp-pane-inlay" data-nwi-pane="s"{{ tab != 's' ? ' hidden' }}>
+{% include 'modify_tags.twig' %}
+    </div>
+{% endif %}
+</section>

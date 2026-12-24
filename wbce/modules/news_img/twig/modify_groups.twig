@@ -1,0 +1,53 @@
+{# news_img/twig/modify_groups.twig — tab "groups" of modify.twig #}
+<form name="modify" action="{{ mod_url }}add_group.php" method="post">
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <input type="hidden" name="section_key" value="{{ section_key }}">
+    <input type="hidden" name="tab" value="g">
+    <div class="cp-toolbar">
+        <input type="text" class="cp-table-filter" name="title" value="" maxlength="255" placeholder="{{ L_('TEXT:TITLE')|e }}" aria-label="{{ L_('MOD_NEWS_IMG:ADD_GROUP')|e }}">
+        <button type="submit" name="save" value="1" class="button ico-add"><i class="fa fa-plus"></i> {{ L_('MOD_NEWS_IMG:ADD_GROUP') }}</button>
+    </div>
+</form>
+
+{% if groups %}
+<table class="cp-table table-hover dragdrop_form nwi-list">
+    <thead>
+        <tr>
+            <th></th>
+            <th>{{ L_('TEXT:TITLE') }}</th>
+            <th>{{ L_('TEXT:IMAGE') }}</th>
+            <th><span class="sr-only">{{ L_('TEXT:ACTIONS') }}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+{% for group in groups %}
+{% set group_ids = ids ~ '&amp;group_id=' ~ group.id_key %}
+{% set edit_url  = mod_url ~ 'modify_group.php?' ~ group_ids %}
+        <tr id="group_id:{{ group.id_key }}">
+            <td class="dragdrop_item"></td>
+            <td class="edit-link-name"><a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}">{{ group.title|e }}</a> <span class="cp-label">ID {{ group.group_id }}</span></td>
+            <td>
+{% if group.image %}
+                <a href="{{ edit_url }}" onmouseover="XBT(this, {id:'tt{{ group.group_id }}'})"><img class="nwi-thumb" src="{{ group.image|e }}" alt="{{ L_('TEXT:IMAGE')|e }}"></a>
+                <div id="tt{{ group.group_id }}" class="xbtooltip"><img src="{{ group.image|e }}" alt=""></div>
+{% endif %}
+            </td>
+            <td>
+{% if group.position != 1 %}
+                <a class="mod_news_img_arrow" href="{{ mod_url }}move_up.php?{{ group_ids }}" title="{{ L_('TEXT:MOVE_UP')|e }}"><i class="fa fa-fw fa-arrow-circle-up"></i></a>
+{% endif %}
+{% if group.position != num_groups %}
+                <a class="mod_news_img_arrow" href="{{ mod_url }}move_down.php?{{ group_ids }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-fw fa-arrow-circle-down"></i></a>
+{% endif %}
+                <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
+                <a href="#" data-nwi-delete="{{ mod_url }}delete_group.php?{{ group_ids }}" data-confirm="{{ L_('TEXT:ARE_YOU_SURE')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
+            </td>
+        </tr>
+{% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="no-filter-results">{{ L_('TEXT:NONE_FOUND') }}</div>
+{% endif %}

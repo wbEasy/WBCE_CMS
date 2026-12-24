@@ -74,37 +74,38 @@ if (isset($_FILES['image']['tmp_name']) && $_FILES['image']['tmp_name'] != '') {
     $suffix   = strtolower(pathinfo($filename,PATHINFO_EXTENSION));
     $new_filename = WB_PATH.MEDIA_DIRECTORY.'/.news_img/image'.$group_id.'.'.$suffix;
     if(!in_array($suffix,$allowed_suffixes)) {
-        $admin->print_error($MESSAGE['GENERIC_FILE_TYPE'].' JPG (JPEG), GIF or PNG');
+        $admin->print_error($MESSAGE['GENERIC_FILE_TYPE'].' JPG (JPEG), GIF, PNG, WebP, AVIF');
     }
     // Make sure the target directory exists
     make_dir(WB_PATH.MEDIA_DIRECTORY.'/.news_img');
     // Upload image
     move_uploaded_file($_FILES['image']['tmp_name'], $new_filename);
-    // Check if we need to create a thumb
-    $query_settings = $database->query("SELECT `resize_preview`,`crop_preview` FROM `".TABLE_PREFIX."mod_news_img_settings` WHERE `section_id` = '$section_id'");
-    $fetch_settings = $query_settings->fetchRow();
-    $previewwidth = $previewheight = 0;
-    if (substr_count($fetch_settings['resize_preview'], 'x')>0) {
-        list($previewwidth, $previewheight) = explode('x', $fetch_settings['resize_preview'], 2);
+    // Upright, as large as the preview images, and in the chosen format
+    $settings = mod_nwi_settings_get($section_id);
+    list($previewwidth, $previewheight) = mod_nwi_get_sizes($section_id);
+    try {
+        $fitted = MediaEditor::fit(
+            $new_filename, basename($new_filename), (int) $previewwidth, (int) $previewheight,
+            mod_nwi_img_format($settings), 0, $settings['crop_preview'] === 'Y'
+        )['name'];
+    } catch (DomainException) {
+        unlink($new_filename);
+        $admin->print_error($MESSAGE['GENERIC_FILE_TYPE'].' JPG (JPEG), GIF, PNG, WebP, AVIF');
     }
-    if ($previewwidth != 0) {
-        // Resize the image
-        $thumb_location = WB_PATH.MEDIA_DIRECTORY.'/.news_img/thumb'.$group_id.'.'.$suffix;
-        if (list($w, $h) = getimagesize($new_filename)) {
-            if ($w>$previewwidth || $h>$previewheight) {
-                mod_nwi_image_resize($new_filename, $thumb_location, $previewwidth, $previewheight, $fetch_settings['crop_preview']);
-                unlink($new_filename);
-                rename($thumb_location, $new_filename);
-            }
+    if ($fitted !== basename($new_filename)) {
+        rename($new_filename, dirname($new_filename).'/'.$fitted);
+    }
+    // an earlier image in another format
+    foreach ($allowed_suffixes as $ext) {
+        $file = WB_PATH.MEDIA_DIRECTORY.'/.news_img/image'.$group_id.'.'.$ext;
+        if (basename($file) !== $fitted && is_file($file)) {
+            unlink($file);
         }
     }
 }
 if (isset($_POST['delete_image']) and $_POST['delete_image'] != '') {
-    // Try unlinking image
-    foreach(array_values(array('png','jpg','jpeg','gif')) as $ext) {
-        if (file_exists(WB_PATH.MEDIA_DIRECTORY.'/.news_img/image'.$group_id.'.'.$ext)) {
-            unlink(WB_PATH.MEDIA_DIRECTORY.'/.news_img/image'.$group_id.'.'.$ext);
-        }
+    while (($file = mod_nwi_group_image($group_id)) !== '' && unlink(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$file)) {
+        // every format there is
     }
 }
 

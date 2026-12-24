@@ -16,7 +16,7 @@
 $module_directory   = 'news_img';
 $module_name        = 'News with Images';
 $module_function    = 'page';
-$module_version     = '5.0.41';
+$module_version     = '5.1.0';
 $module_platform    = '1.7.0';
 $module_author      = 'Ryan Djurovich, Rob Smith, Silvia Reins, Martin Hecht, Florian Meerwinck, Bianka Martinovic, Slugger';
 $module_license     = 'GNU General Public License';
@@ -24,6 +24,25 @@ $module_description = 'This page module is designed for making a news page with 
 
 /**
  * CHANGE LOG
+ *
+ * v5.1.0 - 2026/12/24
+ *         - Christian M. Stefan
+ *         * preview image and gallery use the upload field of WBCE 1.7
+ *           (MediaUploadArea); the jQuery uploader is gone
+ *         * new setting "Image conversion on upload": none, WebP or AVIF,
+ *           as far as the server can; also for group images
+ *         * AVIF images; photos from phones are turned upright
+ *         * gallery: sort by dragging, change file names and descriptions
+ *           in place; everything is saved with the post, not before
+ *         * images smaller than the thumbnail size were refused and deleted
+ *         * deleting a preview image took it from copied posts too
+ *         * the group form shows images other than .jpg
+ *         * all templates are Twig now (folder twig/), texts through L_();
+ *           the PHP templates in templates/default/ are gone
+ *         * new layout for posts, groups, tags, post form and settings, with
+ *           the shared backend styles (cp_chrome.css)
+ *         * galleries bring their scripts in include.twig; include.tpl of a
+ *           gallery of your own still works
  *
  * v5.0.41 - 2026/12/05
  *         - florian (report), Christian M. Stefan

@@ -37,7 +37,6 @@ $MOD_NEWS_IMG['CURRENT_SECTION'] = 'Huidige sectie';
 $MOD_NEWS_IMG['DEACTIVATE'] = "deactiveren";
 $MOD_NEWS_IMG['DEACTIVATE_POST'] = "deactiveren bericht";
 $MOD_NEWS_IMG['DELETE'] = "verwijderen";
-$MOD_NEWS_IMG['DELETEIMAGE'] = 'Verwijder deze afbeelding?';
 $MOD_NEWS_IMG['DESCENDING'] = 'afwijzen'; 
 $MOD_NEWS_IMG['EXPERT_MODE'] = 'expertmodus'; 
 $MOD_NEWS_IMG['EXPIRED_NOTE'] = 'Het bericht wordt niet langer weergegeven in de frontend omdat de vervaldatum is verstreken.';
@@ -50,14 +49,8 @@ $MOD_NEWS_IMG['GLOBAL'] = 'Algemene tag';
 $MOD_NEWS_IMG['GOBACK'] = 'Terug';
 $MOD_NEWS_IMG['GROUP'] = 'Groep'; 
 $MOD_NEWS_IMG['GROUPS'] = 'Groepen'; 
-$MOD_NEWS_IMG['IMAGE_FILENAME_ERROR'] = 'Bestandsnaam is te lang (max. 256 tekens toegestaan)';
-$MOD_NEWS_IMG['IMAGE_INVALID_TYPE'] = 'Afbeeldingstype wordt niet ondersteund';
-$MOD_NEWS_IMG['IMAGE_LARGER_THAN'] = 'Afbeelding is te groot, max. grootte: ';
-$MOD_NEWS_IMG['IMAGE_TOO_SMALL'] = 'Afbeelding is te klein';
-$MOD_NEWS_IMG['IMAGEUPLOAD'] = 'Upload afbeeldingen';
 $MOD_NEWS_IMG['IMPORT_OPTIONS'] = "Instellingen importeren";
 $MOD_NEWS_IMG['INFO_GLOBAL'] = "Algemene tags kunnen worden gebruikt in al het nieuws met afbeeldingen."; 
-$MOD_NEWS_IMG['INFO_RELOAD_PAGE'] = "Hierdoor wordt de pagina opnieuw geladen; alle niet-opgeslagen gegevens gaan verloren!"; 
 $MOD_NEWS_IMG['LINK'] = 'Link';
 $MOD_NEWS_IMG['LOAD_VALUES'] = "Laad waarden";
 $MOD_NEWS_IMG['MANAGE_POSTS'] = "beheer berichten";
@@ -78,6 +71,7 @@ $MOD_NEWS_IMG['POST_SETTINGS'] = 'Berichtinstellingen';
 $MOD_NEWS_IMG['POSTED_BY'] = 'Geplaatst door'; 
 $MOD_NEWS_IMG['POSTS'] = 'Berichten'; 
 $MOD_NEWS_IMG['PREVIEWIMAGE'] = 'Voorbeeldafbeelding';
+$MOD_NEWS_IMG['README'] = 'Help';
 $MOD_NEWS_IMG['SAVEGOBACK'] = 'Opslaan en teruggaan';
 $MOD_NEWS_IMG['SETTINGS'] = 'Nieuwsinstellingen';
 $MOD_NEWS_IMG['SHOW_SETTINGS_ONLY_ADMINS'] = 'Instellingen kunnen alleen door beheerders worden bekeken/aangepast'; 
@@ -87,30 +81,27 @@ $MOD_NEWS_IMG['TAG_EXISTS'] = 'Tag bestaat';
 $MOD_NEWS_IMG['TAGS'] = 'Tags';
 $MOD_NEWS_IMG['TAGS_INFO'] = 'Om tags te gebruiken, bewerk je een bericht en selecteer je daar de gewenste tags.'; 
 $MOD_NEWS_IMG['TO'] = "tot";
-$MOD_NEWS_IMG['UPLOAD'] = 'Uploaden'; 
 $MOD_NEWS_IMG['USE_SECOND_BLOCK'] = 'Gebruik tweede blok'; 
 $MOD_NEWS_IMG['USE_SECOND_BLOCK_HINT'] = 'Moet worden ondersteund door de sjabloon'; 
 $MOD_NEWS_IMG['VIEW'] = 'Presentatie / weergave'; 
 $MOD_NEWS_IMG['VIEW_INFO'] = 'Nadat je de instelling hebt gewijzigd, klik je op Opslaan; de markeringen voor de postloop en de postdetailsweergave worden automatisch aangepast.';
 
 // Afbeeldingsinstellingen
+$MOD_NEWS_IMG['CONVERT'] = 'Afbeeldingen omzetten bij uploaden';
+$MOD_NEWS_IMG['CONVERT_NONE'] = 'Niet omzetten';
+$MOD_NEWS_IMG['CONVERT_TO'] = 'naar';
 $MOD_NEWS_IMG['CROP'] = 'Bijsnijden';
 $MOD_NEWS_IMG['GALLERY'] = 'Afbeeldingengalerij';
 $MOD_NEWS_IMG['GALLERY_INFO'] = 'Na het veranderen van de galerijinstelling, druk op opslaan; de markeringen voor de afbeeldingslus worden automatisch aangepast.';
 $MOD_NEWS_IMG['GALLERY_WARNING'] = "Weet je het zeker? Merk op dat de aangepaste instellingen voor de afbeeldinglusopmaak verloren gaan.";
 $MOD_NEWS_IMG['IMAGE_MAX_SIZE'] = 'Max. afbeeldingsgrootte in kilobytes';
 $MOD_NEWS_IMG['RESIZE_PREVIEW_IMAGE_TO'] = 'Verklein voorbeeldafbeelding naar';
+$MOD_NEWS_IMG['MISSING_GD'] = 'Op deze server ontbreekt de PHP-extensie GD: afbeeldingen kunnen niet worden verkleind.';
 $MOD_NEWS_IMG['RESIZE_GALLERY_IMAGES_TO'] = 'Het formaat van galerijafbeeldingen aanpassen';
 $MOD_NEWS_IMG['TEXT_CROP'] = 'Als de beeldverhouding van het origineel niet overeenkomt met de opgegeven beeldverhouding, wordt de overlap van de langere rand afgesneden.';
 $MOD_NEWS_IMG['TEXT_DEFAULTS'] = 'Standaardformaten';
 $MOD_NEWS_IMG['TEXT_DEFAULTS_CLICK'] = 'Klik om uit de standaardinstellingen te kiezen';
 $MOD_NEWS_IMG['THUMB_SIZE'] = 'Thumbnail grootte';
-
-// Uploader
-$MOD_NEWS_IMG['DRAG_N_DROP_HERE'] = 'Drag &amp; zet hier bestanden neer';
-$MOD_NEWS_IMG['CLICK_TO_ADD'] = 'Klik om bestanden toe te voegen';
-$MOD_NEWS_IMG['NO_FILES_UPLOADED'] = 'Geen bestanden geüpload.';
-$MOD_NEWS_IMG['COMPLETE_MESSAGE'] = 'Sla je wijzigingen op om de upload in de galerij te tonen';
 
 // Variabelen voor de frontend
 $MOD_NEWS_IMG['PAGE_NOT_FOUND'] = 'Pagina niet gevonden';

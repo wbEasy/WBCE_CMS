@@ -1,0 +1,37 @@
+{#
+    news_img/twig/modify_tag.twig — a tag.
+
+    page_id, section_id, tag_id, FTAN
+    tag           row of mod_news_img_tags
+#}
+{% extends '_frame.twig' %}
+{% import '_macros.twig' as nwi %}
+{% block icon %}fa-tags{% endblock %}
+{% block title %}{{ L_('{TEXT:MODIFY} {MOD_NEWS_IMG:TAG}') }}{% endblock %}
+{% block content %}
+{{ insertCssFile(WB_URL ~ '/modules/news_img/js/spectrum.css') }}
+{{ insertJsFile(WB_URL ~ '/modules/news_img/js/spectrum.js') }}
+<form name="modify" action="{{ WB_URL }}/modules/news_img/save_tag.php" method="post">
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <input type="hidden" name="tag_id" value="{{ tag_id }}">
+    <div class="cp-card">
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_tag">{{ L_('MOD_NEWS_IMG:TAG') }}</label>
+                <div class="cp-setting-value">
+                    <input type="text" name="tag" id="nwi_tag" value="{{ tag.tag|e }}" maxlength="255">
+                </div>
+            </div>
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_tag_color">{{ L_('MOD_NEWS_IMG:TAG_COLOR') }}</label>
+                <div class="cp-setting-value">
+                    <div><input type="text" name="tag_color" id="nwi_tag_color" value="{{ tag.tag_color|e }}" maxlength="7" data-nwi-color></div>
+                </div>
+            </div>
+        </div>
+        {{ nwi.buttons(ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id ~ '&amp;tab=s') }}
+    </div>
+</form>
+{% endblock %}

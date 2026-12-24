@@ -1,0 +1,132 @@
+{# news_img/twig/modify_posts.twig — tab "posts" of modify.twig #}
+{% import '_macros.twig' as nwi %}
+{% set sortable = settings.view_order == 0 %}
+{% set desc     = ', ' ~ L_('MOD_NEWS_IMG:DESCENDING') %}
+{% set orders   = [
+    L_('TEXT:CUSTOM'),
+    L_('TEXT:PUBL_START_DATE') ~ desc,
+    L_('TEXT:PUBL_END_DATE') ~ desc,
+    L_('TEXT:SUBMITTED') ~ desc,
+    L_('TEXT:SUBMISSION_ID') ~ desc,
+    L_('TEXT:PUBL_END_DATE')
+] %}
+<div class="cp-toolbar">
+    <a class="button ico-add" href="{{ mod_url }}add_post.php?{{ ids }}&amp;section_key={{ section_key }}"><i class="fa fa-plus"></i> {{ L_('MOD_NEWS_IMG:ADD_POST') }}</a>
+{% if posts %}
+    <span class="nwi-order pull-right"{% if sortable %} title="{{ L_('MOD_NEWS_IMG:ORDER_CUSTOM_INFO') }}"{% endif %}><i class="fa fa-sort-amount-asc"></i> {{ L_('MOD_NEWS_IMG:ORDERBY') }}: <b>{{ orders[settings.view_order] }}</b></span>
+{% endif %}
+</div>
+
+{% if posts %}
+<form name="modify_{{ section_id }}" action="{{ mod_url }}manage_posts.php" method="post" data-nwi-bulk>
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+
+    <div class="cp-card">
+        <div class="nwi-scroll">
+            <table class="cp-table table-hover dragdrop_form nwi-list">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="nwi-check"><input type="checkbox" name="manage_posts_all" value="all" data-nwi-all title="{{ L_('TEXT:SELECT_ALL')|e }}" aria-label="{{ L_('TEXT:SELECT_ALL')|e }}"></th>
+                        <th>{{ L_('TEXT:TITLE') }}</th>
+                        <th>{{ L_('TEXT:GROUP') }}</th>
+                        <th class="center">{{ L_('TEXT:ACTIVE') }}</th>
+                        <th class="center md-hide">{{ L_('MOD_NEWS_IMG:TAGS') }}</th>
+                        <th class="md-hide">{{ L_('TEXT:PUBL_START_DATE') }}</th>
+                        <th class="md-hide">{{ L_('TEXT:PUBL_END_DATE') }}</th>
+                        <th class="center">{{ L_('TEXT:VISIBILITY') }}</th>
+                        <th><span class="sr-only">{{ L_('TEXT:ACTIONS') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+{% for post in posts %}
+{% set post_ids = ids ~ '&amp;post_id=' ~ post.id_key %}
+{% set edit_url = mod_url ~ 'modify_post.php?' ~ post_ids %}
+{% set up       = sortable and post.position != num_posts %}
+{% set down     = sortable and post.position != 1 %}
+                    <tr id="post_id:{{ post.id_key }}">
+                        <td{{ sortable ? ' class="dragdrop_item"' }}></td>
+                        <td class="nwi-check"><input type="checkbox" name="manage_posts[]" value="{{ post.post_id }}" aria-label="{{ post.title|e }}"></td>
+                        <td class="edit-link-name"><a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }} (ID {{ post.post_id }})">{{ post.title|e }}</a></td>
+                        <td>{{ post.group_title|e }}</td>
+                        <td class="center">
+                            <a href="{{ mod_url }}activate_post.php?{{ post_ids }}&amp;value={{ post.active != 0 ? '0' : '1' }}" title="{{ L_(post.active == 1 ? 'MOD_NEWS_IMG:DEACTIVATE_POST' : 'MOD_NEWS_IMG:ACTIVATE_POST')|e }}"><i class="fa fa-fw {{ post.active == 1 ? 'fa-eye nwi-active' : 'fa-eye-slash nwi-inactive' }}"></i></a>
+                        </td>
+                        <td class="center md-hide">{{ post.tags }}</td>
+                        <td class="md-hide nwi-date">{{ post.publishing_date }}</td>
+                        <td class="md-hide nwi-date">{{ post.publishing_end_date }}</td>
+                        <td class="center">
+{% if post.icon_state == 'off' %}
+                            <span class="cp-badge cp-badge--stop is-icon" title="{{ L_('MOD_NEWS_IMG:POST_INACTIVE')|e }}"><i class="fa fa-calendar-times-o"></i></span>
+{% else %}
+                            <span class="cp-badge cp-badge--{{ post.icon_state == 'running' ? 'live' : 'muted' }} is-icon" title="{{ L_('MOD_NEWS_IMG:POST_ACTIVE')|e }}"><i class="fa {{ post.icon_state == 'running' ? 'fa-calendar-check-o' : 'fa-calendar-o' }}"></i></span>
+{% endif %}
+                        </td>
+                        <td>
+{# "up" in the list is "down" in the position: the list shows the highest position first #}
+{% if up %}
+                            <a class="mod_news_img_arrow" href="{{ mod_url }}move_down.php?{{ post_ids }}" title="{{ L_('TEXT:MOVE_UP')|e }}"><i class="fa fa-fw fa-arrow-circle-up"></i></a>
+{% endif %}
+{% if down %}
+                            <a class="mod_news_img_arrow" href="{{ mod_url }}move_up.php?{{ post_ids }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-fw fa-arrow-circle-down"></i></a>
+{% endif %}
+                            <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
+                            <a href="#" data-nwi-delete="{{ mod_url }}delete_post.php?{{ post_ids }}" data-confirm="{{ L_('TEXT:ARE_YOU_SURE')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
+                        </td>
+                    </tr>
+{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="cp-card-foot nwi-bulk">
+            <label class="pos-right" for="nwi_action_{{ section_id }}">{{ L_('MOD_NEWS_IMG:ACTION') }}:</label>
+            <select name="action" id="nwi_action_{{ section_id }}">
+{% for value, key in {
+    copy: 'COPY', copy_with_tags: 'COPY_WITH_TAGS',
+    move: 'MOVE', move_with_tags: 'MOVE_WITH_TAGS',
+    delete: 'DELETE', activate: 'ACTIVATE', deactivate: 'DEACTIVATE',
+    clear_published_when: 'CLEAR_PUBLISHED_WHEN', clear_published_until: 'CLEAR_PUBLISHED_UNTIL',
+    tags: 'ASSIGN_TAGS', group: 'ASSIGN_GROUP'
+} %}
+                <option value="{{ value }}">{{ L_('MOD_NEWS_IMG:' ~ key) }}</option>
+{% endfor %}
+            </select>
+            <button type="submit" name="continue" value="1" class="button ico-add">{{ L_('MOD_NEWS_IMG:CONTINUE') }}</button>
+        </div>
+    </div>
+</form>
+{% else %}
+<div class="no-filter-results">{{ L_('TEXT:NONE_FOUND') }}</div>
+{% endif %}
+
+{% if import_sources %}
+<form name="import" action="{{ mod_url }}import.php" method="post">
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <div class="cp-card">
+        <div class="cp-card-head"><label><i class="fa fa-download"></i> {{ nwi.ucfirst(L_('MOD_NEWS_IMG:IMPORT')) }} {{ L_('TEXT:SECTION') }}</label></div>
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_source_{{ section_id }}">{{ nwi.ucfirst(L_('MOD_NEWS_IMG:IMPORT')) }}</label>
+                <div class="cp-setting-value">
+                    <select name="source_id" id="nwi_source_{{ section_id }}">
+{% for source in import_sources %}
+                        <optgroup label="{{ source.label|e }}">
+{% for id in source.sections %}
+                            <option value="{{ id }}">{{ L_('TEXT:SECTION') }} {{ id }}</option>
+{% endfor %}
+                        </optgroup>
+{% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="cp-card-foot">
+            <button type="submit" name="save" value="1" class="button ico-save pos-right">{{ L_('TEXT:SAVE') }}</button>
+        </div>
+    </div>
+</form>
+{% endif %}

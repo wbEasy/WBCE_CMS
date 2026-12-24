@@ -37,7 +37,6 @@ $MOD_NEWS_IMG['CURRENT_SECTION'] = 'Current section';
 $MOD_NEWS_IMG['DEACTIVATE'] = "deactivate";
 $MOD_NEWS_IMG['DEACTIVATE_POST'] = "deactivate post";
 $MOD_NEWS_IMG['DELETE'] = "delete";
-$MOD_NEWS_IMG['DELETEIMAGE'] ='Delete this image?';
 $MOD_NEWS_IMG['DESCENDING'] = 'descending';
 $MOD_NEWS_IMG['EXPERT_MODE'] = 'expert mode';
 $MOD_NEWS_IMG['EXPIRED_NOTE'] = 'The posting is no longer displayed in the frontend because the expiration date has passed.';
@@ -50,14 +49,8 @@ $MOD_NEWS_IMG['GLOBAL'] = 'Global tag';
 $MOD_NEWS_IMG['GOBACK'] = 'Back';
 $MOD_NEWS_IMG['GROUP'] = 'Group';
 $MOD_NEWS_IMG['GROUPS'] = 'Groups';
-$MOD_NEWS_IMG['IMAGE_FILENAME_ERROR'] ='Filename is too long (max. 256 characters allowed)';
-$MOD_NEWS_IMG['IMAGE_INVALID_TYPE'] = 'Image type not supported';
-$MOD_NEWS_IMG['IMAGE_LARGER_THAN'] ='Image is too large, max. size: ';
-$MOD_NEWS_IMG['IMAGE_TOO_SMALL'] = 'Image is too small';
-$MOD_NEWS_IMG['IMAGEUPLOAD'] = 'Upload images';
 $MOD_NEWS_IMG['IMPORT_OPTIONS'] = "Import options";
 $MOD_NEWS_IMG['INFO_GLOBAL'] = "Global tags can be used in all news with images sections.";
-$MOD_NEWS_IMG['INFO_RELOAD_PAGE'] = "This will reload the page; all unsaved data will be lost!";
 $MOD_NEWS_IMG['LINK'] = 'Link';
 $MOD_NEWS_IMG['LOAD_VALUES'] = "Load values";
 $MOD_NEWS_IMG['MANAGE_POSTS'] = "manage posts";
@@ -78,6 +71,7 @@ $MOD_NEWS_IMG['POST_SETTINGS'] = 'Post settings';
 $MOD_NEWS_IMG['POSTED_BY'] = 'Posted by';
 $MOD_NEWS_IMG['POSTS'] = 'Posts';
 $MOD_NEWS_IMG['PREVIEWIMAGE'] = 'Preview image';
+$MOD_NEWS_IMG['README'] = 'Help';
 $MOD_NEWS_IMG['SAVEGOBACK'] = 'Save and go back';
 $MOD_NEWS_IMG['SETTINGS'] = 'News Settings';
 $MOD_NEWS_IMG['SHOW_SETTINGS_ONLY_ADMINS'] = 'Settings can be seen/modified by admins only';
@@ -87,30 +81,28 @@ $MOD_NEWS_IMG['TAG_EXISTS'] = 'Tag exists';
 $MOD_NEWS_IMG['TAGS'] = 'Tags';
 $MOD_NEWS_IMG['TAGS_INFO'] = 'To use tags, edit a post and select the desired posts there.';
 $MOD_NEWS_IMG['TO'] = 'to';
-$MOD_NEWS_IMG['UPLOAD'] = 'Upload new image';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK'] = 'Use second block';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK_HINT'] = 'Must be supported by the template';
 $MOD_NEWS_IMG['VIEW'] = 'Presentation / View';
 $MOD_NEWS_IMG['VIEW_INFO'] = 'After changing the setting, hit save; the markups for post loop and post details view will be adjusted automatically.';
 
 // Image settings
+$MOD_NEWS_IMG['CONVERT'] = 'Image conversion on upload';
+$MOD_NEWS_IMG['CONVERT_NONE'] = 'No conversion';
+$MOD_NEWS_IMG['CONVERT_TO'] = 'to';
 $MOD_NEWS_IMG['CROP'] = 'Crop';
 $MOD_NEWS_IMG['GALLERY'] = 'Image gallery';
 $MOD_NEWS_IMG['GALLERY_INFO'] = 'After changing the gallery setting, hit save; the markup for the image loop will be adjusted automatically.';
 $MOD_NEWS_IMG['GALLERY_WARNING'] = 'Are you sure? Note that customized settings for the image loop markup will get lost.';
 $MOD_NEWS_IMG['IMAGE_MAX_SIZE'] = 'Max. image size in kilobytes';
 $MOD_NEWS_IMG['RESIZE_PREVIEW_IMAGE_TO'] = 'Resize preview image to';
+$MOD_NEWS_IMG['MISSING_GD'] = 'The PHP extension GD is missing on this server: images cannot be resized.';
 $MOD_NEWS_IMG['RESIZE_GALLERY_IMAGES_TO'] = 'Resize gallery images to';
 $MOD_NEWS_IMG['TEXT_CROP'] = 'If the aspect ratio of the original does not match the specified aspect ratio, the overlap of the longer edge will be cut off.';
 $MOD_NEWS_IMG['TEXT_DEFAULTS'] = 'Default sizes';
 $MOD_NEWS_IMG['TEXT_DEFAULTS_CLICK'] = 'Click to choose from the defaults';
 $MOD_NEWS_IMG['THUMB_SIZE'] = 'Thumbnail size';
 
-// Uploader
-$MOD_NEWS_IMG['DRAG_N_DROP_HERE'] = 'Drag &amp; drop files here';
-$MOD_NEWS_IMG['CLICK_TO_ADD'] = 'Click to add Files';
-$MOD_NEWS_IMG['NO_FILES_UPLOADED'] = 'No files uploaded.';
-$MOD_NEWS_IMG['COMPLETE_MESSAGE'] = 'Save your changes to show the upload in the gallery';
  
 // Variables for the frontend
 $MOD_NEWS_IMG['PAGE_NOT_FOUND'] = 'Page not found';

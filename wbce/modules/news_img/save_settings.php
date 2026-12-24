@@ -77,6 +77,8 @@ $posts_per_page = intval($_POST['posts_per_page'] ?? 0);
 // Security: only allow plain directory-name characters (prevents path traversal)
 $gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_POST['gallery'] ?? ''));
 
+$img_convert = mod_nwi_img_format($_POST);
+
 $use_second_block          = (isset($_POST['use_second_block'])          && $_POST['use_second_block'] == 'Y') ? 'Y' : 'N';
 $show_settings_only_admins = (isset($_POST['show_settings_only_admins']) && $_POST['show_settings_only_admins'] == 'Y') ? 'Y' : 'N';
 
@@ -164,6 +166,7 @@ $database->query(
         `imgmaxwidth`             = ?,
         `imgmaxheight`            = ?,
         `imgthumbsize`            = ?,
+        `img_convert`             = ?,
         `use_second_block`        = ?,
         `show_settings_only_admins` = ?,
         `view`                    = ?
@@ -186,6 +189,7 @@ $database->query(
         $gal_img_resize_width,
         $gal_img_resize_height,
         $thumbsize,
+        $img_convert,
         $use_second_block,
         $show_settings_only_admins,
         $view,

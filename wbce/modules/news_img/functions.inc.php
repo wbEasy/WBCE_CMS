@@ -15,11 +15,30 @@ if(file_exists($lang)) {
     require $lang;
 }
 
+// the same texts for the Twig templates: {{ L_('MOD_NEWS_IMG:KEY') }}
+Lang::loadLanguage(__DIR__);
+
 global $allowed_suffixes;
-$allowed_suffixes = array('jpg','jpeg','gif','png','webp');
+$allowed_suffixes = array('jpg','jpeg','gif','png','webp','avif');
 
 $mod_nwi_file_dir = WB_PATH.MEDIA_DIRECTORY.'/.news_img/';
 $mod_nwi_thumb_dir = WB_PATH.MEDIA_DIRECTORY.'/.news_img/thumb/';
+
+// ========== Templates ========================================================
+
+/**
+ * Render a template of the folder twig/.
+ *
+ * @param   string  $template
+ * @param   array   $vars
+ * @return  string
+ **/
+function mod_nwi_render(string $template, array $vars = []): string
+{
+    static $twig = null;
+    $twig ??= getTwig(__DIR__.'/twig/');
+    return $twig->render($template, $vars);
+}   // end function mod_nwi_render()
 
 // ========== Tag Sorting helper ===============================================
  /**
@@ -100,12 +119,8 @@ function mod_nwi_get_groups(int $section_id) : array
             if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
                 $group['id_key'] = $group['group_id'];
             }
-                $group['image'] = '';
-            foreach(array_values(array('png','jpg','jpeg','gif','webp')) as $suffix) {
-                if (file_exists(WB_PATH.MEDIA_DIRECTORY.'/.news_img/image'.$group['group_id'].'.'.$suffix)) {
-                    $group['image'] = WB_URL.MEDIA_DIRECTORY.'/.news_img/image'.$group['group_id'].'.'.$suffix;
-                }
-            }
+            $groupImage = mod_nwi_group_image($group['group_id']);
+            $group['image'] = $groupImage === '' ? '' : WB_URL.MEDIA_DIRECTORY.'/.news_img/'.$groupImage;
             $groups[] = $group;
         }
     }
@@ -161,6 +176,58 @@ function mod_nwi_get_all_groups($section_id, $page_id)
     }
     return array($groups,$pages);
 }   // end function mod_nwi_get_all_groups()
+
+/**
+ * Options of the group select (twig/_group_select.twig), in the order they
+ * are shown: this section first, then the other news sections of the site,
+ * page by page.
+ *
+ * "value" is what mod_nwi_parse_target() reads.
+ *
+ * @param   array  $groups      both from mod_nwi_get_all_groups()
+ * @param   array  $pages
+ * @param   int    $section_id
+ * @param   int    $page_id
+ * @return  array
+ **/
+function mod_nwi_group_options($groups, $pages, $section_id, $page_id): array
+{
+    $value = function ($group, $section, $page) {
+        return urlencode(serialize(array('g' => $group, 's' => $section, 'p' => $page)));
+    };
+
+    $options = array(array(
+        'kind'       => 'none',
+        'current'    => true,
+        'section_id' => $section_id,
+        'value'      => $value('', $section_id, $page_id),
+    ));
+    foreach ($groups as $pageID => $sects) { // note: current page is on top
+        if ($pageID != $page_id) {
+            $options[] = array('kind' => 'page', 'page_id' => $pageID, 'page_title' => $pages[$pageID] ?? '');
+        }
+        foreach ($sects as $sectionID => $grps) {
+            if ($sectionID != $section_id) {
+                $options[] = array(
+                    'kind'       => 'none',
+                    'current'    => false,
+                    'section_id' => $sectionID,
+                    'value'      => $value('', $sectionID, $pageID),
+                );
+            }
+            foreach ($grps as $group) {
+                $options[] = array(
+                    'kind'       => 'group',
+                    'group_id'   => $group['group_id'],
+                    'title'      => $group['title'],
+                    'section_id' => $sectionID,
+                    'value'      => $value(intval($group['group_id']), $sectionID, $pageID),
+                );
+            }
+        }
+    }
+    return $options;
+}   // end function mod_nwi_group_options()
 
 // ========== Tags =============================================================
 
@@ -396,150 +463,176 @@ header('Location: ../');
     }
 }
 
-function mod_nwi_img_upload($post_id,$is_preview_image=false)
+/**
+ * The upload field for the images of a post: the preview image, or the gallery.
+ * The size and format of the images are settings of the section. Used for the
+ * form and for saving.
+ */
+function mod_nwi_img_area(int $section_id, int $post_id, bool $preview): MediaUploadArea
 {
-    global $database, $mod_nwi_file_dir, $allowed_suffixes;
-
-    // upload.php = 'file'
-    // modify_post.php (preview image) = 'postfoto'
-    $key = 'file';
-    if($is_preview_image) {
-        $key = 'postfoto';
-    } else {
-        $mod_nwi_file_dir .= "$post_id/";
-    }
-    $mod_nwi_thumb_dir = $mod_nwi_file_dir . "thumb/";
-    $imageErrorMessage = null;
-
-    // get section id
-    $post_data = mod_nwi_post_get($post_id);
-    $section_id = intval($post_data['section_id']);
-
-    // get settings
     $settings = mod_nwi_settings_get($section_id);
+    list($width, $height) = mod_nwi_get_sizes($section_id);
 
-    $settings['imgmaxsize'] = intval($settings['imgmaxsize']);
-    $iniset = ini_get('upload_max_filesize');
-    $iniset = mod_nwi_return_bytes($iniset);
+    return new MediaUploadArea([
+        'module'     => 'news_img',
+        'section_id' => $section_id,
+        'folder'     => '.news_img' . ($preview ? '' : '/' . $post_id),
+        // never less than there are, the rest would be lost on saving
+        'max_files'  => $preview ? 1 : max(200, count(mod_nwi_img_get_by_post($post_id, false))),
+        'max_width'  => $preview ? ((int) $width ?: 150) : (int) $settings['imgmaxwidth'],
+        'max_height' => $preview ? ((int) $height ?: 150) : (int) $settings['imgmaxheight'],
+        'max_size'   => (int) $settings['imgmaxsize'],
+        'crop'       => $settings['crop_preview'] === 'Y',
+        'format'     => mod_nwi_img_format($settings),
+        'captions'   => !$preview,
+        'rename'     => true,
+    ]);
+}
 
-    list($previewwidth,
-        $previewheight,
-        $thumbwidth,
-        $thumbheight
-    ) = mod_nwi_get_sizes($section_id);
+/** The format uploaded images are converted to: webp, avif, or '' for none. */
+function mod_nwi_img_format(array $settings): string
+{
+    $format = (string) ($settings['img_convert'] ?? '');
+    return in_array($format, ['webp', 'avif'], true) ? $format : '';
+}
 
-    // gallery images size
-    $imagemaxsize  = ($settings['imgmaxsize']>0 && $settings['imgmaxsize'] < $iniset)
-        ? $settings['imgmaxsize']
-        : $iniset;
+/** The images of the form as the upload field takes them. */
+function mod_nwi_img_saved(int $post_id): array
+{
+    return array_map(
+        static fn (array $row): array => ['path' => '.news_img/' . $post_id . '/' . $row['picname'], 'text' => $row['picdesc']],
+        mod_nwi_img_get_by_post($post_id, false)
+    );
+}
 
-    $imagemaxwidth  = $settings['imgmaxwidth'];
-    $imagemaxheight = $settings['imgmaxheight'];
-    $crop           = ($settings['crop_preview'] == 'Y') ? 1 : 0;
+/** Save the preview image of the form; false on a database error. */
+function mod_nwi_img_save_preview(int $section_id, int $post_id): bool
+{
+    global $database, $mod_nwi_file_dir;
 
-    // make sure the folder exists
-    if(!is_dir($mod_nwi_file_dir)) {
-        mod_nwi_img_makedir($mod_nwi_file_dir);
+    $posted = $_POST['preview'] ?? null;
+    if (!is_string($posted)) {
+        return true;                                 // not part of the form
     }
+    $old  = (string) $database->fetchValue('SELECT `image` FROM `{TP}mod_news_img_posts` WHERE `post_id` = ?', [$post_id]);
+    $used = static fn (string $name): int => (int) $database->fetchValue(
+        'SELECT COUNT(*) FROM `{TP}mod_news_img_posts` WHERE `image` = ? AND `post_id` <> ?', [$name, $post_id]
+    );
 
-    // handle upload
-    if(isset($_FILES[$key]) && is_array($_FILES[$key]))
-    {
-        $picture = $_FILES[$key];
-        if (isset($picture['name']) && $picture['name'] && (strlen($picture['name']) > 3))
-        {
-            $pic_error = '';
-            // change special characters
-            $imagename = media_filename($picture['name']);
-            // validate suffix
-            $suffix = strtolower(pathinfo($imagename,PATHINFO_EXTENSION));
-            if(!in_array($suffix,$allowed_suffixes)) {
-                $imageErrorMessage = 'invalid file type';
-            } else {
-                // lowercase filename and find a free one
-                $imagename = mod_nwi_find_free_filename($mod_nwi_file_dir,strtolower($imagename));
-                $filepath = $mod_nwi_file_dir.$imagename;
-                // check size limit
-                if (empty($picture['size']) || $picture['size'] > $imagemaxsize) {
-                    $imageErrorMessage .= $MOD_NEWS_IMG['IMAGE_LARGER_THAN'].mod_nwi_byte_convert($imagemaxsize).'<br />';
-                } elseif (strlen($imagename) > '256') {
-                    $imageErrorMessage .= $MOD_NEWS_IMG['IMAGE_FILENAME_ERROR'].'<br />';
-                } else {
-                    // move to media folder
-                    if (true===move_uploaded_file($picture['tmp_name'], $filepath)) {
-                        // preview images have a different size (smaller in most cases)
-                        if($is_preview_image) {
-                            $imagemaxwidth  = $previewwidth;
-                            $imagemaxheight = $previewheight;
-                        }
-                        // fix for empty max values
-                        if(empty($imagemaxwidth)) {
-                            $imagemaxwidth = 150;
-                        }
-                        if(empty($imagemaxheight)) {
-                            $imagemaxheight = 150;
-                        }
+    // All posts share this folder: only the post's own image or a new one,
+    // not that of another post or group
+    $name = basename($posted);
+    if ($posted !== '' && $name !== $old) {
+        $group = preg_match('/^image(\d+)\./', $name, $m) ? mod_nwi_owner_section('group', $m[1]) : 0;
+        if ($posted !== '.news_img/' . $name || $used($name) || ($group && $group !== $section_id)) {
+            return true;
+        }
+    }
+    $item = mod_nwi_img_area($section_id, $post_id, true)->items($_POST, 'preview')[0] ?? null;
+    $new  = $item ? basename($item['path']) : '';
 
-                        // resize image (if larger than max width and height)
-                        if (list($w, $h) = getimagesize($mod_nwi_file_dir.$imagename)) {
-                            if ($w>$imagemaxwidth || $h>$imagemaxheight) {
-                                if (true !== ($pic_error = @mod_nwi_image_resize($mod_nwi_file_dir.$imagename, $mod_nwi_file_dir.$imagename, $imagemaxwidth, $imagemaxheight, $crop))) {
-                                    $imageErrorMessage .= $pic_error.'<br />';
-                                    @unlink($mod_nwi_file_dir.$imagename); // delete image (cleanup)
-                                }
-                            }
-                        }
-                        if($is_preview_image) {
-                            $database->query(sprintf(
-                                "UPDATE `%smod_news_img_posts` SET `image`='%s' " .
-                                "WHERE `post_id`=%d",
-                                TABLE_PREFIX, $imagename, $post_id
-                            ));
-                            if($database->is_error()) {
-                                $imageErrorMessage .= $database->get_error()."<br />";
-                            }
-                        } else {
-                            // create thumb
-                            if (true !== ($pic_error = @mod_nwi_image_resize($mod_nwi_file_dir.$imagename, $mod_nwi_thumb_dir.$imagename, $thumbwidth, $thumbheight, $crop))) {
-                                $imageErrorMessage .= $pic_error.'<br />';
-                                @unlink($mod_nwi_file_dir.$imagename); // delete image (cleanup)
-                            } else {
-                                $pic_id = null;
-                                // insert image into image table
-                                $database->query(sprintf(
-                                    "INSERT INTO `%smod_news_img_img` " .
-                                    "(`picname`) " .
-                                    "VALUES ('%s')",
-                                    TABLE_PREFIX,$imagename
-                                ));
-                                if($database->is_error()) {
-                                    $imageErrorMessage .= $database->get_error()."<br />";
-                                } else {
-                                    $pic_id = $database->getLastInsertId();
-                                }
-                                // image position
-                                $order = new order(TABLE_PREFIX.'mod_news_img_img', 'position', 'id', 'post_id');
-                                $position = $order->get_new($post_id);
-                                // connect with current post
-                                $database->query(sprintf(
-                                    "INSERT INTO `%smod_news_img_posts_img` " .
-                                    "(`post_id`,`pic_id`,`position`) " .
-                                    "VALUES ('%s',%d,%d)",
-                                    TABLE_PREFIX,$post_id,$pic_id,$position
-                                ));
-                                if($database->is_error()) {
-                                    $imageErrorMessage .= $database->get_error()."<br />";
-                                }
-                            }
-                        }
-                    } else {
-                        $imageErrorMessage .= "Unable to move uploaded image ".$picture['tmp_name']." to ".$mod_nwi_file_dir.$imagename."<br />";
-                    }
-                }
+    if ($item && $new !== $old && basename($item['from']) === $old) {
+        // renamed: a copied post shows the same file
+        $database->query('UPDATE `{TP}mod_news_img_posts` SET `image` = ? WHERE `image` = ?', [$new, $old]);
+        return !$database->hasError();
+    }
+    if ($new === $old) {
+        return true;
+    }
+    $database->query('UPDATE `{TP}mod_news_img_posts` SET `image` = ? WHERE `post_id` = ?', [$new, $post_id]);
+    if ($database->hasError()) {
+        return false;
+    }
+    if ($old !== '' && !$used($old) && is_file($mod_nwi_file_dir . basename($old))) {
+        unlink($mod_nwi_file_dir . basename($old));
+    }
+    return true;
+}
+
+/**
+ * Save the gallery as the form shows it: order, descriptions, new names, new
+ * and removed images. False on a database error.
+ */
+function mod_nwi_img_save_gallery(int $section_id, int $post_id): bool
+{
+    global $database, $mod_nwi_file_dir;
+
+    // The last field of the gallery. Without it the server has cut off the
+    // form (max_input_vars), and the missing images would be deleted.
+    if (!isset($_POST['gallery_end'])) {
+        return true;
+    }
+    $dir  = $mod_nwi_file_dir . $post_id . '/';
+    $rows = array_column(mod_nwi_img_get_by_post($post_id, false), null, 'picname');
+    $kept = [];
+    $ok   = true;
+    foreach (mod_nwi_img_area($section_id, $post_id, false)->items($_POST, 'gallery') as $item) {
+        if (dirname($item['path']) !== '.news_img/' . $post_id) {
+            continue;
+        }
+        $name = basename($item['path']);
+        $from = basename($item['from']);
+        $id   = (int) ($rows[$from]['id'] ?? 0);
+        unset($rows[$from]);
+        $kept[] = realpath($dir . $name);
+        if ($name !== $from && is_file($dir . 'thumb/' . $from)) {
+            rename($dir . 'thumb/' . $from, $dir . 'thumb/' . $name);
+        }
+        if (!is_file($dir . 'thumb/' . $name)) {
+            mod_nwi_img_thumb($section_id, $dir, $name);
+        }
+        $values = [$name, strip_tags($item['text']), $post_id, count($kept)];
+        if ($id) {
+            $database->query('UPDATE `{TP}mod_news_img_img` SET `picname` = ?, `picdesc` = ?, `post_id` = ?, `position` = ? WHERE `id` = ?', [...$values, $id]);
+        } else {
+            $database->query('INSERT INTO `{TP}mod_news_img_img` (`picname`, `picdesc`, `post_id`, `position`) VALUES (?, ?, ?, ?)', $values);
+        }
+        $ok = $ok && !$database->hasError();
+    }
+    foreach ($ok ? $rows : [] as $row) {             // removed in the form
+        $database->query('DELETE FROM `{TP}mod_news_img_img` WHERE `id` = ?', [(int) $row['id']]);
+        $ok   = $ok && !$database->hasError();
+        $name = basename($row['picname']);
+        if ($name === '' || in_array(realpath($dir . $name), $kept, true)) {
+            continue;
+        }
+        foreach ([$dir . $name, $dir . 'thumb/' . $name] as $file) {
+            if (is_file($file)) {
+                unlink($file);
             }
         }
     }
-    return $imageErrorMessage;
+    return $ok;
+}
+
+/** Make the thumbnail of a gallery image; a small image is its own thumbnail. */
+function mod_nwi_img_thumb(int $section_id, string $dir, string $name): void
+{
+    list(, , $width, $height) = mod_nwi_get_sizes($section_id);
+    mod_nwi_img_makedir(rtrim($dir, '/'));
+    $thumb = $dir . 'thumb/' . $name;
+    if (!copy($dir . $name, $thumb)) {
+        return;
+    }
+    try {
+        MediaEditor::fit($thumb, $name, (int) $width, (int) $height, '', 0, mod_nwi_settings_get($section_id)['crop_preview'] === 'Y');
+    } catch (DomainException) {
+        unlink($thumb);                              // not an image
+    }
+    change_mode($thumb);
+}
+
+/** File name of a group's image, '' if it has none. */
+function mod_nwi_group_image($group_id): string
+{
+    global $mod_nwi_file_dir, $allowed_suffixes;
+    foreach ($allowed_suffixes as $suffix) {
+        $name = 'image' . (int) $group_id . '.' . $suffix;
+        if (is_file($mod_nwi_file_dir . $name)) {
+            return $name;
+        }
+    }
+    return '';
 }
 
 // ===== OWNERSHIP =============================================================
@@ -585,8 +678,8 @@ function mod_nwi_posts_in_section($post_ids, $section_id)
 }
 
 /**
- * Section a post, group or gallery image belongs to (0 if it does not exist).
- * $kind: 'post' | 'group' | 'image'
+ * Section a post or group belongs to (0 if it does not exist).
+ * $kind: 'post' | 'group'
  */
 function mod_nwi_owner_section($kind, $id)
 {
@@ -594,8 +687,6 @@ function mod_nwi_owner_section($kind, $id)
     $sql = array(
         'post'  => "SELECT `section_id` FROM `{TP}mod_news_img_posts` WHERE `post_id` = ?",
         'group' => "SELECT `section_id` FROM `{TP}mod_news_img_groups` WHERE `group_id` = ?",
-        'image' => "SELECT p.`section_id` FROM `{TP}mod_news_img_img` i"
-                 . " JOIN `{TP}mod_news_img_posts` p ON p.`post_id` = i.`post_id` WHERE i.`id` = ?",
     );
     if (!isset($sql[$kind])) {
         return 0;
@@ -1618,14 +1709,18 @@ function mod_nwi_post_process($post,$section_id,$users)
         $post['id_key'] = $post['post_id'];
     }
    
-    // this is for the backend only
+    // this is for the backend only; twig/modify_posts.twig goes by icon_state:
+    // open (visible without an end date), running (visible until then), off
 	$icon = '';
     $t = time();
     if ($post['published_when']<=$t && $post['published_until']==0) {
+        $post['icon_state'] = 'open';
         $post['icon'] ='<span class="fa fa-fw fa-calendar-o" title="'.$MOD_NEWS_IMG['POST_ACTIVE'].'"></span>';
     } elseif (($post['published_when']<=$t || $post['published_when']==0) && $post['published_until']>=$t) {
+        $post['icon_state'] = 'running';
         $post['icon'] ='<span class="fa fa-fw fa-calendar-check-o nwi-active" title="'.$MOD_NEWS_IMG['POST_ACTIVE'].'"></span>';
     } else {
+        $post['icon_state'] = 'off';
         $post['icon'] ='<span class="fa fa-fw fa-calendar-times-o nwi-inactive" title="'.$MOD_NEWS_IMG['POST_INACTIVE'].'"></span>';
     }
 
@@ -1851,6 +1946,7 @@ function mod_nwi_sections()
             'imgmaxwidth'     => '900',
             'imgmaxheight'    => '900',
             'imgmaxsize'      => 0,
+            'img_convert'     => '',
             'gallery'         => 'fotorama',
             'view'            => 'default',
             'mode'            => 'default',
@@ -2012,33 +2108,6 @@ function mod_nwi_get_sizes($section_id)
 
 
 
-// if file exists, find new name by adding a number
-function mod_nwi_find_free_filename($mod_nwi_file_dir,$imagename)
-{
-    if (file_exists($mod_nwi_file_dir.$imagename)) {
-        $num = 1;
-        $f_name = pathinfo($mod_nwi_file_dir.$imagename, PATHINFO_FILENAME);
-        $suffix = pathinfo($mod_nwi_file_dir.$imagename, PATHINFO_EXTENSION);
-        while (file_exists($mod_nwi_file_dir.$f_name.'_'.$num.'.'.$suffix)) {
-            $num++;
-        }
-        $imagename = $f_name.'_'.$num.'.'.$suffix;
-    }
-    return $imagename;
-}
-
-function mod_nwi_byte_convert($bytes)
-{
-    $symbol = array(' bytes', ' KB', ' MB', ' GB', ' TB');
-    $exp = 0;
-    $converted_value = 0;
-    if ($bytes > 0) {
-        $exp = floor(log($bytes) / log(1024));
-        $converted_value = ($bytes / pow(1024, floor($exp)));
-    }
-    return sprintf('%.2f '.$symbol[$exp], $converted_value);
-}   // end function mod_nwi_byte_convert()
-
 function mod_nwi_escapeString($string)
 {
     global $database;
@@ -2144,130 +2213,6 @@ function mod_nwi_escape_tags($tags)
     }
     return $tags;
 }   // end function mod_nwi_escape_tags()
-
-
-/**
- * resize image
- *
- * return values:
- *    true - ok
- *    1    - image is smaller than new size
- *    2    - invalid type (unable to handle)
- *
- * @param $src    - image source
- * @param $dst    - save to
- * @param $width  - new width
- * @param $height - new height
- * @param $crop   - 0=no, 1=yes
- **/
-function mod_nwi_image_resize($src, $dst, $width, $height, $crop=0)
-{
-    //var_dump($src);
-    if (!list($w, $h) = getimagesize($src)) {
-        return 2;
-    }
-    $type = strtolower(pathinfo($src,PATHINFO_EXTENSION));
-    if ($type == 'jpeg') {
-        $type = 'jpg';
-    }
-    switch ($type) {
-        case 'bmp':
-            if(!function_exists('imagecreatefromwbmp')) {
-                return 2;
-            } else {
-                try{
-                    $img = imagecreatefromwbmp($src);
-                } catch (\Exception $e) {
-                    return 2;
-                }
-            }
-            break;
-        case 'gif':
-            if(!function_exists('imagecreatefromgif')) {
-                return 2;
-            } else {
-                try{
-                    $img = imagecreatefromgif($src);
-                } catch (\Exception $e) {
-                    return 2;
-                }
-            }
-            break;
-        case 'jpg':
-            if(!function_exists('imagecreatefromjpeg')) {
-                return 2;
-            } else {
-                try{
-                    $img = imagecreatefromjpeg($src);
-                } catch (\Exception $e) {
-                    return 2;
-                }
-            }
-            break;
-        case 'png':
-            if(!function_exists('imagecreatefrompng')) {
-                return 2;
-            } else {
-                try{
-                    $img = imagecreatefrompng($src);
-                } catch (\Exception $e) {
-                    return 2;
-                }
-            }
-            break;
-		case 'webp':
-            if(!function_exists('imagecreatefromwebp')) {
-                return 2;
-            } else {
-                try{
-                    $img = imagecreatefromwebp($src);
-                } catch (\Exception $e) {
-                    return 2;
-                }
-            }
-            break;	
-        default: return 2;
-    }
-
-    // resize
-    if ($crop) {
-        if ($w < $width or $h < $height) {
-            return 1;
-        }
-        $ratio = max($width/$w, $height/$h);
-        $h = $height / $ratio;
-        $x = ($w - $width / $ratio) / 2;
-        $w = $width / $ratio;
-    } else {
-        if ($w < $width and $h < $height) {
-            return 1;
-        }
-        $ratio = min($width/$w, $height/$h);
-        $width = $w * $ratio;
-        $height = $h * $ratio;
-        $x = 0;
-    }
-
-    $new = imagecreatetruecolor($width, $height);
-
-    // preserve transparency
-    if ($type == "gif" or $type == "png") {
-        imagecolortransparent($new, imagecolorallocatealpha($new, 0, 0, 0, 127));
-        imagealphablending($new, false);
-        imagesavealpha($new, true);
-    }
-
-    imagecopyresampled($new, $img, 0, 0, $x, 0, $width, $height, $w, $h);
-
-    switch ($type) {
-        case 'bmp': imagewbmp($new, $dst); break;
-        case 'gif': imagegif($new, $dst); break;
-        case 'jpg': imagejpeg($new, $dst); break;
-        case 'png': imagepng($new, $dst); break;
-		case 'webp': imagewebp($new, $dst); break;
-    }
-    return true;
-}
 
 
 function mod_nwi_replacements()
@@ -2658,14 +2603,12 @@ function mod_nwi_get_news_items($options=array())
         return implode("\n",$output);
     }
 
-    $tpl = '/templates/default/view.phtml';
-
     $tpl_data = mod_nwi_posts_render($section_id,$posts,0);
 
-    ob_start();
-        include __DIR__.$tpl;
-        $content = ob_get_contents();
-    ob_end_clean();
+    $content = mod_nwi_render('view.twig', array(
+        'view' => $view,
+        'list' => $tpl_data,
+    ));
 
     if(defined('CAT_PATH')) {
         $sql = 'SELECT `drop_file` FROM `%smod_droplets_extension` WHERE  `drop_droplet_name`="%s" AND `drop_page_id`=%d';

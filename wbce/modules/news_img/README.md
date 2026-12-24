@@ -45,9 +45,11 @@ Für jeden Beitrag kann ein Beitragsbild hinterlegt werden, das auf der Übersic
 
 Welches Galeriescript verwendet wird, wird für alle Beiträge in den Einstellungen des jeweiligen Abschnitts festgelegt.
 
-Die Galeriebilder werden hochgeladen, sobald der Beitrag gespeichert wird, und können dann mit Bildunterschriften versehen, per Drag&Drop umsortiert oder auch wieder gelöscht werden.
+Bilder über den Button auswählen oder in das Feld ziehen; sie werden sofort hochgeladen. Darunter lassen sich Dateiname und Beschreibung ändern. Die Reihenfolge ändert man durch Ziehen der Bilder oder mit den Pfeiltasten auf dem Griff oben links, × entfernt ein Bild. Alle Änderungen gelten erst, wenn der Beitrag gespeichert wird.
 
-Beim Upload von Dateien mit gleichen Namen wie bereits vorhandenen Bildern werden die vorhandenen Dateien nicht überschrieben, sondern bei den nachfolgenden Dateien wird eine fortlaufende Nummerierung ergänzt (bild.jpg, bild_1.jpg usw.)
+Vorhandene Dateien werden nicht überschrieben. Gibt es den Namen schon, bekommt die neue Datei eine Nummer (bild.jpg, bild-1.jpg usw.)
+
+Beim Hochladen werden die Bilder auf die eingestellte Größe verkleinert, aufrecht gedreht (Handyfotos) und auf Wunsch umgewandelt, siehe *Bild-Konvertierung beim Upload* in den Einstellungen. Die ursprüngliche Datei wird nicht aufgehoben.
 
 Die Verwaltung der Bilder erfolgt nur über den Beitrag, nicht über die WBCE-Medienverwaltung, da NWI sonst nicht "weiß", wo welche Bilder hingehören/fehlen usw.
 
@@ -183,6 +185,7 @@ Erlaubte Platzhalter:
 ### Galerie-/Bild-Einstellungen
 
 *   **Bildergalerie**: Auswahl des zu verwendenden Galeriescripts. Bitte beachten, dass eventuell vorgenommene individuelle Anpassungen am Galeriecode im Feld Nachrichten-Inhalt bei einer Änderung verloren gehen.
+*   **Bild-Konvertierung beim Upload**: ob neue Bilder zu WebP oder AVIF umgewandelt werden. Angeboten wird nur, was der Server kann. Vorhandene Bilder bleiben, wie sie sind.
 *   **Bild Schleife**: HTML-Code für die Darstellung eines einzelnen Bildes, muss zum jeweiligen Galeriescript passen
 *   **Max. Bildgröße in Bytes**: Dateigröße pro Bilddatei, warum das jetzt in Bytes und nicht in lesbareren KB oder MB angegeben werden muss, weiß ich gerade nicht
 *   **Galeriebilder / Thumbnailbilder Größe ändern auf Breite x Höhe**: genau selbige. Bei Änderungen erfolgt **keine** automatische Neuberechnung, es ist also sinnvoll, sich im voraus Gedanken über die gewünschte Größe zu machen und dann den Wert nicht mehr zu ändern.

@@ -170,7 +170,13 @@ if (defined('POST_ID') && is_numeric(POST_ID)) {
 		// include gallery template
 		// Security: validate gallery is a plain directory name — no path traversal
 		if (strlen($settings['gallery']) && preg_match('/^[a-zA-Z0-9_-]+$/', $settings['gallery'])) {
-			include __DIR__.'/js/galleries/'.$settings['gallery'].'/include.tpl';
+			$gallery_dir = __DIR__.'/js/galleries/'.$settings['gallery'];
+			if (is_file($gallery_dir.'/include.twig')) {
+				echo getTwig($gallery_dir.'/')->render('include.twig');
+			} elseif (is_file($gallery_dir.'/include.tpl')) {
+				// a gallery of the site's own, written for news_img < 5.1
+				include $gallery_dir.'/include.tpl';
+			}
 		}
 	} 
 
@@ -196,4 +202,9 @@ if(!defined('CAT_PATH')) {
         ));
     }
 }
-include __DIR__.'/templates/default/view.phtml';
+
+echo mod_nwi_render('view.twig', array(
+    'view'        => $view,
+    'list'        => $tpl_data ?? null,
+    'output'      => $output,
+));

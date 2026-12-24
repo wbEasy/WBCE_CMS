@@ -1,0 +1,44 @@
+{#
+    news_img/twig/modify_group.twig — a group.
+
+    page_id, section_id, group_id, FTAN
+    group         row of mod_news_img_groups
+    image_url     the group's image, '' if it has none
+#}
+{% extends '_frame.twig' %}
+{% import '_macros.twig' as nwi %}
+{% block icon %}fa-cubes{% endblock %}
+{% block title %}{{ L_('{TEXT:ADD}/{TEXT:MODIFY} {TEXT:GROUP}') }}{% endblock %}
+{% block content %}
+<form name="modify" action="{{ WB_URL }}/modules/news_img/save_group.php" method="post" enctype="multipart/form-data">
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <input type="hidden" name="group_id" value="{{ group_id }}">
+    <div class="cp-card">
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_title">{{ L_('TEXT:TITLE') }}</label>
+                <div class="cp-setting-value">
+                    <input type="text" class="cp-full" name="title" id="nwi_title" value="{{ group.title|e }}" maxlength="255">
+                </div>
+            </div>
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('TEXT:IMAGE') }}</div>
+                <div class="cp-setting-value">
+{% if image_url %}
+                    <div>
+                        <a href="{{ image_url|e }}" target="_blank" rel="noopener" onmouseover="XBT(this, {id:'tt{{ group_id }}'})"><img class="nwi-preview" src="{{ image_url|e }}" alt="{{ L_('TEXT:IMAGE')|e }}"></a>
+                        <div id="tt{{ group_id }}" class="xbtooltip"><img src="{{ image_url|e }}" alt=""></div>
+                    </div>
+                    <label class="cb"><input type="checkbox" name="delete_image" id="delete_image" value="true"> {{ L_('TEXT:DELETE') }}</label>
+{% else %}
+                    <input type="file" name="image" accept="image/*" aria-label="{{ L_('TEXT:IMAGE')|e }}">
+{% endif %}
+                </div>
+            </div>
+        </div>
+        {{ nwi.buttons(ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id) }}
+    </div>
+</form>
+{% endblock %}

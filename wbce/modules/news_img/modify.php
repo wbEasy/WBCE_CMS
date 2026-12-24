@@ -30,16 +30,6 @@ if (function_exists('ini_set')) {
 }
 $section_key = $admin->getIDKEY($section_id, 'section');
 
-// map order to lang string
-$lang_map = array(
-    0 => $TEXT['CUSTOM'],
-    1 => $TEXT['PUBL_START_DATE'].', '.$MOD_NEWS_IMG['DESCENDING'],
-    2 => $TEXT['PUBL_END_DATE'].', '.$MOD_NEWS_IMG['DESCENDING'],
-    3 => $TEXT['SUBMITTED'].', '.$MOD_NEWS_IMG['DESCENDING'],
-    4 => $TEXT['SUBMISSION_ID'].', '.$MOD_NEWS_IMG['DESCENDING'],
-    5 => $TEXT['PUBL_END_DATE']
-);
-
 $FTAN = $admin->getFTAN();
 
 // Create new order object and reorder
@@ -48,9 +38,8 @@ $order->clean($section_id);
 
 $posts =  mod_nwi_posts_getall($section_id, true, '');
 $num_posts = count($posts);
-$importable_sections = 0;
-$num_groups = 0;
-    
+$import_sources = array();
+
 // if there are already some posts, list them
 if (!is_array($posts) || count($posts)<1) {
     // count groups
@@ -63,14 +52,12 @@ if (!is_array($posts) || count($posts)<1) {
             " WHERE `module` = 'news_img' AND `section_id` != '$section_id' ORDER BY `section_id` ASC",
             TABLE_PREFIX
         ));
-        $importable_sections = $query_nwi->numRows();
         // classical news
         $query_news = $database->query(sprintf(
             "SELECT `section_id` FROM `%ssections`" .
             " WHERE `module` = 'news' ORDER BY `section_id` ASC",
             TABLE_PREFIX
         ));
-        $importable_sections += $query_news->numRows();
         // topics
         $topics_names = array();
         $query_tables = $database->query("SHOW TABLES");
@@ -80,12 +67,6 @@ if (!is_array($posts) || count($posts)<1) {
             $res = $database->query("SHOW COLUMNS FROM `$table_name` LIKE 'topic_id'");
             if (!empty($res) && $res->numRows() > 0) {
                 $topics_names[] = $topics_name;
-                $query_topics = $database->query(sprintf(
-                    "SELECT `section_id` FROM `".TABLE_PREFIX."sections`" .
-                    " WHERE `module` = '$topics_name' ORDER BY `section_id` ASC",
-                    TABLE_PREFIX
-                ));
-                $importable_sections += $query_topics->numRows();
             }
         }
         
@@ -114,10 +95,8 @@ if (!is_array($posts) || count($posts)<1) {
                 TABLE_PREFIX
             ));
             if ($query_topics->numRows() > 0) {
-                #echo '<option disabled value="0">[--- '.$topics_name.' ---]</option>';
                 // Loop through possible sections
                 while ($source = $query_topics->fetchRow()) {
-                    #echo '<option value="'.$source['section_id'].'">'.$TEXT['SECTION'].' '.$source['section_id'].'</option>';
                     $topics_sections[$topics_name][] = $source;
                 }
             }
@@ -125,13 +104,13 @@ if (!is_array($posts) || count($posts)<1) {
 
         // offer only sources the user may manage; import.php checks the same
         $mayImport = function ($source) { return mod_nwi_may_import_from($source['section_id']); };
-        $nwi_sections  = array_values(array_filter($nwi_sections, $mayImport));
-        $news_sections = array_values(array_filter($news_sections, $mayImport));
-        foreach ($topics_sections as $name => $list) {
-            $topics_sections[$name] = array_values(array_filter($list, $mayImport));
+        $sources = array('News with Images' => $nwi_sections, '(classical) News' => $news_sections) + $topics_sections;
+        foreach ($sources as $label => $list) {
+            $list = array_filter($list, $mayImport);
+            if (count($list) > 0) {
+                $import_sources[] = array('label' => $label, 'sections' => array_column($list, 'section_id'));
+            }
         }
-        $importable_sections = count($nwi_sections) + count($news_sections)
-            + array_sum(array_map('count', $topics_sections));
     }
 }
 
@@ -151,8 +130,28 @@ if (isset($_REQUEST['tab']) && in_array($_REQUEST['tab'], array('g','s'))) {
 // existing tags
 $tags = mod_nwi_get_tags($section_id);
 $tags = mod_nwi_tag_sort($tags, 'tag', 'asc', true);
+foreach ($tags as $i => $tag) {
+    $tags[$i]['id_key'] = (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>')))
+        ? $tag['tag_id']
+        : $admin->getIDKEY($tag['tag_id'], 'tag');
+}
 
 // settings
 $settings = mod_nwi_settings_get($section_id);
 
-include __DIR__.'/templates/default/modify.phtml';
+echo mod_nwi_render('modify.twig', array(
+    'page_id'        => $page_id,
+    'section_id'     => $section_id,
+    'section_key'    => $section_key,
+    'FTAN'           => $FTAN,
+    'tab'            => $curr_tab,
+    'settings'       => $settings,
+    'show_settings'  => $settings['show_settings_only_admins'] != 'Y' || $admin->isAdmin(),
+    'is_admin_group' => in_array(1, $admin->get_groups_id()),
+    'posts'          => $posts,
+    'num_posts'      => $num_posts,
+    'groups'         => $groups,
+    'num_groups'     => count($groups),
+    'tags'           => $tags,
+    'import_sources' => $import_sources,
+));

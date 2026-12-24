@@ -36,7 +36,13 @@ $FTAN = $admin->getFTAN();
 // Get header and footer
 $tag = mod_nwi_get_tag($tag_id);
 
-include __DIR__.'/templates/default/modify_tag.phtml';
+echo mod_nwi_render('modify_tag.twig', array(
+    'page_id'    => $page_id,
+    'section_id' => $section_id,
+    'tag_id'     => $tag_id,
+    'FTAN'       => $FTAN,
+    'tag'        => $tag,
+));
 
 // Print admin footer
 $admin->print_footer();

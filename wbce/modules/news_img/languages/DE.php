@@ -37,7 +37,6 @@ $MOD_NEWS_IMG['CURRENT_SECTION'] = 'Aktueller Abschnitt';
 $MOD_NEWS_IMG['DEACTIVATE'] = "deaktivieren";
 $MOD_NEWS_IMG['DEACTIVATE_POST'] = "Beitrag deaktivieren";
 $MOD_NEWS_IMG['DELETE'] = "löschen";
-$MOD_NEWS_IMG['DELETEIMAGE'] ='Bild löschen?';
 $MOD_NEWS_IMG['DESCENDING'] = 'absteigend';
 $MOD_NEWS_IMG['EXPERT_MODE'] = 'Expertenmodus';
 $MOD_NEWS_IMG['EXPIRED_NOTE'] = 'Der Beitrag wird im Frontend nicht mehr angezeigt, da das Ablaufdatum überschritten ist.';
@@ -50,14 +49,8 @@ $MOD_NEWS_IMG['GLOBAL'] = 'Globales Stichwort';
 $MOD_NEWS_IMG['GOBACK'] = 'Zurück';
 $MOD_NEWS_IMG['GROUP'] = 'Gruppe';
 $MOD_NEWS_IMG['GROUPS'] = 'Gruppen';
-$MOD_NEWS_IMG['IMAGE_FILENAME_ERROR'] ='Dateiname ist zu lang (erlaubt: max. 256 Zeichen)';
-$MOD_NEWS_IMG['IMAGE_INVALID_TYPE'] = 'Nicht unterstützter Bildtyp';
-$MOD_NEWS_IMG['IMAGE_LARGER_THAN'] ='Bild ist zu gro&szlig, max. erlaubt: ';
-$MOD_NEWS_IMG['IMAGE_TOO_SMALL'] = 'Bild ist zu klein';
-$MOD_NEWS_IMG['IMAGEUPLOAD'] = 'Bilder hochladen';
 $MOD_NEWS_IMG['IMPORT_OPTIONS'] = "Einstellungen importieren";
 $MOD_NEWS_IMG['INFO_GLOBAL'] = "Globale Stichworte gelten für alle News-with-Images-Abschnitte";
-$MOD_NEWS_IMG['INFO_RELOAD_PAGE'] = "Seite wird neu geladen; alle ungespeicherten Änderungen gehen verloren!";
 $MOD_NEWS_IMG['LINK'] = 'Link';
 $MOD_NEWS_IMG['LOAD_VALUES'] = "Werte laden";
 $MOD_NEWS_IMG['MANAGE_POSTS'] = "Beiträge verwalten";
@@ -78,6 +71,7 @@ $MOD_NEWS_IMG['POST_SETTINGS'] = 'Beitragsansicht';
 $MOD_NEWS_IMG['POSTED_BY'] = 'Verfaßt von';
 $MOD_NEWS_IMG['POSTS'] = 'Beiträge';
 $MOD_NEWS_IMG['PREVIEWIMAGE'] = 'Beitragsbild';
+$MOD_NEWS_IMG['README'] = 'Hilfe';
 $MOD_NEWS_IMG['SAVEGOBACK'] = 'Speichern und Zurück';
 $MOD_NEWS_IMG['SETTINGS'] = 'News Einstellungen';
 $MOD_NEWS_IMG['SHOW_SETTINGS_ONLY_ADMINS'] = 'Einstellungen können nur Admins sehen/bearbeiten';
@@ -87,30 +81,27 @@ $MOD_NEWS_IMG['TAG_EXISTS'] = 'Stichwort existiert bereits';
 $MOD_NEWS_IMG['TAGS'] = 'Stichworte';
 $MOD_NEWS_IMG['TAGS_INFO'] = 'Um Stichworte zu verwenden, einen Beitrag bearbeiten und die gewünschten Stichworte auswählen';
 $MOD_NEWS_IMG['TO'] = "nach";
-$MOD_NEWS_IMG['UPLOAD'] = 'Neues Bild hochladen';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK'] = 'Zweiten Block verwenden';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK_HINT'] = 'Muss vom Template unterstützt werden';
 $MOD_NEWS_IMG['VIEW'] = 'Vorlage / Sicht';
 $MOD_NEWS_IMG['VIEW_INFO'] = 'Nach dem Ändern der Einstellung speichern; danach wird automatisch das Markup für Beitragsliste und -details angepasst.';
 
 // Image settings
+$MOD_NEWS_IMG['CONVERT'] = 'Bild-Konvertierung beim Upload';
+$MOD_NEWS_IMG['CONVERT_NONE'] = 'Keine Konvertierung';
+$MOD_NEWS_IMG['CONVERT_TO'] = 'zu';
 $MOD_NEWS_IMG['CROP'] = 'Beschneiden';
 $MOD_NEWS_IMG['GALLERY'] = 'Bildergalerie';
 $MOD_NEWS_IMG['GALLERY_INFO'] = 'Nach dem Ändern der Galerie-Einstellung speichern; danach wird automatisch das Markup angepasst.';
 $MOD_NEWS_IMG['GALLERY_WARNING'] = 'Sind Sie sicher? Beachten Sie, dass die Anpassungen für das Markup der Image Schleife verloren gehen.';
 $MOD_NEWS_IMG['IMAGE_MAX_SIZE'] = 'Max. Bildgröße in Kilobytes';
+$MOD_NEWS_IMG['MISSING_GD'] = 'Auf diesem Server fehlt die PHP-Erweiterung GD: Bilder können nicht verkleinert werden.';
 $MOD_NEWS_IMG['RESIZE_GALLERY_IMAGES_TO'] = 'Galeriebilder Größe ändern auf';
 $MOD_NEWS_IMG['RESIZE_PREVIEW_IMAGE_TO'] = 'Vorschaubild Größe ändern auf';
 $MOD_NEWS_IMG['TEXT_CROP'] = 'Wenn das Seitenverhältnis des Originals nicht zum eingestellten Seitenverhältnis passt, wird der Überstand der längeren Seite abgeschnitten.';
 $MOD_NEWS_IMG['TEXT_DEFAULTS'] = 'Vorschläge';
 $MOD_NEWS_IMG['TEXT_DEFAULTS_CLICK'] = 'Anklicken um Größe zu wählen';
 $MOD_NEWS_IMG['THUMB_SIZE'] = 'Größe der Thumbnails';
-
-// Uploader
-$MOD_NEWS_IMG['DRAG_N_DROP_HERE'] = 'Dateien hier mit Drag &amp; Drop ablegen oder [Durchsuchen...] anklicken';
-$MOD_NEWS_IMG['CLICK_TO_ADD'] = 'Klicken, um Dateien hinzuzufügen';
-$MOD_NEWS_IMG['NO_FILES_UPLOADED'] = 'Keine Dateien hochgeladen.';
-$MOD_NEWS_IMG['COMPLETE_MESSAGE'] = 'Speichern Sie Ihre Änderungen, um den Upload in der Galerie anzuzeigen';
 
 // Variables for the frontend
 $MOD_NEWS_IMG['PAGE_NOT_FOUND'] = 'Seite nicht gefunden';

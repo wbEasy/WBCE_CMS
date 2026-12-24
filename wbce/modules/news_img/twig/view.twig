@@ -1,0 +1,23 @@
+{#
+    news_img/twig/view.twig — frontend: list of posts, or one post.
+    Used by view.php and mod_nwi_get_news_items() (droplet).
+
+    view          name of the folder in views/ (stylesheet, class)
+    list          result of mod_nwi_posts_render(), null for a single post
+    output        rendered post, null for a list
+
+    The markup of the posts themselves is the section's own
+    (settings: post loop, header, footer, …) and arrives here as HTML.
+#}
+<div class="mod_nwi_{{ view|e }}">
+    <!--(MOVE) CSS HEAD TOP- -->
+    <!-- NWI module design file -->
+    <link rel="stylesheet" href="{{ WB_URL }}/modules/news_img/views/{{ view|e }}/frontend.css" />
+    <!--(END)-->
+{% if list.rendered_posts %}
+{{ list.prev_next_header|raw }}{{ list.rendered_posts|join("\n")|raw }}{{ list.prev_next_footer|raw }}
+{% endif %}
+{% if output is not null %}
+{{ output|raw }}
+{% endif %}
+</div>

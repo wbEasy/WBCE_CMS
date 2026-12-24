@@ -283,6 +283,9 @@ require(WB_PATH."/index.php");
         , TABLE_PREFIX
     ));
 
+    // 5.1.0: format uploaded images are converted to ('' = none)
+    $database->addField('{TP}mod_news_img_settings', 'img_convert', "VARCHAR(10) NOT NULL DEFAULT ''");
+
     // find second block setting in config.php and delete that file then
     if(file_exists(__DIR__.'/config.php')) {
         // 'grep' define('NWI_USE_SECOND_BLOCK',true);
@@ -308,6 +311,27 @@ require(WB_PATH."/index.php");
     $database->query("DELETE FROM `{TP}mod_news_img_posts` WHERE `section_id` = 0 AND `title` = ''");
     $database->query("DELETE FROM `{TP}mod_news_img_groups` WHERE `section_id` = 0 AND `title` = ''");
     $database->query("DELETE FROM `{TP}mod_news_img_settings` WHERE `section_id` = 0");
+
+    // 5.1.0: the core's upload field replaces the module's uploader
+    if (is_dir(__DIR__ . '/uploader')) {
+        rm_full_dir(__DIR__ . '/uploader');
+    }
+
+    // 5.1.0: Twig (folder twig/, js/galleries/*/include.twig) replaces the PHP
+    // templates. Only our own files go; a gallery of the site's own keeps its
+    // include.tpl, view.php still reads it.
+    foreach (array('group_select', 'manage_posts', 'modify', 'modify_group', 'modify_post', 'modify_settings', 'modify_tag', 'view') as $tpl) {
+        if (is_file(__DIR__ . '/templates/default/' . $tpl . '.phtml')) {
+            @unlink(__DIR__ . '/templates/default/' . $tpl . '.phtml');
+        }
+    }
+    @rmdir(__DIR__ . '/templates/default'); // stays if the site put files there
+    @rmdir(__DIR__ . '/templates');
+    foreach (array('fotorama', 'lightcase', 'masonry', 'none') as $gallery) {
+        if (is_file(__DIR__ . '/js/galleries/' . $gallery . '/include.tpl')) {
+            @unlink(__DIR__ . '/js/galleries/' . $gallery . '/include.tpl');
+        }
+    }
 
     // search.php served the legacy core search, gone in WBCE 1.7;
     // search_index.php (WBCE Search) replaces it.

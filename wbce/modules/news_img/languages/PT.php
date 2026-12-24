@@ -37,7 +37,6 @@ $MOD_NEWS_IMG['CURRENT_SECTION'] = 'Seção atual';
 $MOD_NEWS_IMG['DEACTIVATE'] = 'desativar';
 $MOD_NEWS_IMG['DEACTIVATE_POST'] = 'desativar postagem';
 $MOD_NEWS_IMG['DELETE'] = 'excluir';
-$MOD_NEWS_IMG['DELETEIMAGE'] = 'Excluir esta imagem?';
 $MOD_NEWS_IMG['DESCENDING'] = 'descendente';
 $MOD_NEWS_IMG['EXPERT_MODE'] = 'modo especialista';
 $MOD_NEWS_IMG['EXPIRED_NOTE'] = 'O lançamento não é mais exibido no frontend porque a data de validade expirou.';
@@ -50,14 +49,8 @@ $MOD_NEWS_IMG['GLOBAL'] = 'Etiqueta global';
 $MOD_NEWS_IMG['GOBACK'] = 'De volta';
 $MOD_NEWS_IMG['GROUP'] = 'Grupo';
 $MOD_NEWS_IMG['GROUPS'] = 'Grupos';
-$MOD_NEWS_IMG['IMAGE_FILENAME_ERROR'] = 'O nome do arquivo é muito longo (são permitidos no máximo 256 caracteres)';
-$MOD_NEWS_IMG['IMAGE_INVALID_TYPE'] = 'Tipo de imagem não suportado';
-$MOD_NEWS_IMG['IMAGE_LARGER_THAN'] = 'A imagem é muito grande, máx. Tamanho: ';
-$MOD_NEWS_IMG['IMAGE_TOO_SMALL'] = 'A imagem é muito pequena';
-$MOD_NEWS_IMG['IMAGEUPLOAD'] = 'Enviar imagens';
 $MOD_NEWS_IMG['IMPORT_OPTIONS'] = 'Opções de importação';
 $MOD_NEWS_IMG['INFO_GLOBAL'] = 'Tags globais podem ser usadas em todas as notícias com seções de imagens.';
-$MOD_NEWS_IMG['INFO_RELOAD_PAGE'] = 'Isso recarregará a página; todos os dados não salvos serão perdidos!';
 $MOD_NEWS_IMG['LINK'] = 'Ligação';
 $MOD_NEWS_IMG['LOAD_VALUES'] = 'Carregar valores';
 $MOD_NEWS_IMG['MANAGE_POSTS'] = 'gerenciar postagens';
@@ -78,6 +71,7 @@ $MOD_NEWS_IMG['POST_SETTINGS'] = 'Configurações de postagem';
 $MOD_NEWS_IMG['POSTED_BY'] = 'Postado por';
 $MOD_NEWS_IMG['POSTS'] = 'Postagens';
 $MOD_NEWS_IMG['PREVIEWIMAGE'] = 'Visualizar imagem';
+$MOD_NEWS_IMG['README'] = 'Ajuda';
 $MOD_NEWS_IMG['SAVEGOBACK'] = 'Salve e volte';
 $MOD_NEWS_IMG['SETTINGS'] = 'Configurações de notícias';
 $MOD_NEWS_IMG['SHOW_SETTINGS_ONLY_ADMINS'] = 'Settings can be seen/modified by admins only'; //missing
@@ -87,30 +81,27 @@ $MOD_NEWS_IMG['TAG_EXISTS'] = 'Existe etiqueta';
 $MOD_NEWS_IMG['TAGS'] = 'Etiquetas';
 $MOD_NEWS_IMG['TAGS_INFO'] = 'Para usar etiquetas, edite uma postagem e selecione as postagens desejadas lá.';
 $MOD_NEWS_IMG['TO'] = 'para';
-$MOD_NEWS_IMG['UPLOAD'] = 'Envio';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK'] = 'Use o segundo bloco';
 $MOD_NEWS_IMG['USE_SECOND_BLOCK_HINT'] = 'Deve ser suportado pelo modelo';
 $MOD_NEWS_IMG['VIEW'] = 'Apresentação / Visualização';
 $MOD_NEWS_IMG['VIEW_INFO'] = 'Depois de alterar a configuração, pressione salvar; as marcações para exibição de loop de postagem e detalhes da postagem serão ajustadas automaticamente.';
 
 // Image settings
+$MOD_NEWS_IMG['CONVERT'] = 'Conversão das imagens no envio';
+$MOD_NEWS_IMG['CONVERT_NONE'] = 'Sem conversão';
+$MOD_NEWS_IMG['CONVERT_TO'] = 'para';
 $MOD_NEWS_IMG['CROP'] = 'Colheita';
 $MOD_NEWS_IMG['GALLERY'] = 'Galeria de imagens';
 $MOD_NEWS_IMG['GALLERY_INFO'] = 'Depois de alterar a configuração da galeria, pressione salvar; a marcação para o loop da imagem será ajustada automaticamente.';
 $MOD_NEWS_IMG['GALLERY_WARNING'] = 'Você tem certeza? Observe que as configurações personalizadas para a marcação do loop de imagem serão perdidas.';
 $MOD_NEWS_IMG['IMAGE_MAX_SIZE'] = 'Máx. tamanho da imagem em kilobytes';
 $MOD_NEWS_IMG['RESIZE_PREVIEW_IMAGE_TO'] = 'Redimensione a imagem de visualização para';
+$MOD_NEWS_IMG['MISSING_GD'] = 'A extensão PHP GD não existe neste servidor: as imagens não podem ser redimensionadas.';
 $MOD_NEWS_IMG['RESIZE_GALLERY_IMAGES_TO'] = 'Redimensione as imagens da galeria para';
 $MOD_NEWS_IMG['TEXT_CROP'] = 'Se a proporção do original não corresponder à proporção especificada, a sobreposição da borda mais longa será cortada.';
 $MOD_NEWS_IMG['TEXT_DEFAULTS'] = 'Tamanhos padrão';
 $MOD_NEWS_IMG['TEXT_DEFAULTS_CLICK'] = 'Clique para escolher entre os padrões';
 $MOD_NEWS_IMG['THUMB_SIZE'] = 'Tamanho da miniatura';
-
-// Uploader
-$MOD_NEWS_IMG['DRAG_N_DROP_HERE'] = 'Arraste &amp; solte arquivos aqui';
-$MOD_NEWS_IMG['CLICK_TO_ADD'] = 'Clique para adicionar arquivos';
-$MOD_NEWS_IMG['NO_FILES_UPLOADED'] = 'Nenhum arquivo enviado.';
-$MOD_NEWS_IMG['COMPLETE_MESSAGE'] = 'Salve suas alterações para mostrar o upload na galeria';
 
 // Variables for the frontend
 $MOD_NEWS_IMG['PAGE_NOT_FOUND'] = 'Página não encontrada';

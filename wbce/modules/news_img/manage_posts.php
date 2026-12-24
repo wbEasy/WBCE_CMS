@@ -207,7 +207,16 @@ if (isset($_POST['manage_posts'])&&is_array($_POST['manage_posts'])) {
 list($groups,$pages) = mod_nwi_get_all_groups($section_id, $page_id);
 $tags = mod_nwi_get_tags($section_id);
 
-include __DIR__.'/templates/default/manage_posts.phtml';
+echo mod_nwi_render('manage_posts.twig', array(
+    'page_id'        => $page_id,
+    'section_id'     => $section_id,
+    'FTAN'           => $FTAN,
+    'action'         => $action,
+    'posts'          => $posts,
+    'tags'           => $tags,
+    'group_options'  => mod_nwi_group_options($groups, $pages, $section_id, $page_id),
+    'selected_group' => $post_data['group_id'] ?? null,
+));
 
 // Print admin footer
 $admin->print_footer();

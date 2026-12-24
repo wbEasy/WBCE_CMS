@@ -1,54 +1,118 @@
-$(function() {
-    $("span.resize_defaults").unbind("click").on("click",function(e) {
-        var size = $(this).data("value");
-        $("input#resize_width").val(size);
-        $("input#resize_height").val(size);
-    });
-    $("span.resize_defaults_thumb").unbind("click").on("click",function(e) {
-        var size = $(this).data("value");
-        $("input#thumb_width").val(size);
-        $("input#thumb_height").val(size);
-    });
-    $("input#toggle_mode").unbind("click").on("click",function(e) {
-        $("form[name=modify_mode]").submit();
-    });
-});
-
-function nwi_toggle_2nd_block() {
-    if($('input[name="use_second_block"]').is(":checked")) {
-        $("tr.nwi_use_second_block").show('slow');
-    } else {
-        $("tr.nwi_use_second_block").hide('slow');
-    }
-}
-$('input[name="use_second_block"]').on('click',function() { nwi_toggle_2nd_block() });
-nwi_toggle_2nd_block();
-
-// drag & drop
+// news_img — backend. Markup: twig/*.twig, data-nwi-* marks what is wired here.
 
 var MODULE_URL = WB_URL + '/modules/news_img';
 var ICONS = WB_URL + '/modules/news_img/images';
 var AJAX_PLUGINS =  WB_URL + '/modules/news_img/ajax';
 
+// rows are dragged: the move up / move down links are for browsers without JS
+$('.mod_news_img').addClass('nwi-js');
+
 $(function() {
+    var $root = $('.mod_news_img');
+
     // Load external ajax_dragdrop file
-    if($('.dragdrop_form').length > 0){
-        $.get(AJAX_PLUGINS +"/ajax_dragdrop.js");
+    if ($('.dragdrop_form').length > 0) {
+        $.get(AJAX_PLUGINS + '/ajax_dragdrop.js');
     }
+
+    // ── overview ────────────────────────────────────────────────────────
+
+    // tabs; without JS they are links to the same page
+    $root.on('click', 'a[data-nwi-tab]', function(e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+        e.preventDefault();
+        var tab = $(this).data('nwi-tab');
+        var $box = $(this).closest('.mod_news_img');
+        $box.find('a[data-nwi-tab]').removeClass('sel');
+        $(this).addClass('sel');
+        $box.find('[data-nwi-pane]').each(function() {
+            this.hidden = $(this).data('nwi-pane') !== tab;
+        });
+    });
+
+    $root.on('click', 'a[data-nwi-delete]', function(e) {
+        e.preventDefault();
+        confirm_link($(this).data('confirm'), $(this).data('nwi-delete'));
+    });
+
+    // mark all posts / start an action only with at least one marked
+    $root.find('form[data-nwi-bulk]').each(function() {
+        var $form = $(this);
+        var posts = 'input[name="manage_posts[]"]';
+        $form.on('change', '[data-nwi-all]', function() {
+            $form.find(posts).prop('checked', this.checked);
+        });
+        $form.on('change', posts, function() {
+            if (!this.checked) { $form.find('[data-nwi-all]').prop('checked', false); }
+        });
+        $form.on('submit', function() {
+            return $form.find(posts + ':checked').length > 0;
+        });
+    });
+
+    // ── settings ────────────────────────────────────────────────────────
+
+    $root.on('click', '[data-nwi-size]', function() {
+        var name = $(this).data('nwi-size'), size = $(this).data('value');
+        $('#' + name + '_width, #' + name + '_height').val(size);
+    });
+
+    $('#toggle_mode').on('click', function() {
+        $('form[name=modify_mode]').submit();
+    });
+
+    $root.on('change', 'input[name="use_second_block"]', function() {
+        $root.find('[data-nwi-second-block]').prop('hidden', !this.checked);
+    });
+
+    // another gallery overwrites the markup of the image loop
+    $root.find('[data-nwi-gallery]').each(function() {
+        var current = this.value;
+        $(this).on('change', function() {
+            if (confirm($(this).data('confirm'))) {
+                current = this.value;
+            } else {
+                this.value = current;
+            }
+        });
+    });
+
+    // ── post, tag ───────────────────────────────────────────────────────
+
+    $root.find('[data-nwi-slug]').each(function() {
+        $(this).slugIt({ output: $(this).data('nwi-slug') });
+    });
+
+    $root.find('[data-nwi-color]').each(function() {
+        $(this).spectrum({ preferredFormat: 'hex', allowEmpty: true, showInput: true });
+    });
+
+    $root.find('[data-nwi-dates]').each(function() {
+        var start = document.getElementById('publishdate');
+        var end   = document.getElementById('enddate');
+        if (!window.flatpickr || !start || !end) { return; }
+        flatpickr(start, {
+            locale:        (flatpickr.l10ns && flatpickr.l10ns[$(this).data('locale')]) || {},
+            dateFormat:    $(this).data('format'),
+            allowInput:    true,
+            disableMobile: true,
+            enableTime:    true,
+            time_24hr:     true,
+            plugins:       [new wbeRangePlugin({ input: end })]
+        });
+    });
+    $root.on('click', '[data-nwi-pick]', function() {
+        var field = document.getElementById($(this).data('nwi-pick'));
+        if (field && field._flatpickr) { field._flatpickr.open(); }
+    });
+    $root.on('click', '[data-nwi-clear]', function() {
+        var field = document.getElementById($(this).data('nwi-clear'));
+        if (field && field._flatpickr) { field._flatpickr.clear(); } else { $(field).val(''); }
+    });
 });
 
-var sheet = document.createElement('style');
-sheet.innerHTML = ".mod_news_img_arrow {visibility:hidden;}"; 
-document.body.appendChild(sheet);
-
-function checkActionAndPosts() {
-   if ($('#mod_news_post_list input[type=checkbox]:checked').length == 0 ) {	
-       return false;
-   }
-}
-
 /*
-    Cross-Browser Tooltip von Mathias Karst�dt steht unter einer Creative Commons Namensnennung 3.0 Unported Lizenz.
+    Cross-Browser Tooltip von Mathias Karstädt steht unter einer Creative Commons Namensnennung 3.0 Unported Lizenz.
     http://webmatze.de/ein-einfacher-cross-browser-tooltip-mit-javascript-und-css/
 */
 (function(window, document, undefined){

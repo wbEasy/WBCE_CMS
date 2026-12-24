@@ -35,7 +35,16 @@ $FTAN = $admin->getFTAN();
 
 $group = mod_nwi_get_group($group_id);
 
-include __DIR__.'/templates/default/modify_group.phtml';
+$groupImage = mod_nwi_group_image($group_id);
+
+echo mod_nwi_render('modify_group.twig', array(
+    'page_id'    => $page_id,
+    'section_id' => $section_id,
+    'group_id'   => $group_id,
+    'FTAN'       => $FTAN,
+    'group'      => $group,
+    'image_url'  => $groupImage === '' ? '' : WB_URL.MEDIA_DIRECTORY.'/.news_img/'.$groupImage,
+));
 
 // Print admin footer
 $admin->print_footer();

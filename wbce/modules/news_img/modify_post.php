@@ -66,68 +66,6 @@ $post_data['content_short'] = str_replace('{SYSVAR:MEDIA_REL}',WB_URL.MEDIA_DIRE
 $post_data['content_long']  = str_replace('{SYSVAR:MEDIA_REL}',WB_URL.MEDIA_DIRECTORY,$post_data['content_long']);
 $post_data['content_block2']= str_replace('{SYSVAR:MEDIA_REL}',WB_URL.MEDIA_DIRECTORY,$post_data['content_block2']);
 
-// ----- delete previewimage ---------------------------------------------------
-if (isset($_GET['post_img'])) {
-    $post_img = $post_data['image'];
-    $database->query(sprintf(
-        "UPDATE `%smod_news_img_posts` SET `image`='' WHERE `post_id`=%d",
-        TABLE_PREFIX, intval($post_id)
-    ));
-    @unlink($mod_nwi_file_dir.$post_img);
-    $post_data['image'] = null;
-}   //end delete preview image
-
-$mod_nwi_file_dir .= "$post_id/";
-$mod_nwi_thumb_dir = $mod_nwi_file_dir . "thumb/";
-
-// ----- delete gallery image --------------------------------------------------
-if (isset($_GET['img_id'])) {
-    $img_id = $admin->checkIDKEY('img_id', 0, 'GET', false, 'image');
-    if (!$img_id) {
-        $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
-             .' (IDKEY) '.__FILE__.':'.__LINE__, ADMIN_URL.'/pages/index.php');
-        $admin->print_footer();
-        exit();
-    }
-
-    // only an image of this post (the post is already bound to the section)
-    $img_id = intval($img_id);
-    $row = mod_nwi_img_get($img_id);
-    if (!$row || (int) $row['post_id'] !== (int) $post_id) {
-        mod_nwi_refuse($page_id);
-    }
-    unlink($mod_nwi_file_dir.$row['picname']);
-    unlink($mod_nwi_thumb_dir.$row['picname']);
-    $database->query(
-        "DELETE FROM `{TP}mod_news_img_img` WHERE `id` = ? AND `post_id` = ?",
-        [$img_id, (int) $post_id]
-    );
-}   //end delete gallery image
-
-// re-order images
-if (isset($_GET['id']) && (isset($_GET['up']) || isset($_GET['down']))) {
-    $order = new order(TABLE_PREFIX.'mod_news_img_img', 'position', 'id', 'post_id');
-    $id = $admin->checkIDKEY('id', 0, 'GET', false, 'image');
-    if (!$id) {
-        $admin->print_error(
-            $MESSAGE['GENERIC_SECURITY_ACCESS']
-         .' (IDKEY) '.__FILE__.':'.__LINE__,
-                 ADMIN_URL.'/pages/index.php'
-        );
-        $admin->print_footer();
-        exit();
-    }
-    $row = mod_nwi_img_get(intval($id));
-    if (!$row || (int) $row['post_id'] !== (int) $post_id) {
-        mod_nwi_refuse($page_id);
-    }
-    if (isset($_GET['up'])) {
-        $order->move_up(intval($id));
-    } else {
-        $order->move_down(intval($id));
-    }
-}
-
 $settings = mod_nwi_settings_get($section_id);
 
 // ----- make sure we have a WYSIWYG editor ------------------------------------
@@ -167,41 +105,6 @@ while ($a=$assigned_tags->fetchRow()) {
     $assigned[$a['tag_id']] = 1;
 }
 
-// Create new order object and reorder
-$order = new order(TABLE_PREFIX.'mod_news_img_img', 'position', 'id', 'post_id');
-$order->clean($post_id);
-
-// get images
-$postimg = mod_nwi_img_get_by_post($post_id,false);
-$images = array();
-$seenimg = array();
-
-if (count($postimg)>0) {
-    $i=1;
-    foreach ($postimg as $row) {
-        $row['id_key'] = $admin->getIDKEY($row['id'], 'image');
-        if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
-            $row['id_key'] = $row['id'];
-        }
-        $row['up'] = '<span style="display:inline-block;width:20px;"></span>';
-        $row['down'] = $row['up'];
-        if ($i>1) { // not first
-            $row['up'] = '<a href="'.WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='. $post_id_key.'&id='.$row['id_key'] .'&up=1">'
-                . '<img src="'.THEME_URL.'/images/up_16.png"  class="mod_news_img_arrow" /></a>';
-        }
-        if ($i != (count($postimg)-1)) { // not last
-            $row['down'] = '<a href="'.WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='. $post_id_key.'&id='.$row['id_key'] .'&down=1">'
-                  . '<img src="'.THEME_URL.'/images/down_16.png"  class="mod_news_img_arrow" /></a>';
-        }
-        $i++;
-        $images[] = $row;
-        $seenimg[$row['picname']]=1;
-    }
-}
-
-$settings = mod_nwi_settings_get($section_id);
-$imgmaxsize = $settings['imgmaxsize'];
-
 list($groups,$pages) = mod_nwi_get_all_groups($section_id, $page_id);
 
 if(!defined('CAT_PATH')) {
@@ -210,8 +113,39 @@ if(!defined('CAT_PATH')) {
     include __DIR__.'/config/bc_config.php';
 }
 
-$fp_use_time = true;
-include __DIR__.'/templates/default/modify_post.phtml';
+// the editors print themselves
+$editor = function ($id, $content, $height) {
+    ob_start();
+    show_wysiwyg_editor($id, $id, htmlspecialchars((string) $content), '100%', $height);
+    return ob_get_clean();
+};
+$editors = array(
+    array('label' => $TEXT['SHORT'], 'html' => $editor('short', $post_data['content_short'], '150px')),
+    array('label' => $TEXT['LONG'],  'html' => $editor('long', $post_data['content_long'], '350px')),
+);
+if ($settings['use_second_block'] == 'Y') {
+    $editors[] = array('label' => $TEXT['BLOCK'].' 2', 'html' => $editor('block2', $post_data['content_block2'], '350px'));
+}
+
+echo mod_nwi_render('modify_post.twig', array(
+    'page_id'        => $page_id,
+    'section_id'     => $section_id,
+    'post_id'        => $post_id,
+    'FTAN'           => $FTAN,
+    'post'           => $post_data,
+    'settings'       => $settings,
+    'link'           => array('base' => $linkbase, 'name' => $link, 'suffix' => PAGE_SPACER.$post_id.PAGE_EXTENSION),
+    'preview_field'  => mod_nwi_img_area((int) $section_id, (int) $post_id, true)
+        ->render('preview', $post_data['image'] != '' ? '.news_img/'.$post_data['image'] : ''),
+    'gallery_field'  => mod_nwi_img_area((int) $section_id, (int) $post_id, false)
+        ->render('gallery', mod_nwi_img_saved((int) $post_id)),
+    'editors'        => $editors,
+    'tags'           => $tags,
+    'assigned'       => $assigned,
+    'group_options'  => mod_nwi_group_options($groups, $pages, $section_id, $page_id),
+    'selected_group' => $post_data['group_id'],
+    'picker'         => array('locale' => $fp_locale_key, 'format' => $fp_dateFormat),
+));
 
 // Print admin footer
 $admin->print_footer();
