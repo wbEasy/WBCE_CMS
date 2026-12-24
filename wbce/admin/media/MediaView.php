@@ -32,6 +32,16 @@ final class MediaView
     /** The same for the previews in the list. */
     private const ROW = [28, 160, 38];
 
+    /**
+     * What the browser can show by itself, besides images: extension => how.
+     * Others (avi, mkv, docx) open in a new tab, where the browser saves them.
+     */
+    private const SHOWS = [
+        'mp4' => 'video', 'webm' => 'video', 'm4v' => 'video', 'mov' => 'video', 'ogv' => 'video',
+        'mp3' => 'audio', 'wav' => 'audio', 'ogg' => 'audio', 'm4a' => 'audio', 'flac' => 'audio', 'aac' => 'audio',
+        'pdf' => 'pdf',
+    ];
+
     private const COOKIE = 'wbce_media';
 
     /** The folder shown last, for the picker; until the browser is closed. */
@@ -112,6 +122,8 @@ final class MediaView
             'sorts'    => MediaLibrary::SORTS,
             'formats'  => MediaEditor::formats(),
             'zip'      => MediaArchive::available(),
+            'trash'    => MediaTrash::enabled(),
+            'fetch'    => MediaFetch::available(),
             'panel'    => $prefs['panel'],
             'folders_open' => $prefs['tree'],
             'tile'     => $prefs['tile'],
@@ -152,9 +164,12 @@ final class MediaView
                 'media'    => MEDIA_DIRECTORY,
                 'selected' => L_('MEDIA_LIBRARY:N_SELECTED'),
                 'copied'   => L_('MEDIA_LIBRARY:PATH_COPIED'),
+                'copiedUrl' => L_('MEDIA_LIBRARY:URL_COPIED'),
+                'noPart'   => L_('MEDIA_LIBRARY:NOT_LOADED'),
                 'open'     => L_('MEDIA_LIBRARY:OPEN'),
                 'newTab'   => L_('MEDIA_LIBRARY:OPEN_ORIGINAL'),
                 'copy'     => L_('MEDIA_LIBRARY:COPY_PATH'),
+                'copyUrl'  => L_('MEDIA_LIBRARY:COPY_URL'),
                 'download' => L_('MEDIA_LIBRARY:DOWNLOAD'),
                 'all'      => L_('MEDIA_LIBRARY:SELECT_ALL'),
                 'now'      => L_('MEDIA_LIBRARY:TODAY'),
@@ -169,13 +184,31 @@ final class MediaView
                 'ready'    => L_('MEDIA_LIBRARY:DONE'),
                 'stopped'  => L_('MEDIA_LIBRARY:CANCELLED'),
                 'failed'   => L_('MEDIA_LIBRARY:ERR_UPLOAD'),
-                'noDirs'   => L_('MEDIA_LIBRARY:ERR_IS_FOLDER'),
+                'files'    => L_('MEDIA_LIBRARY:UPLOAD_FILES'),
+                'folder'   => L_('MEDIA_LIBRARY:UPLOAD_FOLDER'),
+                'url'      => MediaFetch::available() ? L_('MEDIA_LIBRARY:FETCH_URL') : '',
+                'fetching' => L_('MEDIA_LIBRARY:FETCHING'),
+                'reading'  => L_('MEDIA_LIBRARY:READING_FOLDERS'),
+                'hidden'   => L_('MEDIA_LIBRARY:SKIP_HIDDEN'),
+                'badUrl'   => L_('MEDIA_LIBRARY:ERR_URL'),
+                'trash'    => MediaTrash::enabled(),
+                'undo'     => L_('MEDIA_LIBRARY:UNDO'),
+                'undone'   => L_('MEDIA_LIBRARY:UNDONE'),
+                'undoAsk'  => L_('MEDIA_LIBRARY:UNDO_ASK'),
+                'undoNote' => L_('MEDIA_LIBRARY:UNDO_NOTE'),
+                'uploaded' => L_('MEDIA_LIBRARY:UPLOADED'),
+                'restored' => L_('MEDIA_LIBRARY:RESTORED'),
+                'purge'    => L_('MEDIA_LIBRARY:PURGE'),
+                'purged'   => L_('MEDIA_LIBRARY:PURGED'),
+                'purgeAsk' => L_('MEDIA_LIBRARY:PURGE_ASK'),
+                'empty'    => L_('MEDIA_LIBRARY:TRASH_EMPTY'),
+                'show'     => L_('MEDIA_LIBRARY:SHOW'),
                 'usage'    => L_('MEDIA_LIBRARY:FIND_USES'),
                 'items'    => L_('MEDIA_LIBRARY:N_ITEMS'),
                 'quoted'   => L_('MEDIA_LIBRARY:QUOTED'),
                 'locked'   => L_('MEDIA_LIBRARY:LOCKED'),
                 'breaks'   => L_('MEDIA_LIBRARY:BREAKS'),
-                'noUndo'   => L_('MEDIA_LIBRARY:DELETE_NOTE'),
+                'noUndo'   => L_('MEDIA_LIBRARY:' . (MediaTrash::enabled() ? 'DELETE_TRASH' : 'DELETE_NOTE')),
                 'withAll'  => L_('MEDIA_LIBRARY:DELETE_FOLDERS'),
                 'keyDel'   => L_('MEDIA_LIBRARY:KEY_DEL'),
                 'cancel'   => L_('TEXT:CANCEL'),
@@ -292,6 +325,25 @@ final class MediaView
         ]];
     }
 
+    /** What is in the trash, as far as this user may see it. */
+    public function trash(): array
+    {
+        $days  = MediaTrash::days();
+        $items = array_map(static fn (array $item): array => $item + [
+            'name'      => basename($item['path']),
+            'folder'    => str_contains($item['path'], '/') ? dirname($item['path']) : '',
+            'icon'      => self::ICONS[$item['kind']] ?? 'file-o',
+            'size_text' => self::size($item['size']),
+            'ago'       => DateTimeFormat::relative($item['time'], 'datetime', PHP_INT_MAX),
+            'date_time' => DateTimeFormat::format($item['time'], 'datetime'),
+        ], (new MediaTrash($this->library))->items());
+        return [
+            'items' => $items,
+            'size'  => self::size(array_sum(array_column($items, 'size'))),
+            'note'  => $days > 0 ? Ln_('MEDIA_LIBRARY:TRASH_DAYS', $days) : L_('MEDIA_LIBRARY:TRASH_KEEPS'),
+        ];
+    }
+
     /**
      * The result of a usage search (MediaUsage::find()).
      *
@@ -300,12 +352,12 @@ final class MediaView
     public static function usage(array $places, int $searched): array
     {
         $icons = ['page' => 'file-text', 'module' => 'box', 'template' => 'code', 'user' => 'user', 'setting' => 'settings', 'intro' => 'home', 'table' => 'database'];
-        $files = $maybe = [];
-        $old   = 0;
+        $files = $maybe = $old = [];
         foreach ($places as $path => $list) {
+            // a history also holds what is saved now: no news if the page uses the file anyway
+            $pages = array_filter(array_map(static fn (array $p): int => $p['level'] === MediaUsage::USED ? $p['page_id'] : 0, $list));
             foreach ($list as $place) {
-                if ($place['level'] === MediaUsage::OLD) {
-                    $old++;
+                if ($place['level'] === MediaUsage::OLD && in_array($place['page_id'], $pages, true)) {
                     continue;
                 }
                 $place['icon']  = $icons[$place['kind']];
@@ -321,6 +373,8 @@ final class MediaView
                 }
                 if ($place['level'] === MediaUsage::USED) {
                     $files[$path][] = $place;
+                } elseif ($place['level'] === MediaUsage::OLD) {
+                    $old[$path][] = $place;
                 } else {
                     $maybe[$path][] = $place;
                 }
@@ -439,6 +493,7 @@ final class MediaView
         return $entry + [
             'folder'     => $folder,
             'show_folder' => $withFolder,
+            'show'       => $entry['kind'] === 'image' ? 'image' : self::SHOWS[$entry['ext']] ?? '',
             'thumb'      => $this->thumbs->url($entry),
             'url'        => MediaLibrary::url($entry['path']),
             'public'     => MEDIA_DIRECTORY . '/' . $entry['path'],

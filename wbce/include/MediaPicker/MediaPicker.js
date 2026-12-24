@@ -101,8 +101,8 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
      * @param {Object}   options
      * @param {Function} options.onSelect  called with (url, title); url is absolute.
      *                                     With "multiple": with a list of {url, title}
-     * @param {boolean}  [options.multiple] several files at once. elFinder still
-     *                                     gives one, then the list has one entry
+     * @param {boolean}  [options.multiple] several files at once: always from the media
+     *                                     library, also while elFinder is installed
      * @param {string}   [options.current] URL of the file in use: its folder opens
      *                                     and the file is highlighted
      * @returns {boolean} false when the user has no media library
@@ -110,7 +110,10 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
     function open(options) {
         const o = options || {};
         if (!available() || typeof o.onSelect !== 'function') return false;
-        let target = cfg().bridge;
+        // elFinder gives one file only; without the right to see the media library
+        // it still does, and the list has one entry
+        const own  = !cfg().popup || (o.multiple && !!cfg().library);
+        let target = own && cfg().library ? cfg().library : cfg().bridge;
         if (o.current) {
             target += (target.indexOf('?') === -1 ? '?' : '&') + 'select=' + encodeURIComponent(o.current);
         }
@@ -119,7 +122,7 @@ window.WbceMediaPicker = window.WbceMediaPicker || (function () {
             if (o.multiple) o.onSelect(data.files || [{ url: data.url, title: data.title }]);
             else o.onSelect(data.url, data.title);
         };
-        if (cfg().popup) openPopup(target, picked); else openDialog(target, picked);
+        if (own) openDialog(target, picked); else openPopup(target, picked);
         return true;
     }
 

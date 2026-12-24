@@ -291,6 +291,12 @@ final class MediaUsage
 
         $module = $this->module($table);
         $page   = (int) ($row['page_id'] ?? 0);
+        // an editor's history has no column for it: "key:wysiwyg-section-12", "/admin/…?page_id=3|content3"
+        if (!isset($row['section_id'], $row['page_id'])
+            && preg_match('/(?:-section-|[?&]section_id=)(\d+)|[?&]page_id=(\d+)/', (string) ($row['context'] ?? ''), $m)) {
+            $row['section_id'] = $row['section_id'] ?? (int) $m[1];
+            $page              = $page ?: (int) ($m[2] ?? 0);
+        }
         if (!empty($row['section_id'])) {
             $section = $this->db->fetchRow('SELECT `page_id`, `module` FROM `{TP}sections` WHERE `section_id` = ?', [(int) $row['section_id']]);
             $page    = (int) ($section['page_id'] ?? $page);

@@ -23,11 +23,59 @@ const files = () => $('#mt-files');
 const items = () => $$('.mt-item', files());
 const selected = () => items().filter(e => e.classList.contains('sel'));
 
-/** The backend's notice; it takes HTML, and file names may contain some. */
-function toast(text, type, duration) {
+/**
+ * The backend's notice; it takes HTML, and file names may contain some.
+ *
+ * @param {?object} last  the step it tells about, for a button to undo it
+ */
+function toast(text, type, duration, last = null) {
     const safe = document.createElement('i');
     safe.textContent = text;
-    window.showToast?.(safe.innerHTML.replaceAll('\n', '<br>'), type, duration);
+    window.showToast?.(safe.innerHTML.replaceAll('\n', '<br>'), type, last ? 9000 : duration);
+    const close = last && $('#toast-container .toast .toast-close');       // the newest is on top
+    if (!close) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mt-undo'; b.textContent = cfg.undo;
+    b.onclick = () => { close.click(); undo(last); };
+    close.before(b);
+    last.close = close;
+}
+
+/* ── Undo ─────────────────────────────────────────────────────────────────────
+   Only while the trash is on. A step is undone in one of two ways:
+   send:  a request that puts everything back; nothing is lost, so no question
+   made:  what the step has made goes into the trash, after a question          */
+
+const steps = [];
+
+/** Remember a step. @returns {?object} the step, null if it cannot be undone */
+function did(text, how) {
+    if (!cfg.trash || !(how.send || how.made?.length)) return null;
+    const last = { text, ...how };
+    steps.push(last);
+    if (steps.length > 20) steps.shift();
+    return last;
+}
+const forget = old => {
+    const i = steps.indexOf(old);
+    if (i >= 0) steps.splice(i, 1);
+    old.close?.click();                       // its notice offers what is no longer possible
+};
+
+let undoing = false;
+async function undo(last = steps.at(-1)) {
+    if (undoing || !steps.includes(last)) return;
+    if (last.made) { ask('delete', last.made, null, null, last); return; }
+    undoing = true;
+    const answer = await post(last.send).catch(() => ({ ok: false, message: cfg.failed, again: true }));
+    undoing = false;
+    if (!answer) return;
+    if (!answer.again) forget(last);
+    if (!answer.ok) { toast(answer.used ? cfg.locked : answer.message, 'error', 8000); return; }
+    answer.paths.forEach(point);
+    toast(`${cfg.undone} – ${last.text}`, 'success', 3000);
+    if (answer.message) toast(answer.message, 'warning', 8000);
+    refresh();
 }
 
 /* ── View settings: one cookie, read by MediaView.php ─────────────────────── */
@@ -125,6 +173,10 @@ function shown() {
 }
 document.body.addEventListener('htmx:afterSwap', e => { if (e.detail.target.id === 'mt-view') shown(); });
 
+/* Say so if a part of the page does not arrive; without a word the click seems to do nothing. */
+document.body.addEventListener('htmx:responseError', e => toast(`${cfg.noPart} (${e.detail.xhr.status} ${baseName(new URL(e.detail.xhr.responseURL || cfg.browse, location).pathname)})`, 'error'));
+document.body.addEventListener('htmx:sendError', () => toast(cfg.noPart, 'error'));
+
 /* A preview that cannot be made: show the icon of the file type instead. */
 root.addEventListener('error', e => {
     if (e.target.tagName !== 'IMG' || !e.target.dataset.icon) return;
@@ -217,11 +269,16 @@ function openItem(el) {
     else if (cfg.pick) take([el]);
     else showOriginal(el);
 }
-/** Images in the lightbox, with the others of the list to page through; the rest in a new tab. */
+/** What the browser shows by itself; many phones have no viewer for PDF inside a page. */
+const shows = el => !!el.dataset.show && (el.dataset.show !== 'pdf' || navigator.pdfViewerEnabled !== false);
+
+/** Images, videos, sound and PDF in the lightbox, with the others of the list to page through; the rest in a new tab. */
 function showOriginal(el) {
-    if (!('img' in el.dataset) || !window.litebox) { window.open(el.dataset.url, '_blank', 'noopener'); return; }
-    // asked again on every step: scrolling to the image loads the next part of a long folder
-    const list = () => items().filter(e => 'img' in e.dataset).map(e => ({ el: e, href: e.dataset.url, title: baseName(e.dataset.p) }));
+    if (!shows(el) || !window.litebox) { window.open(el.dataset.url, '_blank', 'noopener'); return; }
+    // asked again on every step: scrolling to the file loads the next part of a long folder
+    const list = () => items().filter(shows).map(e => ({
+        el: e, href: e.dataset.url, title: baseName(e.dataset.p), type: e.dataset.show, iframe: e.dataset.show === 'pdf',
+    }));
     litebox.open(list, list().findIndex(i => i.el === el), {
         showTranspBg: true,
         buttons: editor ? [{
@@ -240,7 +297,7 @@ function take(els) {
     parent.postMessage({ wbceMediaPick: picked.length > 0, ...picked[0], files: picked }, location.origin);
 }
 // the picker keeps this page for as long as files are on their way
-window.wbceMediaBusy = () => running > 0 || queue.length > 0;
+window.wbceMediaBusy = () => running > 0 || reading > 0 || queue.length > 0;
 function save(url, name) {
     const a = document.createElement('a');
     a.href = url;
@@ -254,10 +311,11 @@ function download() {
     if (cfg.zip && (sel.length > 1 || sel[0].dataset.dir)) { fetchZip(sel.map(e => e.dataset.p)); return; }
     sel.forEach((el, i) => setTimeout(() => save(el.dataset.url, baseName(el.dataset.p)), i * 250));   // several at once: browsers drop some of them
 }
-async function copyPath() {
-    const path = selected()[0]?.dataset.p;
-    if (path === undefined) return;
-    const text = cfg.media + '/' + path;
+/** The path inside the site, or the full address with https:// */
+async function copyPath(full = false) {
+    const item = selected()[0];
+    if (!item?.dataset.url) return;
+    const text = full ? new URL(item.dataset.url, location).href : cfg.media + '/' + item.dataset.p;
     try {
         await navigator.clipboard.writeText(text);
     } catch {                                 // no clipboard without https
@@ -265,7 +323,7 @@ async function copyPath() {
         t.value = text; t.style.cssText = 'position:fixed;opacity:0';
         document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
     }
-    toast(cfg.copied, 'success', 2000);
+    toast(full ? cfg.copiedUrl : cfg.copied, 'success', 2000);
 }
 
 /* ── Actions and clicks ───────────────────────────────────────────────────── */
@@ -274,6 +332,15 @@ const ACT = {
     help:  () => $('#mt-help').showModal(),
     close: el => el.closest('dialog').close(),
     upload: () => can('upload') && $('#mt-pick').click(),
+    'upload-folder': () => can('upload') && can('create') && $('#mt-pick-dir').click(),
+    'upload-menu': el => {
+        const at = el.parentNode.getBoundingClientRect();
+        openMenu(uploads(), at.left, at.bottom + 4);
+    },
+    'from-url': () => can('upload') && askUrl(),
+    undo:   () => undo(),
+    trash:  () => openTrash(),
+    purge:  () => purge(),
     create: () => can('create') && askFolder(),
     'stop-upload': () => stopUpload(),
     tree:  () => {
@@ -305,7 +372,8 @@ const ACT = {
     all:  () => selectAll(true),
     open: () => { const el = selected()[0]; if (el) el.dataset.dir ? openItem(el) : showOriginal(el); },
     take: () => allowed('take') && take(selected().filter(e => !e.dataset.dir)),
-    'copy-path': copyPath,
+    'copy-path': () => copyPath(),
+    'copy-url': () => copyPath(true),
     download,
     usage:  el => ask('usage', el.dataset.path ? [el.dataset.path] : undefined),
     edit:   el => {
@@ -382,8 +450,10 @@ root.addEventListener('contextmenu', e => {
 
     const sel = selected(), one = sel.length === 1, entries = [];
     if (allowed('take', sel)) entries.push(['take', 'check', cfg.take]);
-    if (one) entries.push(sel[0].dataset.dir ? ['open', 'folder-open', cfg.open] : ['open', 'img' in sel[0].dataset ? 'zoom-in' : 'external-link', cfg.newTab]);
-    if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy]);
+    if (one) entries.push(sel[0].dataset.dir ? ['open', 'folder-open', cfg.open]
+        : 'img' in sel[0].dataset ? ['open', 'zoom-in', cfg.newTab]
+        : shows(sel[0]) ? ['open', 'eye', cfg.show] : ['open', 'external-link', cfg.newTab]);
+    if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy], ['copy-url', 'link', cfg.copyUrl]);
     if (allowed('edit', sel)) entries.push(['edit', 'crop', cfg.edit]);
     if (one) entries.push(['usage', 'search', cfg.usage]);
     if (allowed('download', sel)) entries.push(['download', 'download', cfg.zip && (!one || sel[0].dataset.dir) ? cfg.fetch : cfg.download]);
@@ -391,12 +461,25 @@ root.addEventListener('contextmenu', e => {
         .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, (cfg.verbs[act] ?? cfg[act]).menu, key]);
     if (more.length) entries.push(null, ...more);
     if (!sel.length) {
-        if (can('upload')) entries.push(['upload', 'upload', cfg.upload]);
+        if (steps.length) entries.push(['undo', 'arrow-back-up', cfg.undo, steps.at(-1).text], null);
+        if (can('upload')) entries.push(...uploads());
         if (can('create')) entries.push(['create', 'folder-plus', cfg.create]);
         entries.push(['all', 'square-check', cfg.all]);
     }
-    if (!entries.length) return;
+    openMenu(entries, e.clientX, e.clientY);
+});
 
+/** The ways to upload; iPhones cannot choose folders. */
+const uploads = () => [
+    ['upload', 'upload', cfg.files],
+    ...(can('create') && 'webkitdirectory' in $('#mt-pick-dir') ? [['upload-folder', 'folder-up', cfg.folder]] : []),
+    ...(cfg.url ? [['from-url', 'world-download', cfg.url]] : []),
+];
+
+/** @param {Array} entries  [action, icon, text, note at the right], null = a line */
+function openMenu(entries, x, y) {
+    if (!entries.length) return;
+    closeMenu();
     const menu = document.createElement('div');
     menu.className = 'mt-pop mt-menu'; menu.setAttribute('role', 'menu');
     for (const entry of entries) {
@@ -410,8 +493,8 @@ root.addEventListener('contextmenu', e => {
         menu.append(b);
     }
     root.append(menu);
-    menu.style.left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 8) + 'px';
-    menu.style.top  = Math.min(e.clientY, innerHeight - menu.offsetHeight - 8) + 'px';
+    menu.style.left = Math.min(x, innerWidth - menu.offsetWidth - 8) + 'px';
+    menu.style.top  = Math.min(y, innerHeight - menu.offsetHeight - 8) + 'px';
     menu.firstChild.focus({ focusVisible: false });
     menu.addEventListener('keydown', ev => {
         const b = $$('button', menu), i = b.indexOf(document.activeElement);
@@ -421,7 +504,7 @@ root.addEventListener('contextmenu', e => {
         else return;
         ev.preventDefault(); ev.stopPropagation();
     });
-});
+}
 
 /* ── Keyboard ─────────────────────────────────────────────────────────────── */
 
@@ -439,6 +522,7 @@ document.addEventListener('keydown', e => {
     }
     if (inField) return;
     if (e.key === '/') { e.preventDefault(); field.q.focus(); field.q.select(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (active !== document.body && active !== files()) return;      // a button or link has the focus
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(true); return; }
@@ -622,7 +706,8 @@ $('#mt-new form').addEventListener('submit', async e => {
     $('#mt-new').close();
     if (!answer) return;
     point(answer.path);
-    toast(cfg.created.replace('%s', answer.path.split('/').pop()), 'success', 3000);
+    const text = cfg.created.replace('%s', () => baseName(answer.path));
+    toast(text, 'success', 3000, did(text, { made: [answer.path] }));
     refresh();
 });
 
@@ -633,13 +718,14 @@ const editor = window.WbceMediaEditor?.($('#mt-edit'), cfg, async (path, data) =
     const answer = await post({ do: 'edit', items: [path], ...data }).catch(() => ({ ok: false, message: cfg.noImage }));
     if (!answer?.ok) return answer;
     point(answer.paths[0]);
-    toast(cfg.saved.replace('%s', () => baseName(answer.paths[0])), 'success', 3000);
+    const text = cfg.saved.replace('%s', () => baseName(answer.paths[0]));
+    toast(text, 'success', 3000, did(text, { made: answer.paths }));
     refresh();
     return answer;
 });
 
 const box = $('#mt-do');
-let job = null;                               // {act, items, dirs, target, force} while the dialog is open
+let job = null;                               // {act, items, dirs, target, force, undo} while the dialog is open
 
 const baseName = path => path.split('/').pop();
 const parentOf = path => path.split('/').slice(0, -1).join('/');
@@ -662,22 +748,23 @@ function fits(node, paths, copy) {
  *
  * @param {string} act     usage, rename, move, copy, delete
  * @param {object} found   answer of a search that was already made, for "move" to `target`
+ * @param {object} last    for "delete": the step that is undone by it
  */
-function ask(act, paths = selected().map(e => e.dataset.p), found = null, target = null) {
+function ask(act, paths = selected().map(e => e.dataset.p), found = null, target = null, last = null) {
     if (!paths.length) return;
-    const verb = cfg.verbs[act], mine = job = { act, items: paths, dirs: paths.some(isFolder), target, force: false };
-    $('#mt-do-title').textContent = act === 'usage' ? `${cfg.usage}: ${naming(paths)}` : verb.title.replace('%s', () => naming(paths));
+    const verb = cfg.verbs[act], mine = job = { act, items: paths, dirs: paths.some(isFolder), target, force: false, undo: last };
+    $('#mt-do-title').textContent = last ? cfg.undoAsk : act === 'usage' ? `${cfg.usage}: ${naming(paths)}` : verb.title.replace('%s', () => naming(paths));
     $$('[data-for]', box).forEach(d => { d.hidden = !d.dataset.for.split(' ').includes(act) || !!found; });
     $('#mt-do-uses').replaceChildren();
     $('#mt-do-free').hidden = true;
     $('#mt-do-close').textContent = act === 'usage' ? cfg.close : cfg.cancel;
-    note(act === 'delete' ? (job.dirs ? cfg.withAll + ' ' : '') + cfg.noUndo : '');
+    note(last ? `${last.text}. ${cfg.undoNote}` : act === 'delete' ? (job.dirs ? cfg.withAll + ' ' : '') + cfg.noUndo : '');
 
     const ok = $('[type=submit]', box);
     ok.hidden = act === 'usage';
     ok.disabled = true;
-    ok.textContent = verb?.menu ?? '';
-    ok.className = 'b ' + (act === 'delete' ? 'danger' : 'primary');
+    ok.textContent = last ? cfg.undo : verb?.menu ?? '';
+    ok.className = 'b ' + (act === 'delete' && !last ? 'danger' : 'primary');
 
     const name = $('#mt-do-name');
     name.disabled = false;
@@ -701,7 +788,7 @@ function ask(act, paths = selected().map(e => e.dataset.p), found = null, target
     post({ do: 'usage', items: paths }).catch(() => ({ ok: false, message: cfg.failed })).then(answer => {
         if (job !== mine) return;             // closed in the meantime
         if (!answer) return box.close();
-        if (!answer.ok) { $('#mt-do-uses').replaceChildren(); return note(answer.message, true); }
+        if (!answer.ok) { $('#mt-do-uses').replaceChildren(); if (last) forget(last); return note(answer.message, true); }
         uses(answer);
     });
 }
@@ -751,7 +838,7 @@ $('form', box).addEventListener('submit', e => {
 async function run(paths, force) {
     const mine = job, buttons = $$('.mt-df .b:not([data-act])', box);
     buttons.forEach(b => { b.disabled = true; });
-    const answer = await change(mine.act, paths, { dir: mine.target ?? '', name: $('#mt-do-name').value, force: force ? 1 : 0 });
+    const answer = await change(mine.act, paths, { dir: mine.target ?? '', name: $('#mt-do-name').value, force: force ? 1 : 0 }, undefined, mine.undo);
     buttons.forEach(b => { b.disabled = false; });
     if (job !== mine) return;
     if (!answer || answer.ok) return box.close();
@@ -760,12 +847,25 @@ async function run(paths, force) {
     if (mine.act === 'rename') $('#mt-do-name').focus();
 }
 
-/** Do it on the server; tells the user and shows the folder again if it worked. */
-async function change(act, paths, data, broken = () => ({ ok: false, message: cfg.failed })) {
+/**
+ * Do it on the server; tells the user and shows the folder again if it worked.
+ *
+ * @param {object} undone  the step that is undone by this
+ */
+async function change(act, paths, data, broken = () => ({ ok: false, message: cfg.failed }), undone = null) {
     const answer = await post({ do: act, items: paths, ...data }).catch(broken);
     if (!answer?.ok) return answer;
     if (act !== 'delete') answer.paths.forEach(point);
-    toast(`${cfg.verbs[act].done}: ${answer.paths.length === 1 ? baseName(answer.paths[0]) : cfg.items.replace('%d', answer.paths.length)}`, 'success', 3000);
+    if (undone) {
+        forget(undone);
+        toast(`${cfg.undone} – ${undone.text}`, 'success', 3000);
+    } else {
+        const text = `${cfg.verbs[act].done}: ${answer.paths.length === 1 ? baseName(answer.paths[0]) : cfg.items.replace('%d', answer.paths.length)}`;
+        toast(text, 'success', 3000, did(text, {
+            send: answer.undo ? { do: 'back', undo: answer.undo } : answer.trash && { do: 'restore', keys: answer.trash },
+            made: act === 'copy' || act === 'zip' ? answer.paths : null,
+        }));
+    }
     if (answer.message) toast(answer.message, 'warning', 8000);
     refresh();
     return answer;
@@ -820,7 +920,11 @@ async function unzip(path) {
     fill(good, answer.files.map(({ from, to }) => [from, from.endsWith(to.slice(top.length)) ? '' : '→ ' + to.slice(top.length)]));
     $('[data-act=open-unzipped]', box).hidden = answer.path === null;
     box.showModal();
-    if (answer.path !== null) { point(answer.path); refresh(); }
+    if (answer.path !== null) {
+        did($('#mt-zip-title', box).textContent, { made: [answer.path] });
+        point(answer.path);
+        refresh();
+    }
 }
 
 /** Pack on the server, then let the browser save it. */
@@ -863,21 +967,34 @@ async function dropItems(paths, dir, copy) {
 /* ── Uploads: pieces of cfg.chunk bytes, two files at a time ──────────────── */
 
 const queue = [], tray = $('#mt-up');
-let running = 0, stop = new AbortController(), trayTimer;
+let running = 0, reading = 0, stop = new AbortController(), trayTimer, batch;
 
-function upload(list, dir) {
-    if (!list.length) return;
+const idle = () => !running && !reading && !queue.length;
+
+/** Show the tray; empty, if nothing was on its way. */
+function openTray() {
     clearTimeout(trayTimer);
-    if (!running && !queue.length) { $('ul', tray).replaceChildren(); stop = new AbortController(); }
-    for (const file of list) {
-        const row = document.createElement('li');
-        row.innerHTML = '<div><span></span><span></span></div><progress max="1" value="0"></progress>';
-        $('span', row).textContent = file.name;
-        $('ul', tray).append(row);
-        if (file.isDir) failed(row, cfg.noDirs); else queue.push({ file, dir, row });
+    if (idle()) {
+        $('ul', tray).replaceChildren();
+        stop = new AbortController();
+        batch = { total: 0, ended: 0, made: [] };          // made: for undoing it in one step
     }
     tray.hidden = false;
-    $('header span', tray).textContent = cfg.sending;
+}
+function addRow(name) {
+    const row = document.createElement('li');
+    row.innerHTML = '<div><span></span><span></span></div><progress max="1" value="0"></progress>';
+    $('span', row).textContent = name;
+    $('ul', tray).prepend(row);
+    return row;
+}
+
+/** @param {Array} list  files, or { url, name } for what the server fetches */
+function upload(list, dir) {
+    if (!list.length) return;
+    openTray();
+    list.forEach(file => queue.push({ file, dir }));
+    batch.total += list.length;
     next();
 }
 function failed(row, text) {
@@ -887,14 +1004,84 @@ function failed(row, text) {
 function next() {
     while (running < 2 && queue.length) {
         running++;
-        send(queue.shift()).finally(() => { running--; next(); });
+        const job = queue.shift();
+        send(job, addRow(job.file.name)).finally(() => { running--; batch.ended++; next(); });
     }
-    if (running || queue.length) return;
-    $('header span', tray).textContent = stop.signal.aborted ? cfg.stopped : cfg.sent;
-    if (!$('.bad', tray)) trayTimer = setTimeout(() => { tray.hidden = true; }, 3000);
+    const head = $('header span', tray);
+    if (!idle()) { head.textContent = cfg.sending + (batch.total > 1 ? ` (${batch.ended + 1}/${batch.total})` : ''); return; }
+    head.textContent = stop.signal.aborted ? cfg.stopped : cfg.sent;
+    const bad = $$('.bad', tray);
+    if (bad.length) $('ul', tray).prepend(...bad); else trayTimer = setTimeout(() => { tray.hidden = true; }, 3000);
+    did(`${cfg.uploaded}: ${batch.made.length === 1 ? baseName(batch.made[0]) : cfg.items.replace('%d', batch.made.length)}`, { made: batch.made });
     refresh();
 }
-async function send({ file, dir, row }) {
+
+/* Whole folders: the server creates them first, then the files go into them. */
+
+const LITTER = /^(\.DS_Store|\._.*|Thumbs\.db|desktop\.ini|__MACOSX)$/i;    // left behind by the system
+
+/** Everything in a dropped folder, as { dirs, files: [{ path, file }], hidden }. */
+async function walk(entry, tree, path = entry.name) {
+    if (stop.signal.aborted || LITTER.test(entry.name)) return;
+    if (entry.name.startsWith('.')) { tree.hidden.push(path); return; }
+    if (entry.isFile) { tree.files.push({ path, file: await new Promise((ok, no) => entry.file(ok, no)) }); return; }
+    tree.dirs.push(path);
+    const reader = entry.createReader();
+    for (;;) {                                // hands out a hundred at a time
+        const some = await new Promise((ok, no) => reader.readEntries(ok, no));
+        if (!some.length) return;
+        for (const inner of some) await walk(inner, tree, path + '/' + inner.name);
+    }
+}
+/** The same for the files of <input webkitdirectory>, which knows no empty folders. */
+function sort(list) {
+    const tree = { dirs: [], files: [], hidden: [] }, dirs = new Set();
+    for (const file of list) {
+        const path = file.webkitRelativePath, parts = path.split('/');
+        if (parts.some(p => LITTER.test(p))) continue;
+        if (parts.some(p => p.startsWith('.'))) { tree.hidden.push(path); continue; }
+        for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
+        tree.files.push({ path, file });
+    }
+    tree.dirs = [...dirs];
+    return tree;
+}
+/** @param {function} read  resolves to such a tree */
+async function uploadFolders(name, read, dir) {
+    openTray();
+    reading++;
+    const row = addRow(name), signal = stop.signal;
+    $('progress', row).removeAttribute('value');
+    $('span + span', row).textContent = cfg.reading;
+    try {
+        const tree = await read();
+        tree.hidden.forEach(path => failed(addRow(path), cfg.hidden));
+        if (signal.aborted) return failed(row, cfg.stopped);
+        if (!tree.dirs.length) return row.remove();
+        const answer = await post({ do: 'folders', dir, paths: JSON.stringify(tree.dirs) }, { signal });
+        if (!answer?.ok) return failed(row, answer?.message ?? cfg.failed);
+        for (const top of tree.dirs.filter(d => !d.includes('/'))) {
+            batch.made.push(answer.folders[top]);
+            point(answer.folders[top]);
+        }
+        tree.files.forEach(({ path, file }) => queue.push({ file, dir: answer.folders[parentOf(path)], inside: true }));
+        batch.total += tree.files.length;
+        row.remove();
+    } catch {
+        failed(row, signal.aborted ? cfg.stopped : cfg.failed);
+    } finally {
+        reading--;
+        next();
+    }
+}
+
+async function send({ file, dir, inside }, row) {
+    const arrived = path => {
+        if (inside) return;                   // the folder stands for it
+        batch.made.push(path);
+        point(path);
+    };
+    if (file.url) return fetchUrl(file.url, dir, row, arrived);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
     const signal = stop.signal, state = $('span + span', row), bar = $('progress', row);
     const show = bytes => {
@@ -920,7 +1107,8 @@ async function send({ file, dir, row }) {
         if (answer.path) {
             show(file.size);
             state.textContent = cfg.ready;
-            point(answer.path);
+            arrived(answer.path);
+            if ($('ul', tray).childElementCount > 100) row.remove();
             return;
         }
         if (answer.offset > offset) tries = 0; else if (++tries > 3) return failed(row, cfg.failed);
@@ -928,13 +1116,53 @@ async function send({ file, dir, row }) {
     }
 }
 function stopUpload() {
-    if (!running) { tray.hidden = true; return; }
-    queue.splice(0).forEach(job => failed(job.row, cfg.stopped));
+    if (idle()) { tray.hidden = true; return; }
+    const left = queue.splice(0);
+    if (left.length) failed(addRow(left.length === 1 ? left[0].file.name : cfg.items.replace('%d', left.length)), cfg.stopped);
     stop.abort();
 }
-addEventListener('beforeunload', e => { if (running) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (!idle()) e.preventDefault(); });
+
+/* Files the server fetches from an internet address */
+async function fetchUrl(url, dir, row, arrived) {
+    const signal = stop.signal;
+    $('progress', row).removeAttribute('value');           // nobody knows how far it is
+    $('span + span', row).textContent = cfg.fetching;
+    const answer = await post({ do: 'url', url, dir }, { signal }).catch(() => ({ ok: false, message: signal.aborted ? cfg.stopped : cfg.failed }));
+    if (!answer?.ok) return failed(row, answer?.message ?? cfg.failed);
+    $('progress', row).value = 1;
+    $('span', row).textContent = baseName(answer.path);
+    $('span + span', row).textContent = cfg.ready;
+    arrived(answer.path);
+}
+const urls = $('#mt-url');
+function askUrl() {
+    const note = $('#mt-url-note');
+    note.className = '';
+    note.textContent = note.dataset.text.replace('%s', () => folderName(field.dir.value));
+    urls.showModal();
+    $('textarea', urls).focus();
+}
+$('form', urls ?? document.createElement('i'))?.addEventListener('submit', e => {
+    e.preventDefault();
+    const list = $('textarea', urls).value.split(/\s+/).filter(Boolean);
+    if (!list.length || list.some(u => !/^https?:\/\/[^/]/i.test(u))) {
+        $('#mt-url-note').className = 'bad';
+        $('#mt-url-note').textContent = cfg.badUrl;
+        $('textarea', urls).focus();
+        return;
+    }
+    $('textarea', urls).value = '';
+    urls.close();
+    upload(list.map(url => ({ url, name: url.replace(/^https?:\/\//i, '') })), field.dir.value);
+});
 
 $('#mt-pick').addEventListener('change', e => { upload([...e.target.files], field.dir.value); e.target.value = ''; });
+$('#mt-pick-dir').addEventListener('change', e => {
+    const tree = sort([...e.target.files]);
+    if (tree.dirs.length) uploadFolders(tree.dirs[0], async () => tree, field.dir.value);
+    e.target.value = '';
+});
 
 /* Drop files on the middle (this folder) or on a folder, in the tree or not. */
 const hasFiles = e => !dragged && [...(e.dataTransfer?.types || [])].includes('Files');
@@ -990,9 +1218,88 @@ addEventListener('drop', e => {
     dragged = null;
     if (!t?.ok) return;
     if (mine) { dropItems(mine, t.dir, copy); return; }
-    // a folder arrives as a file that cannot be read
+    // a folder arrives as a file that cannot be read; all of this is gone after the event
     const entries = [...e.dataTransfer.items].filter(i => i.kind === 'file').map(i => i.webkitGetAsEntry?.());
-    upload([...e.dataTransfer.files].map((f, i) => entries[i]?.isDirectory ? { name: f.name, isDir: true } : f), t.dir);
+    upload([...e.dataTransfer.files].filter((f, i) => !entries[i]?.isDirectory), t.dir);
+    const dirs = entries.filter(i => i?.isDirectory);
+    if (dirs.length) {
+        uploadFolders(dirs.length === 1 ? dirs[0].name : cfg.items.replace('%d', dirs.length), async () => {
+            const tree = { dirs: [], files: [], hidden: [] };
+            for (const dir of dirs) await walk(dir, tree);
+            return tree;
+        }, t.dir);
+    }
+});
+
+/* ── Trash ────────────────────────────────────────────────────────────────── */
+
+const bin = $('#mt-trash');
+let sure = false;                             // the second click deletes
+
+const inBin = ticked => $$(`#mt-trash-list li input${ticked ? ':checked' : ''}`).map(i => i.value);
+
+function openTrash() {
+    $('#mt-trash-list').innerHTML = '<span class="cp-spinner"></span>';
+    ticked();
+    bin.showModal();
+    loadTrash();
+}
+const loadTrash = () => htmx.ajax('GET', cfg.browse + '?part=trash', { source: '#mt-trash-list', target: '#mt-trash-list', swap: 'innerHTML' }).then(ticked);
+
+/** The buttons follow what is ticked. */
+function ticked() {
+    const all = inBin(), on = inBin(true), b = $('[data-act=purge]', bin), every = $('[data-all]', bin);
+    sure = false;
+    b.classList.remove('danger');
+    b.disabled = !all.length;
+    b.textContent = on.length ? cfg.purge.replace('%d', on.length) : cfg.empty;
+    $('[type=submit]', bin).disabled = !on.length;
+    $('#mt-trash-note').textContent = '';
+    if (every) Object.assign(every, { checked: on.length === all.length, indeterminate: on.length > 0 && on.length < all.length });
+}
+/** In parts: PHP takes no more than 1000 fields at once. */
+async function sendKeys(act, keys) {
+    const sum = { paths: [], messages: new Set() };
+    for (let i = 0; i < keys.length; i += 500) {
+        const answer = await post({ do: act, keys: keys.slice(i, i + 500) }).catch(() => ({ ok: false, message: cfg.failed }));
+        if (!answer) break;
+        sum.paths.push(...answer.paths ?? []);
+        if (answer.message) sum.messages.add(answer.message);
+    }
+    steps.filter(s => s.send?.keys?.some(k => keys.includes(k))).forEach(forget);
+    if (sum.paths.length) {
+        const what = act === 'purge' || sum.paths.length > 1 ? cfg.items.replace('%d', sum.paths.length) : sum.paths[0];
+        toast(`${act === 'purge' ? cfg.purged : cfg.restored}: ${what}`, 'success', 4000);
+    }
+    if (sum.messages.size) toast([...sum.messages].join('\n'), 'error', 8000);
+    return sum.paths;
+}
+async function purge() {
+    const on = inBin(true), keys = on.length ? on : inBin();
+    if (!sure) {
+        sure = true;
+        $('#mt-trash-note').textContent = cfg.purgeAsk;
+        $('[data-act=purge]', bin).classList.add('danger');
+        return;
+    }
+    $('[data-act=purge]', bin).disabled = true;
+    await sendKeys('purge', keys);
+    loadTrash();
+}
+bin?.addEventListener('change', e => {
+    if ('all' in e.target.dataset) $$('#mt-trash-list li input').forEach(i => { i.checked = e.target.checked; });
+    ticked();
+});
+$('form', bin ?? document.createElement('i'))?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('[type=submit]', bin);
+    if (b.disabled) return;
+    b.disabled = true;
+    const paths = await sendKeys('restore', inBin(true));
+    if (!paths.length) { loadTrash(); return; }
+    paths.forEach(point);
+    bin.close();
+    refresh();
 });
 
 /* ── Preview size, height ────────────────────────────────────────────────────── */

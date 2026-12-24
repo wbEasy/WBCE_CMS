@@ -3,12 +3,12 @@
 {% for f in files %}
 {% set pic = f.thumb ? '<img src="' ~ f.thumb|e ~ '" alt="" draggable="false" loading="lazy" decoding="async" data-icon="' ~ f.icon ~ '">' : '<i class="fa fa-' ~ f.icon ~ '"></i>' %}
 {% if state.view == 'list' %}
-<tr class="mt-item" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-url="{{ f.url|e }}"{{ f.kind == 'image' ? ' data-img' }}>
+<tr class="mt-item" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-url="{{ f.url|e }}"{{ f.kind == 'image' ? ' data-img' }}{{ f.show ? ' data-show="' ~ f.show ~ '"' }}>
     <td class="nm"><div><span class="mt-ck" data-ck><i class="mi mi-check"></i></span><span class="th{{ f.ext == 'svg' ? ' fit' : '' }}">{{ pic }}</span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.stem|e }}</span><span>{{ f.ext ? '.' ~ f.ext|e : '' }}</span></span>{% if f.show_folder and f.folder %}<small class="mt-in">{{ f.folder|e }}</small>{% endif %}</div></td>
     <td class="opt">{{ f.ext|upper|e }}</td><td class="opt">{{ f.dimensions }}</td><td class="r">{{ f.size_text }}</td><td class="r opt">{{ f.date|e }}</td>
 </tr>
 {% else %}
-<div class="mt-item mt-tile" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-url="{{ f.url|e }}"{{ f.kind == 'image' ? ' data-img' }}>
+<div class="mt-item mt-tile" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-url="{{ f.url|e }}"{{ f.kind == 'image' ? ' data-img' }}{{ f.show ? ' data-show="' ~ f.show ~ '"' }}>
     <div class="mt-pic{{ f.ext == 'svg' ? ' fit' : '' }}">{{ pic }}</div>
     <span class="mt-ck" data-ck><i class="mi mi-check"></i></span>
     <div class="mt-cap"><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.stem|e }}</span><span>{{ f.ext ? '.' ~ f.ext|e : '' }}</span></span>

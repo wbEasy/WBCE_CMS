@@ -31,7 +31,7 @@ if (window.WbceMediaPicker && WbceMediaPicker.available()) {
 ```
 
 Several files at once: `multiple: true`, then `onSelect(files)` gets a list of
-`{url, title}`. elFinder gives one file at a time, so the list has one entry there.
+`{url, title}`. They always come from the media library, also while elFinder is installed.
 
 `open()` returns `false` when the user has no right to see media (`media_view`). Only one pick is open at a time:
 a new `open()` replaces an earlier one that was closed without a choice.

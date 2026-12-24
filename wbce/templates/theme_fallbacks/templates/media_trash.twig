@@ -1,0 +1,16 @@
+{# media_trash.twig — the content of the trash dialog (browse.php?part=trash);
+   what the buttons do is in media.js. #}
+{% if items %}
+<p>{{ note }}</p>
+<ul>
+    {% for t in items %}
+    <li><label><input type="checkbox" value="{{ t.key }}"><i class="fa fa-{{ t.icon }}"></i>
+        <span>{{ t.name|e }}<small>{% if t.folder %}{{ t.folder|e }} · {% endif %}{% if t.kind == 'folder' %}{{ Ln_('MEDIA_LIBRARY:N_FILES', t.files) }}, {% endif %}{{ t.size_text }}</small></span>
+        <small title="{{ t.date_time|e }}">{{ t.ago }}</small></label></li>
+    {% endfor %}
+</ul>
+<label class="mt-tall"><input type="checkbox" data-all>{{ L_('MEDIA_LIBRARY:SELECT_ALL') }}<small>{{ size }}</small></label>
+{% else %}
+<div class="mt-empty"><i class="mi mi-trash"></i>{{ L_('MEDIA_LIBRARY:TRASH_IS_EMPTY') }}</div>
+<p>{{ note }}</p>
+{% endif %}

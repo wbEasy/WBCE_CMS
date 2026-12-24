@@ -193,11 +193,13 @@ final class MediaEditor
      * @param int    $width   largest width and height, 0 = any
      * @param string $format  webp, avif, png or jpg; '' keeps the format
      * @param int    $quality 1–100 for JPG, WebP and AVIF, 0 = default
+     * @param bool   $crop    fill $width × $height and cut off the rest, left and
+     *                        right alike and at the bottom; needs both
      * @return array{name: string, ok: bool} the name to save it under; not ok:
      *                        something could not be done, the image is usable
      * @throws DomainException ERR_NO_IMAGE
      */
-    public static function fit(string $file, string $name, int $width = 0, int $height = 0, string $format = '', int $quality = 0): array
+    public static function fit(string $file, string $name, int $width = 0, int $height = 0, string $format = '', int $quality = 0, bool $crop = false): array
     {
         $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
         if ($ext === 'svg') {
@@ -231,8 +233,16 @@ final class MediaEditor
         try {
             $image = (new \claviska\SimpleImage())->fromFile($file)->autoOrient();
             if ($large) {
-                $k = min(1, $width ? $width / $w : 1, $height ? $height / $h : 1);
-                $image->resize(max(1, (int) round($w * $k)), max(1, (int) round($h * $k)));
+                $crop = $crop && $width && $height;
+                $k    = $crop
+                    ? min(1, max($width / $w, $height / $h))
+                    : min(1, $width ? $width / $w : 1, $height ? $height / $h : 1);
+                [$w, $h] = [max(1, (int) round($w * $k)), max(1, (int) round($h * $k))];
+                $image->resize($w, $h);
+                if ($crop && ($w > $width || $h > $height)) {
+                    $left = intdiv(max(0, $w - $width), 2);
+                    $image->crop($left, 0, $left + min($w, $width), min($h, $height));
+                }
             }
             // if the server cannot write the wanted format, at least shrink
             foreach (array_unique([$wanted, $type]) as $to) {

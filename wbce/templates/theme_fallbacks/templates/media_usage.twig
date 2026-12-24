@@ -22,5 +22,5 @@
     <header><i class="mi mi-check"></i>{{ L_('MEDIA_LIBRARY:NO_USE') }}</header>
     {% endif %}
     {% if maybe %}<p>{{ L_('MEDIA_LIBRARY:USED_MAYBE') }}</p>{{ m.places(maybe, single, shown) }}{% endif %}
-    {% if old %}<p>{{ Ln_('MEDIA_LIBRARY:USED_OLD', old) }}</p>{% endif %}
+    {% if old %}<p>{{ L_('MEDIA_LIBRARY:USED_OLD') }}</p>{{ m.places(old, single, shown) }}{% endif %}
 </div>

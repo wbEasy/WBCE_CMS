@@ -7,6 +7,7 @@
  *   part=time     the calendar popover for a folder
  *   part=types    the popover with the file types there are
  *   part=tree     the folder tree
+ *   part=trash    what is in the trash
  *
  * Reads only; changes nothing.
  *
@@ -38,6 +39,10 @@ switch ($_GET['part'] ?? 'view') {
 
     case 'types':
         $admin->getThemeFile('media_types.twig', $media->typeList());
+        break;
+
+    case 'trash':
+        $admin->getThemeFile('media_trash.twig', $media->trash());
         break;
 
     case 'tree':

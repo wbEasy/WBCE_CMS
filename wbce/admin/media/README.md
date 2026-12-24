@@ -93,8 +93,8 @@ WbceMediaPicker.open({
 - The order is the one shown in the library. Folders in the selection are left out.
 - The files come from one folder, or from one search. Add to your list instead of
   replacing it, so the user can go on in another folder.
-- While elFinder is installed it gives one file at a time: the list has one entry, and
-  the same code works.
+- Several files always come from the media library, also while elFinder is installed.
+  Without the right `media_view` elFinder opens, and the list has one entry.
 - `data-media-picker` fields hold one file; there is no such field for several.
 
 | Method                | Meaning                                                                                   |
@@ -201,6 +201,10 @@ foreach ($saved as $path) {
 | `section_id`              | `0`                           | **required for page modules**: decides who may upload                                   |
 | `max_files`               | `1`                           | largest number of images. With `1` a new image replaces the old one                     |
 | `max_width`, `max_height` | `0` = any                     | larger images are shrunk in proportion, smaller ones never enlarged                     |
+| `crop`                    | `false`                       | fill `max_width` × `max_height` and cut off the rest, left and right alike and at the bottom. Needs both |
+| `max_size`                | `0` = any                     | largest file that may be sent, in bytes                                                 |
+| `captions`                | `false`                       | a text for each image, at most 255 characters                                           |
+| `rename`                  | `false`                       | the names of the files can be changed in the field                                      |
 | `format`                  | `''` = keep                   | `webp`, `avif`, `png` or `jpg`. As JPG, transparent parts become white                  |
 | `quality`                 | `0` = 88, AVIF 75             | 1–100 for JPG, WebP and AVIF                                                            |
 | `types`                   | `jpg, png, gif, webp, avif`   | what may be uploaded, as a list or a text; `bmp` and `svg` are possible too              |
@@ -212,11 +216,35 @@ A wrong option throws an `InvalidArgumentException`, so mistakes show at once.
 |----------------------------------|--------------------------------------------------------------------------------------------|
 | `render($name, $paths, $label)`  | HTML of the field; brings its CSS and JS                                                   |
 | `paths($posted)`                 | the posted paths, checked: existing images of this folder, no more than `max_files`        |
+| `items($_POST, $name)`           | instead of `paths()` with `captions` or `rename`, see below                                |
 | `removeUnused($paths)`           | deletes the other images in the folder that are older than a day; returns how many         |
 | `mayUpload($admin)`              | whether this user may upload here                                                          |
 
+**Descriptions and file names.** With `captions` or `rename`, `items()` takes the place of
+`paths()`. It renames the files and returns a list of `['path' => …, 'text' => …, 'from' => …]`:
+
+```php
+$images = $area->items($_POST, 'images');        // save.php; "from" is the path before
+echo $area->render('images', $images);           // modify.php takes the same list
+```
+
+- **Save what `items()` returns.** The files have their new names by then.
+- The ending stays, the name is cleaned as in an upload, and a name that is taken gets a number.
+- The other places that use the image are not searched. If your module keeps thumbnails
+  or the path in a second table, change those too: `from` tells which.
+- The field needs a plain name, without `[ ]`.
+
 Good to know:
 
+- With `max_files` 1 the field is a single row: name, thumbnail, a button to change the
+  image and one to remove it. With more it shows tiles, across the whole width of its container.
+- A click on an image opens it in the [litebox](../../include/litebox/README.md), which the
+  field loads itself.
+- Several images are sorted by dragging, or with the arrow keys on the grip. The paths
+  arrive in that order; nothing to switch on.
+- A gallery sends up to three form fields per image. PHP cuts off a form after
+  `max_input_vars` (1000) fields. If you allow hundreds of images, put a hidden field
+  behind the area and change nothing if it is missing.
 - **Always send the posted value through `paths()`.** It comes from the browser.
 - The field posts `images[]`, with `max_files` 1 a plain `image` (`''` = none). `paths()`
   takes both and always returns a list. If all images were removed, `images` is missing.
@@ -365,7 +393,9 @@ $new = $lib->browse('photos/team', ['sort' => 'new'])['files'] ?? [];
 | `addFile($folder, $name, $source)`     | path of the file; `$source` is moved                                        |
 | `rename($path, $name)`                 | new path; a file keeps its ending                                           |
 | `move($path, $folder)`, `copy(…)`      | new path                                                                    |
-| `delete($path)`                        | nothing; a folder goes with everything in it                                |
+| `delete($path)`                        | nothing; a folder goes with everything in it, **for good**. With a way back: [MediaTrash](#mediatrash) |
+| `createFreeFolder($parent, $name)`     | path of the new folder; a taken name gets a number                          |
+| `createFolders($parent, $paths)`       | a whole tree: path as given => path in the library                         |
 
 Static: `url($path)`, `pathOf($url)` (its opposite), `cleanName($name)`,
 `moduleFolder()`, `claimFolder()`, `forModule()` ([Module folders](#module-folders)),
@@ -463,6 +493,28 @@ $path = $zip->create(['photos/team'], 'photos');     // photos/team.zip
 What an archive may bring in is decided as for uploads, see [ZIP archives](#zip-archives).
 **Never call `extractTo()` on a file from outside**: it checks neither types nor rights.
 
+### MediaTrash
+
+```php
+$trash = new MediaTrash($lib, session_id());
+$key   = $trash->put('photos/team.jpg');         // instead of $lib->delete()
+$path  = $trash->restore($key);
+```
+
+`items()` lists what this user may restore, `remove($key)` deletes for good. Ask
+`MediaTrash::enabled()` first: if it is off, use `delete()`.
+
+### MediaFetch
+
+```php
+if (MediaFetch::available()) {
+    $path = (new MediaFetch($lib))->fetch('https://example.com/team.jpg', 'photos');
+}
+```
+
+Use it whenever an address comes from a user, instead of your own `curl` or
+`file_get_contents()`: see [the checks](#files-from-an-internet-address).
+
 ### MediaThumbs
 
 ```php
@@ -485,8 +537,12 @@ Not for the website: a preview that does not exist yet needs a logged-in user.
 Look at files as tiles or as a list, search by name, filter by period and by file type,
 sort, upload by button or drag and drop, create folders, find uses, rename, move, copy and
 delete, turn, mirror, crop, shrink and convert images (WebP, AVIF, PNG, JPG), unpack and
-create ZIP archives and download folders as ZIP. The
-keyboard button lists all shortcuts.
+create ZIP archives, download folders as ZIP, upload whole folders, let the server fetch
+files from an internet address, look at videos, sound and PDF in the lightbox, restore
+deleted files and undo steps. The keyboard button lists all shortcuts.
+
+Office files are not shown: a viewer of Google or Microsoft would have to fetch them, so
+the file would leave the site.
 
 ### Rights
 
@@ -499,6 +555,47 @@ Module folders are closed to everybody, unless the module lets administrators in
 
 Blocked file types come from the setting `rename_files_on_upload`. Files a web server may
 run (`php`, `phtml`, `cgi`, `htaccess`, …) are refused whatever it says.
+
+### Trash and undo
+
+Deleted files go to `var/media_trash/`, one folder per item with a random name, and are
+deleted for good after 30 days. Whoever may delete in a folder sees what was deleted there
+and can restore it. A missing folder is created again, a taken name gets a number.
+
+| Setting (`Settings::set()`) | Default | Meaning                                                              |
+|-----------------------------|---------|----------------------------------------------------------------------|
+| `media_trash`               | `true`  | `false`: files are deleted at once, **and nothing can be undone**    |
+| `media_trash_days`          | `30`    | days until something is deleted for good; `0` = until the trash is emptied |
+| `media_fetch`               | `true`  | `false`: no files from internet addresses                            |
+
+There is no page for these settings yet. After switching the trash off, what is in it stays
+on the disk, and nothing clears it away until the trash is on again.
+
+Undo is a button in the notice, Ctrl+Z or the menu on the empty area; up to 20 steps, until
+the page is left:
+
+- **Delete, move, rename** are taken back without a question. Nothing is lost by it.
+- **Copy, new folder, edited copy, ZIP, unpack, upload** are taken back after a question,
+  because something disappears: what the step has made goes into the trash.
+- Rights and uses are checked again. There is no redo.
+
+### Whole folders
+
+Dropped, or chosen with the arrow beside "Upload" (not on iPhones). The rights to upload and
+to create folders are needed. A name that is taken gets a number. Every file is checked like
+any upload; hidden files are left out and listed. At most 5,000 folders, 20 nested.
+
+### Files from an internet address
+
+The server fetches them, so an address may only lead to the public internet:
+
+- only `http` and `https` on their usual ports, no name or password in the address
+- every address the host name leads to has to be public; the connection goes to the one that
+  was checked. The same again for each of up to 5 redirects
+- at most 256 MB and 5 minutes, and the same blocked types as for uploads
+- web pages are refused. The ending follows the content (`download.php?id=7` → `.pdf`)
+
+It needs the PHP extension `curl` and does not go through a proxy.
 
 ### ZIP archives
 
@@ -559,6 +656,7 @@ to a user. `UserManager::homeFolderOwners()` returns the list.
 | `MEDIA_UPLOAD_AREAS`  | session: the settings of the upload areas on the user's pages            |
 | `temp/media_thumbs/`  | previews                                                                 |
 | `var/media_uploads/`  | pieces of uploads that are not complete yet                              |
+| `var/media_trash/`    | deleted files, and for a day what was moved and renamed, for undoing it   |
 | `var/media_archives/` | ZIP archives in the making and for download, at most an hour             |
 
 ### Tests

@@ -4,7 +4,7 @@
 
 A small lightbox without dependencies (no jQuery, no image files).
 Images are fitted into the viewport and can be zoomed to their original size with a click.
-Pages and YouTube videos are shown in an iframe.
+Videos and sound are played, pages and YouTube videos are shown in an iframe.
 
 ## Why litebox?
 
@@ -66,6 +66,12 @@ All of them apply to `<a>` elements.
 
 With Ctrl, Shift or the middle mouse button the link opens in a new tab or window, as usual.
 
+### Video and sound
+
+A link to `mp4`, `webm`, `m4v`, `mov`, `ogv`, `mp3`, `wav`, `ogg`, `m4a`, `flac` or `aac` opens a player.
+It starts by itself when it was clicked, not while paging. Space: play and pause. What the browser cannot
+play is said so; "Open in a new tab" remains. For a PDF use `iframe`.
+
 ### Iframes
 
 Pages of your own domain normally work. Other sites may forbid being embedded
@@ -95,6 +101,7 @@ litebox.open([
 | `title`  | caption                      |
 | `iframe` | `true`: show it in an iframe |
 | `slide`  | `true`: slideshow            |
+| `type`   | `video`, `audio` or `image`; without it the ending of `href` decides |
 
 Instead of the list you can pass a function that returns it. It is asked again on every step, so the
 list may grow. The third argument tells you what is shown:
@@ -144,7 +151,7 @@ German if `<html lang>` starts with `de`, else English. Set other languages befo
 ```js
 Object.assign(litebox.texts, {
     play: 'Start/Stop', prev: 'Précédent', next: 'Suivant',
-    tab: 'Ouvrir dans un nouvel onglet', close: 'Fermer', error: 'Image introuvable',
+    tab: 'Ouvrir dans un nouvel onglet', close: 'Fermer', error: 'Image introuvable', media: 'Lecture impossible',
     in: 'Agrandir', out: 'Réduire', range: 'Zoom', size: 'Ajusté ou taille réelle'
 });
 ```

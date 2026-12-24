@@ -22,6 +22,7 @@
 
         <nav class="mt-tree" id="mt-tree" aria-label="{{ L_('MEDIA_LIBRARY:FOLDERS') }}">
             <ul id="mt-branches">{% include 'media_tree.twig' with {'node': tree, 'top': true} %}</ul>
+            {% if trash %}<button type="button" class="mt-trash-btn" data-act="trash"><i class="mi mi-trash"></i>{{ L_('MEDIA_LIBRARY:TRASH') }}</button>{% endif %}
         </nav>
 
         <div class="mt-center" id="mt-center">
@@ -35,7 +36,10 @@
                 <input type="hidden" name="view" value="{{ state.view|e }}">
                 <input type="hidden" name="show" value="{{ state.show|e }}">
                 <button type="button" class="b icon{{ folders_open ? ' on' : '' }}" data-act="tree" id="mt-tree-btn" aria-controls="mt-tree" aria-expanded="{{ folders_open ? 'true' : 'false' }}" title="{{ L_('MEDIA_LIBRARY:TOGGLE_TREE') }}" aria-label="{{ L_('MEDIA_LIBRARY:TOGGLE_TREE') }}"><i class="mi mi-folder-tree"></i></button>
-                <button type="button" class="b primary" data-act="upload" data-can="upload" title="{{ L_('MEDIA_LIBRARY:UPLOAD') }}"{{ 'upload' in can ? '' : ' hidden' }}><i class="mi mi-upload"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:UPLOAD') }}</span></button>
+                <span class="mt-seg" data-can="upload"{{ 'upload' in can ? '' : ' hidden' }}>
+                    <button type="button" class="b primary" data-act="upload" title="{{ L_('MEDIA_LIBRARY:UPLOAD') }}"><i class="mi mi-upload"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:UPLOAD') }}</span></button>
+                    <button type="button" class="b primary icon mt-more-btn" data-act="upload-menu" id="mt-upload-more" aria-haspopup="menu" title="{{ L_('MEDIA_LIBRARY:UPLOAD_MORE') }}" aria-label="{{ L_('MEDIA_LIBRARY:UPLOAD_MORE') }}"><i class="mi mi-caret-down"></i></button>
+                </span>
                 <button type="button" class="b" data-act="create" data-can="create" title="{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}"{{ 'create' in can ? '' : ' hidden' }}><i class="mi mi-folder-plus"></i><span class="lbl">{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}</span></button>
                 <div class="mt-search">
                     <i class="mi mi-search"></i>
@@ -102,6 +106,31 @@
     {# outside the form above: that one is sent with GET, the token must not be #}
     <form id="mt-token" hidden>{{ FTAN }}</form>
     <input type="file" id="mt-pick" multiple hidden>
+    <input type="file" id="mt-pick-dir" webkitdirectory multiple hidden>
+
+    {% if fetch %}<dialog id="mt-url" aria-label="{{ L_('MEDIA_LIBRARY:FETCH_URL') }}">
+        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:FETCH_URL') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
+        <form class="mt-db" novalidate>
+            <label for="mt-url-list">{{ L_('MEDIA_LIBRARY:FETCH_LABEL') }}</label>
+            <textarea id="mt-url-list" rows="4" autocomplete="off" spellcheck="false" placeholder="https://" aria-describedby="mt-url-note"></textarea>
+            <p id="mt-url-note" data-text="{{ L_('MEDIA_LIBRARY:FETCH_NOTE')|e }}"></p>
+            <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button><button type="submit" class="b primary">{{ L_('MEDIA_LIBRARY:FETCH') }}</button></div>
+        </form>
+    </dialog>{% endif %}
+
+    {% if trash %}<dialog id="mt-trash" aria-label="{{ L_('MEDIA_LIBRARY:TRASH') }}">
+        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:TRASH') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
+        <form class="mt-db" novalidate>
+            <div id="mt-trash-list" aria-live="polite"></div>
+            <p id="mt-trash-note" class="bad" role="status"></p>
+            <div class="mt-df">
+                <button type="button" class="b" data-act="purge"></button>
+                <span class="grow"></span>
+                <button type="button" class="b" data-act="close">{{ L_('TEXT:CLOSE') }}</button>
+                <button type="submit" class="b primary"><i class="mi mi-arrow-back-up"></i>{{ L_('MEDIA_LIBRARY:RESTORE') }}</button>
+            </div>
+        </form>
+    </dialog>{% endif %}
 
     <dialog id="mt-new" aria-label="{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}">
         <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:NEW_FOLDER') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
@@ -250,6 +279,7 @@
             <dt><kbd>{{ L_('MEDIA_LIBRARY:KEY_BACK') }}</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_BACK') }}</dd>
             <dt><kbd>F2</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_RENAME') }}</dd>
             <dt><kbd>{{ L_('MEDIA_LIBRARY:KEY_DEL') }}</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_DELETE') }}</dd>
+            {% if trash %}<dt><kbd>{{ L_('MEDIA_LIBRARY:KEY_CTRL') }}</kbd> + <kbd>Z</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_UNDO') }}</dd>{% endif %}
             <dt>{{ L_('MEDIA_LIBRARY:KEY_DRAG') }}</dt><dd>{{ L_('MEDIA_LIBRARY:DO_DRAG') }}</dd>
             <dt><kbd>/</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_SEARCH') }}</dd>
             <dt><kbd>{{ L_('MEDIA_LIBRARY:KEY_ESC') }}</kbd></dt><dd>{{ L_('MEDIA_LIBRARY:DO_ESC') }}</dd>

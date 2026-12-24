@@ -6,12 +6,12 @@
  * License: GPL v2, like the rest of WBCE.
  */
 
-.wmu { box-sizing: border-box; max-width: 720px; margin: .5rem 0; text-align: left; }
+.wmu { box-sizing: border-box; margin: .5rem 0; text-align: left; }
 .wmu *, .wmu *::before { box-sizing: border-box; }
 .wmu-label { margin: 0 0 .4rem; font-weight: 600; }
 
 .wmu ul { list-style: none; margin: 0; padding: 0; }
-.wmu .wmu-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.wmu .wmu-list { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
 .wmu .wmu-list:not(:empty) { margin-bottom: 8px; }
 .wmu .wmu-list li {
     position: relative;
@@ -19,21 +19,28 @@
     flex-direction: column;
     justify-content: center;
     width: 112px;
-    height: 112px;
+    min-height: 112px;
     margin: 0;
     padding: 0;
     border: 1px solid var(--border, #dde1e8);
     border-radius: var(--r, 4px);
-    background: repeating-conic-gradient(#fff 0 25%, #eceff4 0 50%) 0 0 / 16px 16px;
+    background: var(--surface, #fff);
 }
+.wmu-pic {
+    position: relative;
+    height: 110px;
+    border-radius: inherit;
+    background: var(--surface3, #eceff4);
+}
+.wmu .wmu-pic a { display: block; height: 100%; border-radius: inherit; cursor: zoom-in; }
+.wmu .wmu-pic a:focus-visible { outline: 2px solid var(--accent, #447fbc); outline-offset: 1px; }
 .wmu .wmu-list li.run { gap: 8px; padding: 8px; background: var(--surface3, #eceff4); }
 .wmu-list li span { overflow: hidden; font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .wmu-list progress { width: 100%; height: 6px; accent-color: var(--accent, #447fbc); }
-.wmu .wmu-list img { display: block; width: 100%; height: 100%; margin: 0; border-radius: inherit; object-fit: contain; }
-.wmu .wmu-list button {
+.wmu .wmu-list img { display: block; width: 100%; height: 100%; margin: 0; border-radius: inherit; object-fit: cover; }
+.wmu .wmu-pic button {
     position: absolute;
     top: 4px;
-    right: 4px;
     width: 26px;
     height: 26px;
     margin: 0;
@@ -46,8 +53,52 @@
     text-align: center;
     cursor: pointer;
 }
-.wmu .wmu-list button:hover { background: var(--danger, #b02a37); }
-.wmu .wmu-list button:focus-visible { outline: 2px solid var(--accent, #447fbc); outline-offset: 2px; }
+.wmu .wmu-pic .wmu-x { right: 4px; }
+.wmu .wmu-pic .wmu-x:hover { background: var(--danger, #b02a37); }
+.wmu .wmu-pic .wmu-grip { left: 4px; cursor: grab; touch-action: none; }
+.wmu .wmu-pic .wmu-grip:hover { background: var(--accent-h, #3168a0); }
+.wmu-grip::before {                                /* nine dots */
+    content: '';
+    position: absolute;
+    inset: 5.5px;
+    background: radial-gradient(circle, currentColor 1.3px, transparent 1.8px) 0 0 / 5px 5px;
+}
+/* one alone has nowhere to go */
+.wmu-list li:only-child .wmu-grip { display: none; }
+/* the tile under the pointer, and the place it will take */
+.wmu .wmu-list li.drag { position: absolute; top: 0; left: 0; z-index: 3; box-shadow: 0 10px 28px rgba(20, 26, 36, .35); pointer-events: none; }
+.wmu .wmu-list li.drop { z-index: 2; }
+.wmu .wmu-list li.drag * { cursor: grabbing; }
+.wmu .wmu-list li.wmu-gap { border: 2px dashed var(--accent, #447fbc); background: color-mix(in srgb, var(--accent, #447fbc) 12%, transparent); }
+
+/* with captions or names to edit */
+.wmu-fields .wmu-list li { justify-content: flex-start; width: clamp(140px, 50% - 4px, 172px); }
+.wmu-fields .wmu-list li.run { justify-content: center; }
+.wmu-fields .wmu-pic { border-radius: 3px 3px 0 0; }
+.wmu-list li > label { display: flex; align-items: center; float: none; width: 100%; margin: 0; padding: 0 6px 0 0; }
+.wmu-list li > label span { flex: none; color: var(--text-muted, #636e7c); }
+.wmu-list li > span { padding: 4px 6px; }
+.wmu .wmu-list input[type=text] {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    border-top-color: var(--border, #dde1e8);
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: none;
+    text-overflow: ellipsis;
+}
+.wmu .wmu-list input[type=text]:hover { background: var(--surface3, #eceff4); }
+.wmu .wmu-list input[type=text]:focus { border-color: var(--accent, #447fbc); outline: 0; background: var(--surface, #fff); }
+.wmu .wmu-pic button:focus-visible { outline: 2px solid var(--accent, #447fbc); outline-offset: 2px; }
 
 .wmu .wmu-drop {
     position: relative;
@@ -71,5 +122,29 @@
 .wmu .wmu-drop:focus-within { border-color: var(--accent, #447fbc); outline: 2px solid var(--accent, #447fbc); outline-offset: 1px; }
 .wmu-over .wmu-drop { background: var(--surface3, #eceff4); }
 .wmu-full .wmu-drop { display: none; }
+
+/* one image: a row like that of the MediaPicker */
+.wmu-one .wmu-list li { flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; min-height: 0; border: 0; background: none; }
+.wmu-one .wmu-list li.run { flex-flow: row; }
+.wmu-one .wmu-list li.run span { flex: 0 1 auto; max-width: 50%; }
+.wmu-one .wmu-list li > label, .wmu-one .wmu-list li:not(.run) > span {
+    flex: 1 1 180px;
+    max-width: 420px;
+    height: 38px;
+    border: 1px solid var(--border, #dde1e8);
+    border-radius: var(--r, 4px);
+    background: var(--surface, #fff);
+    line-height: 28px;
+    text-align: left;
+}
+.wmu-one .wmu-list li > label { width: auto; }
+.wmu-one .wmu-list li > label:focus-within { border-color: var(--accent, #447fbc); }
+.wmu-one .wmu-list li > label input[type=text] { height: 100%; border: 0; border-radius: inherit; font-size: inherit; }
+.wmu-one .wmu-list li > input[type=text] { flex: 1 0 100%; order: 1; height: 34px; border-color: var(--border, #dde1e8); border-radius: var(--r, 4px); background: var(--surface, #fff); }
+.wmu-one .wmu-pic { flex: none; width: 38px; height: 38px; border: 1px solid var(--border, #dde1e8); border-radius: var(--r, 4px); overflow: hidden; }
+.wmu-one .wmu-x { padding: 2px 7px; line-height: 1; }
+.wmu-one .wmu-drop { padding: 8px 14px; }
+.wmu-one .wmu-drop small { display: inline; margin-left: 10px; }
+.wmu-one.wmu-over .wmu-list { outline: 2px dashed var(--accent, #447fbc); outline-offset: 4px; }
 
 .wmu .wmu-say:not(:empty) { margin-top: 6px; color: var(--danger, #b02a37); }

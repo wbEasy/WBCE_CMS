@@ -4,7 +4,7 @@
 
 Kleine Lightbox ohne Abhängigkeiten (kein jQuery, keine Bilddateien).
 Bilder werden in den Viewport eingepasst und lassen sich per Klick bis zur Originalgröße zoomen.
-Seiten und YouTube-Videos zeigt sie in einem Iframe.
+Videos und Ton spielt sie ab, Seiten und YouTube-Videos zeigt sie in einem Iframe.
 
 ## Warum litebox?
 
@@ -67,6 +67,12 @@ Alle Werte gelten für `<a>`-Elemente.
 
 Mit Strg-, Umschalt- oder Mittelklick öffnet sich der Link wie gewohnt in einem neuen Tab oder Fenster.
 
+### Video und Ton
+
+Ein Link auf `mp4`, `webm`, `m4v`, `mov`, `ogv`, `mp3`, `wav`, `ogg`, `m4a`, `flac` oder `aac` öffnet einen Player.
+Nach dem Anklicken startet er von selbst, beim Blättern nicht. Leertaste: Start und Pause. Kann der Browser
+eine Datei nicht abspielen, steht das da; „In neuem Tab öffnen“ bleibt möglich. Für ein PDF `iframe` verwenden.
+
 ### Iframes
 
 Seiten der eigenen Domain funktionieren in der Regel. Fremde Seiten können das Einbetten verbieten
@@ -97,6 +103,7 @@ litebox.open([
 | `title`     | Bildunterschrift                  |
 | `iframe`    | `true`: in einem Iframe zeigen    |
 | `slide`     | `true`: Diashow                   |
+| `type`      | `video`, `audio` oder `image`; ohne Angabe entscheidet die Endung von `href` |
 
 Statt der Liste geht auch eine Funktion, die sie liefert. Sie wird bei jedem Blättern neu gefragt, die
 Liste darf also wachsen. Das dritte Argument meldet, was gezeigt wird:

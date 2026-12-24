@@ -14,6 +14,7 @@ return [
         'MEDIA_UPLOADER' => [
             'CHOOSE_ONE'    => 'Choose image',
             'CHOOSE_MANY'   => 'Choose images',
+            'CHANGE'        => 'Change image',
             'OR_DROP'       => 'or drop here',
             'UP_TO'         => 'up to %d images',
             'REMOVE'        => 'Remove “%s”',
@@ -22,6 +23,10 @@ return [
             'FAILED'        => 'The upload failed.',
             'WAIT'          => 'Please wait until all images are uploaded.',
             'NOT_CONVERTED' => 'Saved, but it could not be converted completely.',
+            'SIZE'          => 'The file is larger than %s MB.',
+            'MOVE'          => 'Move “%s” (drag, or arrow keys)',
+            'CAPTION'       => 'Description',
+            'RENAME'        => 'File name',
         ],
     ],
 
@@ -29,6 +34,7 @@ return [
         'MEDIA_UPLOADER' => [
             'CHOOSE_ONE'    => 'Bild auswählen',
             'CHOOSE_MANY'   => 'Bilder auswählen',
+            'CHANGE'        => 'Bild wechseln',
             'OR_DROP'       => 'oder hier ablegen',
             'UP_TO'         => 'höchstens %d Bilder',
             'REMOVE'        => '„%s“ entfernen',
@@ -37,6 +43,10 @@ return [
             'FAILED'        => 'Das Hochladen hat nicht geklappt.',
             'WAIT'          => 'Bitte warte, bis alle Bilder hochgeladen sind.',
             'NOT_CONVERTED' => 'Gespeichert, ließ sich aber nicht vollständig umwandeln.',
+            'SIZE'          => 'Die Datei ist größer als %s MB.',
+            'MOVE'          => '„%s“ verschieben (ziehen oder Pfeiltasten)',
+            'CAPTION'       => 'Beschreibung',
+            'RENAME'        => 'Dateiname',
         ],
     ],
 ];

@@ -32,6 +32,8 @@ defined('WB_PATH') or die('No direct access');
  *   echo $area->render('images', $saved);              // modify.php
  *   $paths = $area->paths($_POST['images'] ?? []);     // save.php
  *
+ * With "captions" or "rename" save.php takes items($_POST, 'images') instead.
+ *
  * The browser never learns the settings: render() keeps them in the session and
  * hands out a key. include/MediaUploader/upload.php reads them there, so nobody
  * can choose another folder, size or format.
@@ -47,9 +49,13 @@ final class MediaUploadArea
         'max_files'  => 1,
         'max_width'  => 0,       // 0 = any
         'max_height' => 0,
+        'crop'       => false,   // fill max_width × max_height and cut off the rest
+        'max_size'   => 0,       // of a sent file, in bytes; 0 = any
         'format'     => '',      // webp, avif, png, jpg; '' keeps it
         'quality'    => 0,       // 0 = default
         'types'      => ['jpg', 'png', 'gif', 'webp', 'avif'],
+        'captions'   => false,   // a text for each image
+        'rename'     => false,   // the names of the files can be changed
         'full_access' => '',     // superadmin, admin: who may change the folder in the media library
     ];
 
@@ -59,6 +65,9 @@ final class MediaUploadArea
     /** Where the session keeps the settings, and of how many areas. */
     private const SESSION = 'MEDIA_UPLOAD_AREAS';
     private const KEPT    = 100;
+
+    /** Characters of a caption: a VARCHAR(255) holds it. */
+    private const CAPTION = 255;
 
     private array $settings;
 
@@ -76,6 +85,8 @@ final class MediaUploadArea
         foreach (self::DEFAULTS as $key => $default) {
             if (is_int($default)) {
                 $s[$key] = max(0, (int) $s[$key]);
+            } elseif (is_bool($default)) {
+                $s[$key] = (bool) $s[$key];
             }
         }
         $s['max_files'] = max(1, $s['max_files']);
@@ -107,11 +118,14 @@ final class MediaUploadArea
     /**
      * The field. Without the right to upload it shows the images only.
      *
-     * With max_files 1 it posts one path ('' = none), else a list: name[].
+     * With max_files 1 it posts one path ('' = none), else a list: name[]. The
+     * same way captions are in name_text and new names in name_name.
      *
-     * @param string              $name  name of the form field
-     * @param string|list<string> $paths what is saved, as paths() has returned it
-     * @param string              $label shown above the field
+     * @param string       $name  name of the form field
+     * @param string|array $paths what is saved, as paths() or items() has returned
+     *                            it: a path, or a list of paths or of
+     *                            ['path' => …, 'text' => …]
+     * @param string       $label shown above the field
      */
     public function render(string $name, string|array $paths = [], string $label = ''): string
     {
@@ -119,37 +133,59 @@ final class MediaUploadArea
         Lang::loadLanguage(WB_PATH . '/include/MediaUploader');
         $dir = INCLUDE_URL . '/MediaUploader';
         I::insertCssFile($dir . '/media-uploader.css', 'head_late', [], 'wbce-media-uploader-css');
+        I::loadPlugin('include/litebox');
         I::insertJsFile($dir . '/MediaUploader.js', 'body_late', [], 'wbce-media-uploader-js');
 
         $s     = $this->settings;
         $may   = $admin instanceof Admin && $this->mayUpload($admin);
-        $files = array_map(static fn (string $path): array => ['path' => $path, 'url' => MediaLibrary::url($path)], $this->paths($paths));
+        if (($s['captions'] || $s['rename']) && str_contains($name, '[')) {
+            throw new InvalidArgumentException('MediaUploadArea: with "captions" or "rename" the field needs a plain name');
+        }
+        $texts = [];
+        foreach ((array) $paths as $saved) {
+            if (is_array($saved)) {
+                $texts[(string) ($saved['path'] ?? '')] = (string) ($saved['text'] ?? '');
+            }
+        }
+        $files = array_map(
+            static fn (string $path): array => ['path' => $path, 'url' => MediaLibrary::url($path), 'text' => $texts[$path] ?? ''],
+            $this->paths(array_map(static fn ($saved) => is_array($saved) ? $saved['path'] ?? '' : $saved, (array) $paths))
+        );
+        $list  = $s['max_files'] > 1 ? '[]' : '';
         $text  = static fn (string $key): string => L_('MEDIA_UPLOADER:' . $key);
         $facts = [strtoupper(implode(', ', $s['types']))];
         if ($s['max_files'] > 1) {
             $facts[] = sprintf($text('UP_TO'), $s['max_files']);
         }
         $config = [
-            'name'  => $name . ($s['max_files'] > 1 ? '[]' : ''),
+            'name'  => $name . $list,
             'max'   => $s['max_files'],
             'types' => $s['types'],
             'files' => $files,
-        ] + ($may ? [
+        ] + ($s['captions'] ? ['texts' => $name . '_text' . $list, 'length' => self::CAPTION] : [])
+          + ($s['rename'] ? ['names' => $name . '_name' . $list] : [])
+          + ($may ? [
             'url'   => $dir . '/upload.php',
             'key'   => $this->remember(),
             'token' => $admin->getFTAN(false),
             'chunk' => MediaUpload::chunkSize(),
+            'size'  => $s['max_size'],
             'text'  => array_combine(
-                ['remove', 'full', 'type', 'failed', 'wait', 'changed'],
-                array_map($text, ['REMOVE', 'FULL', 'TYPE', 'FAILED', 'WAIT', 'NOT_CONVERTED'])
-            ),
+                ['remove', 'full', 'type', 'failed', 'wait', 'changed', 'move', 'caption', 'rename', 'change'],
+                array_map($text, ['REMOVE', 'FULL', 'TYPE', 'FAILED', 'WAIT', 'NOT_CONVERTED', 'MOVE', 'CAPTION', 'RENAME', 'CHANGE'])
+            ) + ['size' => sprintf($text('SIZE'), round($s['max_size'] / 1048576, 1))],
         ] : []);
         $accept = implode(',', array_map(static fn (string $t): string => $t === 'jpg' ? '.jpg,.jpeg' : '.' . $t, $s['types']));
 
         return '<div class="wmu" role="group"' . ($label !== '' ? ' aria-label="' . h($label) . '"' : '')
             . ' data-media-uploader="' . h((string) json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . '">'
             . ($label !== '' ? '<div class="wmu-label">' . h($label) . '</div>' : '')
-            . '<ul class="wmu-list"></ul>'
+            // until the script draws the tiles, and without it: what is saved stays saved
+            . '<ul class="wmu-list">' . implode('', array_map(
+                static fn (array $file): string => '<li hidden><input type="hidden" name="' . h($name . $list) . '" value="' . h($file['path']) . '">'
+                    . ($s['captions'] ? '<input type="hidden" name="' . h($name . '_text' . $list) . '" value="' . h($file['text']) . '">' : '') . '</li>',
+                $files
+            )) . '</ul>'
             . ($may ? '<label class="wmu-drop"><input type="file" accept="' . h($accept) . '"' . ($s['max_files'] > 1 ? ' multiple' : '') . '>'
                 . '<span><b>' . h($text($s['max_files'] > 1 ? 'CHOOSE_MANY' : 'CHOOSE_ONE')) . '</b> ' . h($text('OR_DROP')) . '</span>'
                 . '<small>' . h(implode(' · ', $facts)) . '</small></label>'
@@ -180,6 +216,60 @@ final class MediaUploadArea
             }
         }
         return array_slice(array_values(array_unique($paths)), 0, $this->settings['max_files']);
+    }
+
+    /**
+     * What the form has sent, with the captions, and with the images renamed as
+     * the user wants it: the ending stays, a name that is taken gets a number.
+     * The files have their new names when this returns, so save the result.
+     *
+     *   foreach ($area->items($_POST, 'images') as $image) { … }
+     *
+     * @param array  $post $_POST
+     * @param string $name name of the form field, as for render()
+     * @return list<array{path: string, text: string, from: string}>
+     *         checked like paths(); from: the path before
+     */
+    public function items(array $post, string $name): array
+    {
+        $posted = static fn (string $key): array => array_values((array) ($post[$key] ?? []));
+        $texts  = $posted($name . '_text');
+        $names  = $posted($name . '_name');
+        $items  = [];
+        foreach ($posted($name) as $i => $path) {
+            $from = $this->paths($path)[0] ?? null;
+            if ($from === null || isset($items[$from]) || count($items) >= $this->settings['max_files']) {
+                continue;
+            }
+            $text = $this->settings['captions'] && is_string($texts[$i] ?? null) ? $texts[$i] : '';
+            $items[$from] = [
+                'path' => $from,
+                'text' => mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text)), 0, self::CAPTION),
+                'from' => $from,
+            ];
+            if ($this->settings['rename'] && is_string($names[$i] ?? null) && trim($names[$i]) !== '') {
+                $items[$from]['path'] = $this->renamed($from, trim($names[$i]));
+            }
+        }
+        return array_values($items);
+    }
+
+    /** Rename an image; the new path, or the old one if it does not work. */
+    private function renamed(string $path, string $name): string
+    {
+        if ($name === pathinfo($path, PATHINFO_FILENAME)) {
+            return $path;
+        }
+        for ($i = 0; $i < 100; $i++) {
+            try {
+                return $this->library()?->rename($path, $name . ($i ? '-' . $i : '')) ?? $path;
+            } catch (DomainException $e) {
+                if ($e->getMessage() !== 'ERR_EXISTS') {
+                    break;
+                }
+            }
+        }
+        return $path;
     }
 
     /**
@@ -255,6 +345,9 @@ final class MediaUploadArea
         if (!in_array(strtr(pathinfo($name, PATHINFO_EXTENSION), ['jpeg' => 'jpg']), $s['types'], true)) {
             throw new DomainException('ERR_TYPE');
         }
+        if ($s['max_size'] && $total > $s['max_size']) {
+            throw new DomainException('ERR_SIZE');
+        }
         $library = $this->library();
         if ($library === null) {
             throw new DomainException('ERR_WRITE');
@@ -263,7 +356,7 @@ final class MediaUploadArea
         $answer = (new MediaUpload($library, $owner))->receive(
             $id, $s['folder'], $name, $offset, $total, $piece,
             static function (string $file) use ($s, $name, &$ok): string {
-                ['name' => $new, 'ok' => $ok] = MediaEditor::fit($file, $name, $s['max_width'], $s['max_height'], $s['format'], $s['quality']);
+                ['name' => $new, 'ok' => $ok] = MediaEditor::fit($file, $name, $s['max_width'], $s['max_height'], $s['format'], $s['quality'], $s['crop']);
                 return $new;
             }
         );

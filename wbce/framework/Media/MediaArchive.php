@@ -235,7 +235,7 @@ final class MediaArchive
             if ($stat['size'] < 0 || $total > self::MAX_BYTES || ($total > self::BOMB_BYTES && $total > $packed * self::BOMB_RATIO)) {
                 throw new DomainException('ERR_ZIP_BIG');
             }
-            $dirs = array_map(self::folderName(...), $parts);
+            $dirs = array_map(MediaLibrary::folderName(...), $parts);
             for ($d = count($dirs); $d > 0; $d--) {
                 $folders[strtolower(implode('/', array_slice($dirs, 0, $d)))] = true;
             }
@@ -282,18 +282,9 @@ final class MediaArchive
     /** Create a folder; if the name is taken it gets a number. */
     private function newFolder(string $parent, string $name): string
     {
-        $name = substr(self::folderName($name), 0, 90);
-        for ($i = 0; ; $i++) {
-            try {
-                $path = $this->library->createFolder($parent, $name . ($i ? '-' . $i : ''));
-                $this->made[] = (string) $this->library->absolute($path);
-                return $path;
-            } catch (DomainException $e) {
-                if ($e->getMessage() !== 'ERR_EXISTS' || $i > 9999) {
-                    throw $e;
-                }
-            }
-        }
+        $path = $this->library->createFreeFolder($parent, $name);
+        $this->made[] = (string) $this->library->absolute($path);
+        return $path;
     }
 
     /** Remove what an unfinished unpack() has written, and only that. */
@@ -361,7 +352,7 @@ final class MediaArchive
     {
         $only = count($items) === 1 ? (string) reset($items) : $folder;
         $name = $this->library->file($only)['stem'] ?? basename($only);
-        return ($name === '' ? 'media' : self::folderName($name)) . '.zip';
+        return ($name === '' ? 'media' : MediaLibrary::folderName($name)) . '.zip';
     }
 
     /** Only what the user sees in the library: no hidden or blocked files, no links to elsewhere. */
@@ -421,16 +412,6 @@ final class MediaArchive
     private static function parentOf(string $path): string
     {
         return str_contains($path, '/') ? dirname($path) : '';
-    }
-
-    /** A folder name without a usable character (日本) is called "folder". */
-    private static function folderName(string $name): string
-    {
-        try {
-            return MediaLibrary::cleanName($name, true);
-        } catch (DomainException) {
-            return 'folder';
-        }
     }
 
     /** An empty file in var/, which the web server does not hand out. */

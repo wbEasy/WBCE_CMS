@@ -1,4 +1,4 @@
-/*! litebox 2.1 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
+/*! litebox 2.2 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
 html.lbx-lock{overflow:hidden}
 #litebox{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:8px 8px 0;border:0;background:rgba(0,0,0,.88);color:#eee;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
 #litebox[open]{display:flex;flex-direction:column;animation:lbx-in .3s}
@@ -17,6 +17,8 @@ html.lbx-lock{overflow:hidden}
 .lbx-stage.drag,.lbx-stage.drag img{cursor:grabbing}
 .lbx-stage iframe{width:90cqw;height:100cqh;border:0;background:#fff}
 .lbx-stage iframe.lbx-video{width:min(90cqw,960px,177cqh);height:auto;aspect-ratio:16/9;background:#000}
+.lbx-stage video{max-width:100cqw;max-height:100cqh;background:#000}
+.lbx-stage audio{width:min(90cqw,560px)}
 .lbx-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 20px;min-height:56px;margin:8px -8px 0;padding:0 10px 0 18px;background:linear-gradient(#2a2a2a,#1c1c1c);border-top:1px solid #3a3a3a;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
 .lbx-title{grid-column:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:#ddd}
 .lbx-nav{grid-column:2;display:flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:#141414;box-shadow:inset 0 0 0 1px #333}

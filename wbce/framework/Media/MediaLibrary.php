@@ -75,6 +75,10 @@ final class MediaLibrary
      */
     private const NEVER = 'ph(p\d*|tml?|ps|ar|t)|cgi|fcgi|pl|py|rb|sh|jsp|jspx|asp|aspx|ashx|asmx|cer|cfm|shtml|stm|config|htaccess|htpasswd';
 
+    /** For createFolders(): folders inside each other, folders at once. */
+    private const MAX_DEPTH = 20;
+    private const MAX_FOLDERS = 5000;
+
     /** The media directory, canonical; '' if it does not exist. */
     private string $media;
 
@@ -83,6 +87,9 @@ final class MediaLibrary
 
     /** Module that works in its own folder; its marker does not bind it. */
     private string $module = '';
+
+    /** That folder's first part if it starts with a dot (".my_module"), else ''. */
+    private string $hidden = '';
 
     /** @var array<string, ?array> folder => marker found in exactly this folder */
     private array $markers = [];
@@ -140,9 +147,12 @@ final class MediaLibrary
         if ($owner === '' || self::moduleFolder($folder, $owner, [], $mediaDir, $fullAccess) === null) {
             return null;
         }
-        $library = new self($folder, self::RIGHTS, $mediaDir);
+        $library = new self('', self::RIGHTS, $mediaDir);
+        $first   = self::ownPath($folder, $mediaDir)[1][0] ?? '';
+        $library->hidden = str_starts_with($first, '.') ? $first : '';
         $library->module = $owner;
-        return $library->root === null ? null : $library;
+        $library->root   = $library->locate($folder, $library->media);
+        return $library->root === null || $library->root === $library->media ? null : $library;
     }
 
     /**
@@ -257,6 +267,9 @@ final class MediaLibrary
      * the module's (.dirinfo). A marker that is there already stays as it is, so
      * an administrator may change "allow" in it.
      *
+     * If the first folder starts with a dot (".my_module/$sectionId"), users never
+     * see it: not in the media library and not in the picker.
+     *
      * Only for folders whose files the module manages itself. A folder the user
      * chooses, or one with files the user picks from, must not be marked.
      *
@@ -343,8 +356,10 @@ final class MediaLibrary
             explode('/', str_replace('\\', '/', $folder)),
             static fn (string $p): bool => $p !== '' && $p !== '.'
         ));
-        // never the media directory itself, never outside of it
-        return $media === false || $parts === [] || preg_grep('/^\./', $parts)
+        // never the media directory itself, never outside of it; a dot only in
+        // front of the first folder, which hides it from the users
+        return $media === false || $parts === [] || preg_grep('/^\./', array_slice($parts, 1))
+            || preg_match('/^\.(\W|$)/', $parts[0])
             ? null
             : [str_replace('\\', '/', $media), $parts];
     }
@@ -561,6 +576,75 @@ final class MediaLibrary
     }
 
     /**
+     * The same, but if the name is taken the folder gets a number.
+     *
+     * @throws DomainException
+     */
+    public function createFreeFolder(string $parent, string $name): string
+    {
+        $name = substr(self::folderName($name), 0, 90);
+        for ($i = 0; ; $i++) {
+            try {
+                return $this->createFolder($parent, $name . ($i ? '-' . $i : ''));
+            } catch (DomainException $e) {
+                if ($e->getMessage() !== 'ERR_EXISTS' || $i > 9999) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /**
+     * Create a whole tree, for folders that are uploaded. The top folders are
+     * always new ones; below them, names that differ only in case are one folder.
+     *
+     * @param list<string> $paths "Urlaub", "Urlaub/Strand"; what is above need not be named
+     * @return array<string, string> path as given => path in the library
+     * @throws DomainException
+     */
+    public function createFolders(string $parent, array $paths): array
+    {
+        $this->writable('create', $parent);
+        $plan = [];
+        foreach ($paths as $path) {
+            $parts = explode('/', $path);
+            if (count($parts) > self::MAX_DEPTH || count($plan) > self::MAX_FOLDERS) {
+                throw new DomainException('ERR_FOLDERS');
+            }
+            // "..", hidden folders, empty names
+            if (preg_match('#(^|/)\s*(\.|/|$)#', $path)) {
+                throw new DomainException('ERR_NAME');
+            }
+            for ($i = 1; $i <= count($parts); $i++) {
+                $plan[implode('/', array_slice($parts, 0, $i))] = true;
+            }
+        }
+        $made = $known = [];
+        foreach (array_keys($plan) as $path) {
+            $path = (string) $path;                  // "2026" would be a number
+            $up   = strrpos($path, '/');
+            if ($up === false) {
+                $made[$path] = $this->createFreeFolder($parent, $path);
+                continue;
+            }
+            $dir = $made[substr($path, 0, $up)];
+            $key = strtolower($dir . '/' . self::folderName(substr($path, $up + 1)));
+            $made[$path] = $known[$key] ??= $this->createFolder($dir, self::folderName(substr($path, $up + 1)));
+        }
+        return $made;
+    }
+
+    /** A clean folder name; one without a usable character (日本) becomes "folder". */
+    public static function folderName(string $name): string
+    {
+        try {
+            return self::cleanName($name, true);
+        } catch (DomainException) {
+            return 'folder';
+        }
+    }
+
+    /**
      * Move a received file into a folder and return its path. Never overwrites:
      * if the name is taken, the file becomes name-1, name-2, …
      *
@@ -741,17 +825,154 @@ final class MediaLibrary
     }
 
     /**
-     * Delete a file, or a folder with everything in it. Does not look for uses.
+     * Delete a file, or a folder with everything in it, for good (with a way
+     * back: MediaTrash). Does not look for uses.
      *
      * @throws DomainException
      */
     public function delete(string $path): void
     {
         $full = $this->changeable('delete', $path);
-        if (!$this->erase($full)) {
+        if (!self::eraseTree($full)) {
             throw new DomainException('ERR_DELETE');
         }
         $this->markers = [];
+    }
+
+    // ── Trash and undo (MediaTrash) ─────────────────────────────────────────
+
+    /**
+     * Move a file or folder out of the media directory.
+     *
+     * @internal for MediaTrash
+     * @param string $target absolute path that does not exist yet
+     * @throws DomainException
+     */
+    public function release(string $path, string $target): void
+    {
+        $full = $this->changeable('delete', $path);
+        $this->transfer($full, $target);
+    }
+
+    /**
+     * The opposite: put it back under its former path and return the new one.
+     * Missing folders are created again, a name that is taken gets a number.
+     *
+     * @internal for MediaTrash; $former must come from there, not from the browser
+     * @throws DomainException
+     */
+    public function admit(string $source, string $former): string
+    {
+        $dir   = $this->nearest($former);
+        $isDir = is_dir($source);
+        if (!$this->mayRestore($former) || $dir === null) {
+            throw new DomainException('ERR_RIGHTS');
+        }
+        if (!self::isListed(basename($former), $isDir)) {
+            throw new DomainException('ERR_TYPE');   // blocked in the meantime
+        }
+        $missing = trim(substr(self::parentOf($former), strlen($this->relative($dir))), '/');
+        foreach ($missing === '' ? [] : explode('/', $missing) as $name) {
+            $dir .= '/' . $name;
+            if (!@mkdir($dir)) {
+                throw new DomainException('ERR_WRITE');
+            }
+            change_mode($dir);
+        }
+        $target = $this->freeName($dir, basename($former), $isDir);
+        $this->transfer($source, $target);
+        return $this->relative($target);
+    }
+
+    /**
+     * Whether the user may put something back there: who may delete in the
+     * folder. If the folder is gone too, the nearest one that is left counts.
+     */
+    public function mayRestore(string $former): bool
+    {
+        $dir = $this->nearest($former);
+        return $dir !== null && $this->may('delete', $this->relative($dir));
+    }
+
+    /**
+     * Undo rename() or move(): give an item back its former path.
+     *
+     * @internal $former must come from MediaTrash::moves(), not from the browser
+     * @throws DomainException
+     */
+    public function moveBack(string $path, string $former): string
+    {
+        $full = $this->changeable('rename', $path);
+        $dir  = $this->resolve(self::parentOf($former));
+        if ($dir === null || !is_dir($dir)) {
+            throw new DomainException('FOLDER_GONE');
+        }
+        if ($dir !== dirname($full)) {
+            $this->writable(is_dir($full) ? 'create' : 'upload', self::parentOf($former));
+            $this->refuseInside($full, $dir);
+        }
+        if (!self::isListed(basename($former), is_dir($full))) {
+            throw new DomainException('ERR_TYPE');
+        }
+        $target = $dir . '/' . basename($former);
+        if (file_exists($target) && strcasecmp($target, $full) !== 0) {
+            throw new DomainException('ERR_EXISTS');
+        }
+        $this->relocate($full, $target);
+        return $this->relative($target);
+    }
+
+    /** The folder a path was in, or the nearest one above it that still exists; absolute, null outside of the user's top folder. */
+    private function nearest(string $path): ?string
+    {
+        if ($this->root === null || preg_match('#(^|/)\.#', $path)) {
+            return null;
+        }
+        do {
+            $path = self::parentOf($path);
+            $dir  = $this->resolve($path);
+        } while (($dir === null || !is_dir($dir)) && $path !== '');
+        return $dir !== null && is_dir($dir) ? $dir : null;
+    }
+
+    /** rename(), also between two disks, where PHP can only do it with files. */
+    private function transfer(string $from, string $to): void
+    {
+        $there = @stat(dirname($to))['dev'] ?? null;
+        if (!is_dir($from) || (@stat($from)['dev'] ?? null) === $there) {
+            $this->relocate($from, $to);
+            return;
+        }
+        if (!self::copyTree($from, $to)) {
+            self::eraseTree($to);
+            throw new DomainException('ERR_WRITE');
+        }
+        clearstatcache();
+        $this->markers = [];
+        if (!self::eraseTree($from)) {
+            throw new DomainException('ERR_DELETE');
+        }
+    }
+
+    /** Everything, markers and hidden files too. */
+    private static function copyTree(string $from, string $to): bool
+    {
+        if (!is_dir($from)) {
+            $ok = @copy($from, $to);
+            $ok && @touch($to, (int) @filemtime($from));
+            return $ok;
+        }
+        $ok = @mkdir($to);
+        $ok && change_mode($to);
+        foreach ($ok ? array_diff(@scandir($from) ?: [], ['.', '..']) : [] as $name) {
+            $ok = $ok && self::copyTree($from . '/' . $name, $to . '/' . $name);
+        }
+        return $ok;
+    }
+
+    private static function parentOf(string $path): string
+    {
+        return str_contains($path, '/') ? substr($path, 0, (int) strrpos($path, '/')) : '';
     }
 
     /** The absolute path if the user may change it, and everything in it. */
@@ -846,7 +1067,8 @@ final class MediaLibrary
         }
     }
 
-    private function erase(string $full): bool
+    /** @internal a file, or a folder with everything in it; follows no links */
+    public static function eraseTree(string $full): bool
     {
         if (is_link($full) || !is_dir($full)) {
             return @unlink($full);
@@ -854,7 +1076,7 @@ final class MediaLibrary
         $ok = true;
         foreach (@scandir($full) ?: [] as $name) {
             if ($name !== '.' && $name !== '..') {
-                $ok = $this->erase($full . '/' . $name) && $ok;
+                $ok = self::eraseTree($full . '/' . $name) && $ok;
             }
         }
         return $ok && @rmdir($full);
@@ -932,8 +1154,12 @@ final class MediaLibrary
         if ($path === '') {
             return $base;
         }
-        // "..", and nothing hidden can be reached by its name either
-        if (preg_match('#(^|/)\.|[\x00-\x1F]#', $path)) {
+        // "..", and nothing hidden can be reached by its name either; only a
+        // module gets into its own hidden folder
+        $visible = $this->hidden !== '' && str_starts_with($path . '/', $this->hidden . '/')
+            ? substr($path, strlen($this->hidden) + 1)
+            : $path;
+        if (preg_match('#(^|/)\.|[\x00-\x1F]#', $visible)) {
             return null;
         }
         $full = wbceSafeRelativePath($base, $path);

@@ -4,10 +4,16 @@
  *
  *   do=upload  dir, name, id, offset, total, chunk (file)  one piece of a file
  *   do=mkdir   dir, name                                   a new folder
+ *   do=folders dir, paths (JSON list)                      a tree of new folders, for folders that are
+ *                                                          uploaded; answers with folders: {path: new path}
+ *   do=url     dir, url                                    let the server fetch a file, see MediaFetch
  *   do=rename  items[] (one), name
  *   do=move    items[], dir
  *   do=copy    items[], dir
- *   do=delete  items[]
+ *   do=delete  items[]                                     into the trash, if it is on
+ *   do=back    undo                                        undo a rename or move
+ *   do=restore keys[]                                      put items of the trash back
+ *   do=purge   keys[]                                      delete them for good
  *   do=edit    items[] (one), width, height, steps (JSON), format  a changed copy, see MediaEditor
  *   do=usage   items[]                                     only looks, changes nothing
  *   do=unzip   items[] (one)                               into a new folder next to it; answers with
@@ -23,6 +29,9 @@
  * true, "html": "…", "free": […], "force": true|false}. Only the SuperAdmin may
  * go on, with force=1. For more than one item the answer has "paths", and
  * "message" if some of them failed.
+ *
+ * While the trash is on (MediaTrash::enabled()), rename and move answer with
+ * "undo" for do=back, delete with "trash", the keys for do=restore.
  *
  * Rights for the folder (user rights, home folder, module folders) are decided
  * by MediaLibrary.
@@ -46,7 +55,14 @@ session_write_close();                       // pieces of several files at once
 $text = static fn (string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
 $thumbs = new MediaThumbs($library);
 $archive = new MediaArchive($library, $owner);
-$items  = array_values(array_unique(array_filter((array) ($_POST['items'] ?? []), 'is_string')));
+$trash  = new MediaTrash($library, $owner);
+$list   = static fn (string $key): array => array_values(array_unique(array_filter((array) ($_POST[$key] ?? []), 'is_string')));
+$items  = $list('items');
+$before = [];                                // path now => path before, of what was moved or renamed
+if ($text('do') === 'back') {
+    $before = MediaTrash::enabled() ? $trash->moves($text('undo')) : [];
+    $items  = array_map('strval', array_keys($before));
+}
 
 /** Where the items, and all that is in them, are used; as shown in the dialogs. */
 $usage = static function () use ($admin, $library, $items, $database): array {
@@ -69,8 +85,15 @@ $usage = static function () use ($admin, $library, $items, $database): array {
     ];
 };
 
+/** What went wrong, for the user. @param array<string, list<string>> $errors key of MEDIA_LIBRARY => names */
+$report = static fn (array $errors, int $items): string => implode("\n", array_map(
+    static fn (string $key, array $names): string => ($items > 1 ? implode(', ', $names) . ': ' : '') . L_('MEDIA_LIBRARY:' . $key),
+    array_keys($errors),
+    $errors
+));
+
 /** Do $change with every item unless one is in use. */
-$change = static function (callable $change) use ($admin, $library, $thumbs, $items, $usage, $text): array {
+$change = static function (callable $change) use ($admin, $library, $thumbs, $items, $usage, $text, $report): array {
     if (!$items) {
         throw new DomainException('ERR_GONE');
     }
@@ -83,19 +106,40 @@ $change = static function (callable $change) use ($admin, $library, $thumbs, $it
     $paths = $errors = [];
     foreach ($items as $item) {
         try {
-            $before  = $text('do') === 'copy' ? [] : $library->contents($item);
+            $old     = $text('do') === 'copy' ? [] : $library->contents($item);
             $paths[] = $change($item);
-            array_map($thumbs->remove(...), $before);
+            array_map($thumbs->remove(...), $old);
         } catch (DomainException $e) {
             $errors[$e->getMessage()][] = basename($item);
         }
     }
-    $message = implode("\n", array_map(
-        static fn (string $key, array $names): string => (count($items) > 1 ? implode(', ', $names) . ': ' : '') . L_('MEDIA_LIBRARY:' . $key),
-        array_keys($errors),
-        $errors
-    ));
-    return ['ok' => (bool) $paths, 'paths' => $paths, 'message' => $message];
+    return ['ok' => (bool) $paths, 'paths' => $paths, 'message' => $report($errors, count($items))];
+};
+
+/** The same, and note where the items were. */
+$undoable = static function (callable $move) use ($change, $trash): array {
+    $moves  = [];
+    $answer = $change(static function (string $item) use ($move, &$moves): string {
+        $new = $move($item);
+        if ($new !== $item) {
+            $moves[$new] = $item;
+        }
+        return $new;
+    });
+    return $answer + ($moves && MediaTrash::enabled() ? ['undo' => $trash->note($moves)] : []);
+};
+
+/** Do something with items of the trash; $do returns a path. */
+$fromTrash = static function (callable $do) use ($list, $report): array {
+    $paths = $errors = [];
+    foreach ($list('keys') as $key) {
+        try {
+            $paths[] = $do($key);
+        } catch (DomainException $e) {
+            $errors[$e->getMessage()][] = '';
+        }
+    }
+    return ['ok' => (bool) $paths, 'paths' => $paths, 'message' => $report($errors, 1)];
 };
 
 try {
@@ -109,12 +153,37 @@ try {
             $_FILES['chunk'] ?? []
         ),
         'mkdir'  => ['path' => $library->createFolder($text('dir'), $text('name'))],
-        'rename' => $change(static fn (string $item): string => $library->rename($item, $text('name'))),
-        'move'   => $change(static fn (string $item): string => $library->move($item, $text('dir'))),
+        'folders' => ['folders' => (object) $library->createFolders(
+            $text('dir'),
+            array_filter((array) json_decode($text('paths'), true), 'is_string')
+        )],
+        'url'    => ['path' => (new MediaFetch($library))->fetch($text('url'), $text('dir'))],
+        'rename' => $undoable(static fn (string $item): string => $library->rename($item, $text('name'))),
+        'move'   => $undoable(static fn (string $item): string => $library->move($item, $text('dir'))),
         'copy'   => $change(static fn (string $item): string => $library->copy($item, $text('dir'))),
-        'delete' => $change(static function (string $item) use ($library): string {
-            $library->delete($item);
-            return $item;
+        'delete' => (static function () use ($change, $library, $trash): array {
+            $keys   = [];
+            $answer = $change(static function (string $item) use ($library, $trash, &$keys): string {
+                if (MediaTrash::enabled()) {
+                    $keys[] = $trash->put($item);
+                } else {
+                    $library->delete($item);
+                }
+                return $item;
+            });
+            return $answer + ($keys ? ['trash' => $keys] : []);
+        })(),
+        'back'   => (static function () use ($change, $library, $trash, $before, $text): array {
+            $answer = $change(static fn (string $item): string => $library->moveBack($item, $before[$item]));
+            if ($answer['ok']) {
+                $trash->forget($text('undo'));
+            }
+            return $answer;
+        })(),
+        'restore' => $fromTrash($trash->restore(...)),
+        'purge'  => $fromTrash(static function (string $key) use ($trash): string {
+            $trash->remove($key);
+            return $key;
         }),
         'edit'   => ['paths' => [(new MediaEditor($library))->saveCopy(
             $items[0] ?? '',

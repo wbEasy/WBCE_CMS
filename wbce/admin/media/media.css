@@ -95,6 +95,10 @@
 .mt-node.own .nm i, .mt-dir.own i, .mt-list .own .th.dir, .mt-big.own i { color: #2f8a72; }     /* someone's home folder */
 .mt-node .n { padding: 0 .4rem; color: var(--text-muted); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
 
+/* at the foot of the tree, always in sight */
+.mt .mt-trash-btn { position: sticky; bottom: -1rem; display: flex; align-items: center; gap: .45em; width: 100%; height: 38px; margin-top: .8rem; padding: 0 20px; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface2); color: var(--text-dim); text-align: left; }
+.mt .mt-trash-btn:hover { background: var(--surface3); color: var(--text); }
+
 /* ── Toolbar and path ─────────────────────────────────────────────────────── */
 .mt-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin: 0; padding: .55rem .8rem; border-bottom: 1px solid var(--border); background: var(--surface); }
 .mt .grow { flex: 1; }
@@ -102,6 +106,7 @@
 .mt .mt-seg .b { border-radius: 0; }
 .mt .mt-seg .b:first-child { border-radius: var(--r) 0 0 var(--r); }
 .mt .mt-seg .b:last-child { border-radius: 0 var(--r) var(--r) 0; margin-left: -1px; }
+.mt .mt-seg .mt-more-btn.mt-more-btn { width: 24px; border-left-color: rgba(255, 255, 255, .45); font-size: 11px; }
 .mt-search { position: relative; flex: 8 1 150px; max-width: 300px; }
 .mt .mt-search input { width: 100%; padding: 0 1.9rem; }
 .mt .mt-search input:placeholder-shown { padding-right: .4rem; }
@@ -207,7 +212,8 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt-facts dd small { display: block; color: var(--text-muted); font-size: 11px; }
 .mt-path { display: flex; margin-bottom: .6rem; }
 .mt .mt-path input { flex: 1; min-width: 0; border-radius: var(--r) 0 0 var(--r); font-size: 12px; background: var(--surface3); }
-.mt .mt-path .b { border-left: 0; border-radius: 0 var(--r) var(--r) 0; }
+.mt .mt-path .b { border-left: 0; border-radius: 0; }
+.mt .mt-path .b:last-child { border-radius: 0 var(--r) var(--r) 0; }
 .mt-dim { margin: 0; color: var(--text-muted); }
 .mt .mt-close { display: none; }
 
@@ -243,7 +249,7 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt .mt-menu button { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .38rem .6rem; text-align: left; }
 .mt .mt-menu button:hover, .mt .mt-menu button:focus-visible { background: var(--surface3); }
 .mt-menu span { flex: 1; }
-.mt-menu small { color: var(--text-muted); }
+.mt-menu small { max-width: 220px; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .mt .mt-menu .danger, .mt .mt-menu .danger i { color: var(--danger); }
 .mt .mt-menu hr { height: 0; margin: .3rem 0; border: 0; border-top: 1px solid var(--border); }
 .mt-menu i { color: var(--text-muted); }
@@ -274,6 +280,27 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt-ptree { box-sizing: border-box; height: 230px; margin: 0 0 .8rem; padding: .4rem; overflow: auto; border: 1px solid var(--border); border-radius: var(--r); }
 .mt-node.off { opacity: .45; }
 .mt-node.off .nm { cursor: default; }
+
+/* trash */
+#mt-trash-list ul { max-height: 46vh; margin: 0; padding: 0; overflow: auto; list-style: none; border: 1px solid var(--border); border-radius: var(--r); }
+#mt-trash-list li + li { border-top: 1px solid var(--border); }
+.mt #mt-trash-list label { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .4rem .7rem; font-weight: 400; cursor: pointer; }
+.mt #mt-trash-list li label:hover { background: var(--surface3); }
+#mt-trash-list input { flex: none; margin: 0; }
+#mt-trash-list label i { flex: none; width: 1.2em; color: var(--text-muted); text-align: center; }
+#mt-trash-list label span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#mt-trash-list small { flex: none; color: var(--text-muted); }
+#mt-trash-list span small { display: block; }
+#mt-trash-list > p:first-child { margin-top: 0; }
+#mt-trash-list .mt-tall small { margin-left: auto; }
+#mt-trash-note:empty { display: none; }
+
+.mt .mt-db textarea { box-sizing: border-box; width: 100%; margin: 0; padding: .45rem .6rem; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+.mt .mt-db textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s); }
+
+/* in the backend's notice, outside of the library */
+.toast .mt-undo { margin: 0 22px 0 12px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; font: inherit; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.toast .mt-undo:hover { background: rgba(0, 0, 0, .08); }
 
 /* where a file is used */
 #mt-do-uses:not(:empty) { margin-bottom: 1rem; }
@@ -400,7 +427,7 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 /* ── Little room ──────────────────────────────────────────────────────────── */
 @container mtc (max-width: 760px) {
     .mt .lbl { display: none; }
-    .mt #mt-time-btn, .mt #mt-types-btn, .mt #mt-download, .mt-bar .b[data-can] { width: 32px; padding: 0; }
+    .mt #mt-time-btn, .mt #mt-types-btn, .mt #mt-download, .mt-bar .b[data-can], .mt-bar [data-can] .b { width: 32px; padding: 0; }
     /* the name needs the room more than the type, which its ending shows */
     .mt-list :is(th, td):nth-child(2) { display: none; }
 }

@@ -9,6 +9,8 @@ The classes behind the media library. They load themselves; never `require` them
 | `MediaUpload`     | receives files in pieces                                          | for an upload form of your own    |
 | `MediaEditor`     | turns, crops, shrinks, converts images, effects; always a copy    | optional                          |
 | `MediaArchive`    | packs into a ZIP, unpacks one safely                              | optional                          |
+| `MediaTrash`      | keeps deleted files, restores them; undoes a move                 | optional, instead of deleting     |
+| `MediaFetch`      | fetches a file from an internet address, safely                   | optional, for addresses of users  |
 | `MediaThumbs`     | preview images for the backend                                    | optional, backend only            |
 | `MediaUsage`      | finds where media files are used                                  | optional, before deleting files   |
 

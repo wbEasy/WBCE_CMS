@@ -4,7 +4,8 @@
  *
  * The server side of the media picker: which page opens, and the settings the
  * script needs. That is the core's media library (admin/media/) in a dialog, or
- * elFinder in a popup as long as modules/elfinder exists. This is the ONLY place
+ * elFinder in a popup as long as modules/elfinder exists; several files at once
+ * always come from the media library, which elFinder cannot do. This is the ONLY place
  * in the core that knows the address. Editors and modules never build it themselves —
  * they call WbceMediaPicker.open() (see MediaPicker.js and README.md).
  *
@@ -37,6 +38,12 @@ final class MediaPickerConfig
         if (self::elfinder()) {
             return WB_URL . self::ELFINDER;
         }
+        return self::libraryUrl();
+    }
+
+    /** Address of the media library as a picker, also while elFinder is there; '' without the right. */
+    private static function libraryUrl(): string
+    {
         return (new Admin())->get_permission('media_view') ? ADMIN_URL . '/media/index.php?pick=1' : '';
     }
 
@@ -59,7 +66,13 @@ final class MediaPickerConfig
         foreach ($keys as $js => $key) {
             $i18n[$js] = L_('MEDIA_PICKER:' . $key);
         }
-        return ['bridge' => self::bridgeUrl(), 'popup' => self::elfinder(), 'base' => WB_URL, 'i18n' => $i18n];
+        return [
+            'bridge'  => self::bridgeUrl(),
+            'popup'   => self::elfinder(),
+            'library' => self::libraryUrl(),
+            'base'    => WB_URL,
+            'i18n'    => $i18n,
+        ];
     }
 
     /** The settings as a statement for a <script> block. */

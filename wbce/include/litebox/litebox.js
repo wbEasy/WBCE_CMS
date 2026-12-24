@@ -1,4 +1,4 @@
-/*! litebox 2.1 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
+/*! litebox 2.2 | (c) 2026 Christian M. Stefan (https://www.wbEasy.de) | MIT License */
 /*
  * A lightweight lightbox made to fit the needs of WBCE CMS, above all those of the new
  * media library. It can be used in the frontend just as well.
@@ -33,11 +33,24 @@
   var FRAME = '.iframe,.youtube,.tp_editlink,.itemz_editlink';
   var de = /^de/i.test(document.documentElement.lang || navigator.language);
   var texts = de
-    ? { play: 'Start/Stop', prev: 'Zurück', next: 'Weiter', tab: 'In neuem Tab öffnen', close: 'Schließen', in: 'Vergrößern', out: 'Verkleinern', range: 'Zoom', size: 'Eingepasst oder Originalgröße', error: 'Bild nicht gefunden' }
-    : { play: 'Start/Stop', prev: 'Previous', next: 'Next', tab: 'Open in a new tab', close: 'Close', in: 'Zoom in', out: 'Zoom out', range: 'Zoom', size: 'Fitted or original size', error: 'Image not found' };
-  var d, stage, source, busy, on = {}, set = [], own = [], i = 0, timer, playing, sx, sy, left, top, down, moved, tx = null, pinch = null, range, fit = 1;
+    ? { play: 'Start/Stop', prev: 'Zurück', next: 'Weiter', tab: 'In neuem Tab öffnen', close: 'Schließen', in: 'Vergrößern', out: 'Verkleinern', range: 'Zoom', size: 'Eingepasst oder Originalgröße', error: 'Bild nicht gefunden', media: 'Diese Datei lässt sich hier nicht abspielen' }
+    : { play: 'Start/Stop', prev: 'Previous', next: 'Next', tab: 'Open in a new tab', close: 'Close', in: 'Zoom in', out: 'Zoom out', range: 'Zoom', size: 'Fitted or original size', error: 'Image not found', media: 'This file cannot be played here' };
+  var d, stage, source, busy, on = {}, set = [], own = [], i = 0, timer, playing, first, sx, sy, left, top, down, moved, tx = null, pinch = null, range, fit = 1;
 
   function q(s) { return d.querySelector(s); }
+  /** What a file is played with; the ending decides if the item does not say. */
+  function player(a) {
+    if (a.iframe) return '';
+    if (a.type) return /^(video|audio)$/.test(a.type) ? a.type : '';
+    return /\.(mp4|webm|m4v|mov|ogv)([?#]|$)/i.test(a.href) ? 'video' : /\.(mp3|wav|ogg|m4a|flac|aac)([?#]|$)/i.test(a.href) ? 'audio' : '';
+  }
+  function media() { return stage.querySelector('video,audio'); }
+  /** Empty the stage; a player that is only removed would go on loading. */
+  function clear() {
+    var m = media();
+    stage.textContent = '';
+    if (m) { m.pause(); m.removeAttribute('src'); m.load(); }
+  }
   function zoomed() { return stage.classList.contains('zoom'); }
   // rel values like nofollow or noopener do not make a group
   function group(a) {
@@ -79,7 +92,9 @@
         e.preventDefault();
         zoomBy(by);
       }
-      if (e.target === range) return;
+      var m = media();
+      if (e.target === range || e.target === m) return;     // there the arrow keys wind
+      if (e.key === ' ' && m && e.target === d) { e.preventDefault(); m.paused ? m.play() : m.pause(); }
       if (e.key === 'ArrowLeft') step(-1);
       if (e.key === 'ArrowRight') step(1);
     });
@@ -105,7 +120,7 @@
       else if (e.target.tagName === 'IMG') click(e);
     });
     stage.addEventListener('touchstart', function (e) {
-      tx = e.touches.length === 1 && !zoomed() ? e.touches[0].clientX : null;
+      tx = e.touches.length === 1 && !zoomed() && e.target !== media() ? e.touches[0].clientX : null;
       var img = stage.querySelector('img');
       if (e.touches.length !== 2 || !img) return;
       e.preventDefault();
@@ -138,7 +153,7 @@
     if (!busy) return;
     busy = false;
     clearTimeout(timer);
-    stage.textContent = '';
+    clear();
     document.documentElement.classList.remove('lbx-lock');
     if (on.close) on.close(set[i], i);
   }
@@ -218,15 +233,16 @@
     if (typeof source === 'function') set = source();   // the list may have grown
     if (set.length < 2) return;
     i = (i + n + set.length) % set.length;
+    first = false;
     show();
   }
 
   function show() {
-    var a = set[i], href = a.href, many = set.length > 1, slide = many && a.slide, node;
+    var a = set[i], href = a.href, many = set.length > 1, slide = many && a.slide, plays = player(a), node;
     clearTimeout(timer);
     stage.classList.remove('zoom');
-    stage.textContent = '';
-    q('.lbx-zoom').hidden = !!a.iframe;
+    clear();
+    q('.lbx-zoom').hidden = !!(a.iframe || plays);
     q('.lbx-size').textContent = '';
     q('.lbx-title').textContent = a.title || '';
     q('.lbx-tab').href = href;
@@ -248,6 +264,21 @@
       stage.appendChild(node);
       return;
     }
+    if (plays) {
+      node = document.createElement(plays);
+      node.controls = true;
+      node.playsInline = true;
+      node.autoplay = first;                                // it was clicked; not while paging
+      node.onloadedmetadata = function () { stage.classList.remove('wait'); };
+      node.onerror = function () {
+        if (!stage.contains(node)) return;
+        stage.classList.remove('wait');
+        stage.textContent = texts.media;
+      };
+      node.src = href;
+      stage.appendChild(node);
+      return;
+    }
     node = new Image();
     node.alt = a.title || '';
     node.draggable = false;
@@ -259,7 +290,7 @@
       if (slide) play();
       if (many) [1, set.length - 1].forEach(function (n) {   // the neighbours, so that paging is quick
         var b = set[(i + n) % set.length];
-        if (!b.iframe) new Image().src = b.href;
+        if (!b.iframe && !player(b)) new Image().src = b.href;
       });
     };
     node.onerror = function () {
@@ -273,7 +304,7 @@
   }
 
   /**
-   * items:   [{ href, title, iframe, slide }], or a function that returns such a list and is asked again on every step
+   * items:   [{ href, title, iframe, slide, type }], or a function that returns such a list and is asked again on every step
    * options: { show: function (item, index), close: function (item, index), showTranspBg: true|false,
    *            buttons: [{ icon: '<i …>', title, click: function (item, index), show: function (item, index) → bool }] }
    */
@@ -284,7 +315,7 @@
     if (!set.length) return;
     i = Math.max(0, Math.min(index || 0, set.length - 1));
     on = options || {};
-    playing = busy = true;
+    playing = busy = first = true;
     ownButtons();
     if (!d.open) d.showModal();
     d.focus();                                            // not the first button: Enter would press it
