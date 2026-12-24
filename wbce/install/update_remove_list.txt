@@ -26,8 +26,7 @@
 [ACCOUNT]/template.html
 [ACCOUNT]/template.php
 
-# Admin/media
-[ADMIN]/media/browse.php
+# Admin/media — browse.php and thumb.php are files of the media library again (1.7.0)
 [ADMIN]/media/create.php
 [ADMIN]/media/delete.php
 [ADMIN]/media/dse.php
@@ -40,7 +39,6 @@
 [ADMIN]/media/rename2.php
 [ADMIN]/media/resize_img.php
 [ADMIN]/media/setparameter.php
-[ADMIN]/media/thumb.php
 [ADMIN]/media/upload.php
 [ADMIN]/preferences/details.php
 [ADMIN]/preferences/email.php
