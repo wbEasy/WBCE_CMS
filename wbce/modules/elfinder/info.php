@@ -13,7 +13,7 @@
 $module_directory = 'elfinder';
 $module_name = 'elFinder';
 $module_function = 'tool';
-$module_version = '2.1.69.1';
+$module_version = '2.1.70';
 $module_platform = '1.6.0';
 $module_author = 'WBCE';
 $module_license = 'Modul under GPL, elFinder under BSD';
@@ -23,6 +23,14 @@ $module_level = 'core';
 
 /**
  * Version history
+ * 2.1.70 - security update of elfinder, now elFinder 2.1.70 (up to here the
+ *            module contained 2.1.68, 2.1.69 had no changes to the functionality):
+ *            https://github.com/Studio-42/elFinder/compare/2.1.68...2.1.70
+ *            ZIP extraction bypassed the MIME filter (CVE-2026-81891), netmount
+ *            without CSRF token (CVE-2026-81890), SSRF through URL uploads on
+ *            servers without cURL (CVE-2026-81889), postMessage origin check
+ *            and DOM XSS in the client. Upload by URL needs PHP cURL now
+ *          - RequireJS 2.3.8 instead of 2.3.6 (CVE-2024-38999)
  * 2.1.69.1 - thumbnails moved from var/modules/elfinder/.tmb to
  *            temp/modules/elfinder/thumbs: var/ is closed for web access without
  *            exceptions now
