@@ -1,196 +1,212 @@
-## Allgemein
+# News with Images
 
-News with images (kurz: NWI) ermöglicht das Erstellen von News-Seiten bzw. -Beiträgen und bietet u.a. folgende Funktionen:
+News with Images (NWI for short) makes it easy to create news pages and posts. Among other things it offers:
 
-*   Beitragsbild
-*   integrierte Bildergalerie (Masonry oder Fotorama)
-*   optionaler 2\. Inhaltsbereich
-*   Sortieren von Beiträgen mit Drag & Drop
-*   Verschieben/Kopieren von Beiträgen zwischen Gruppen und Abschnitten
-*   Import von Beiträgen und Einstellungen aus dem Modul "Topics" sowie "News" ("klassisches Newsmodul" bis Version 3.5.12)
+- a preview image for each post
+- a built-in picture gallery (Fotorama, Masonry or Lightcase)
+- an optional second content area
+- sorting posts by date or by drag & drop
+- moving and copying posts between groups and sections
+- importing posts and settings from the modules "Topics" and "News" (the classic news module up to version 3.5.12)
+- an RSS feed: `https://www.example.com/modules/news_img/rss.php?section_id=XX&page_id=YY` (replace the domain, XX and YY with the actual values)
 
-## Download
+## Requirements and installation
 
-Das Modul ist ab WBCE CMS 1.4 ein Coremodul und standardmäßig installiert. Darüber hinaus ist der Download im [WBCE CMS Add-On Repository](https://addons.wbce.org) verfügbar.
+NWI is a core module of WBCE CMS and installed by default. This version needs WBCE CMS 1.7 or newer.
 
-## Lizenz
+To update it, download the new version from the [WBCE CMS Add-On Repository](https://addons.wbce.org) and install it like any other module via *Add-ons > Modules*.
 
-NWI steht unter der [GNU General Public License (GPL) v3.0](http://www.gnu.org/licenses/gpl-3.0.html).
+## Creating and editing posts
 
-## Systemvoraussetzungen
+### Getting started
 
-* WBCE v1.4.2 oder neuer
-* **PHP 7.1** oder neuer
+1. Create a new page with "News with Images".
+2. Click *Add post*. To edit an existing post, click its title.
+3. Fill in the title and the other fields, and select images if you like.
+4. Click *Save* or *Save and go back*. With *Save* the post stays open, so you can go on writing.
+5. Repeat steps 2 to 4 a few times and look at the result in the frontend.
 
-## Installation/Update
+NWI can be combined with other modules on a page or in a block. As with any module that creates its own detail pages, the result may differ from what you expect.
 
-1.  Sofern erforderlich, aktuelle Version aus dem [AOR](https://addons.wbce.org) herunterladen
-2.  Wie jedes andere WBCE-Modul auch über Erweiterungen > Module installieren bzw. aktualisieren
+> **Note:** Use only one "News with Images" section per page.
 
-## Beiträge erstellen und bearbeiten
+### Images in a post
 
-### Loslegen und Schreiben
+Each post can have a preview image, shown on the overview page and, if you like, in the post view. You can also add any number of images, which are shown as a gallery. The gallery script is set for all posts in the settings of the section.
 
-1.  Ggfs. eine neue Seite mit "News with Images" anlegen (Von der Funktionsweise ist es vorgehen, dass pro Seite nur ein "News with Images" Abschnitt vorhanden sein soll).
-2.  Um einen neuen Beitrag zu erstellen, auf die Schaltfläche "Beitrag verfassen" klicken. Zum Bearbeiten des Inhalts eines vorhandenen Beitrags auf dessen Titel klicken.
-3.  Überschrift und ggf. weitere Felder ausfüllen, ggf. Bilder auswählen. Die Funktion der Eingabefelder ist wohl selbsterklärend.
-4.  Auf "Speichern" oder "Speichern und zurück" klicken
-5.  Schritte 2\. - 4\. ein paar Mal wiederholen und sich das ganze im Frontend anschauen
+Select images with the button or drag them into the field; they are uploaded at once. File name and description can be changed below each image. Change the order by dragging the images or with the arrow keys on the handle at the top left; × removes an image. All changes only take effect when the post is saved.
 
-Grundsätzlich kann NWI mit anderen Modulen auf einer Seite bzw. in einem Block kombiniert werden, es kann dann aber wie bei jedem Modul, das eigene Detailseiten generiert, zu Ergebnissen kommen, die nicht dem Erwarteten/Erwünschten entsprechen.
+Existing files are not overwritten. If the name is taken, the new file gets a number (`image.jpg`, `image-1.jpg` and so on).
 
-### Bilder im Beitrag
+On upload, images are scaled down to the configured size, turned upright (photos from phones) and converted if you want, see [Gallery and image settings](#gallery-and-image-settings).
 
-Für jeden Beitrag kann ein Beitragsbild hinterlegt werden, das auf der Übersichtsseite und ggfs. der Beitragsseite angezeigt wird. Darüber hinaus ist es möglich, beliebig viele Bilder zu einem Beitrag zu hinterlegen, die als Bildergalerie angezeigt werden. Die Galeriedarstellung erfolgt entweder als Fotorama-Galerie (Thumbnails, Bild über die gesamte Breite) oder als Masonry-Galerie (Bildermosaik).
+**Editing:** the pencil next to the image (gallery: at the bottom right of the image) opens the image editor: turn, mirror, crop, shrink, effects. For this, the original is kept beside the image, at most 2560 pixels wide or high: `image.webp` has `image__original.webp`. Every edit starts from the original, and the result replaces the image right away, without saving the post. Saving without a change brings the original back. Posts copied from this one show the same preview image and change with it.
 
-Welches Galeriescript verwendet wird, wird für alle Beiträge in den Einstellungen des jeweiligen Abschnitts festgelegt.
+The preview image only exists in the configured size. If you need it in different sizes, set the largest one and scale it down with CSS.
 
-Bilder über den Button auswählen oder in das Feld ziehen; sie werden sofort hochgeladen. Darunter lassen sich Dateiname und Beschreibung ändern. Die Reihenfolge ändert man durch Ziehen der Bilder oder mit den Pfeiltasten auf dem Griff oben links, × entfernt ein Bild. Alle Änderungen gelten erst, wenn der Beitrag gespeichert wird.
+Images are managed in the post only, not in the WBCE media administration. Otherwise NWI does not "know" which images belong where.
 
-Vorhandene Dateien werden nicht überschrieben. Gibt es den Namen schon, bekommt die neue Datei eine Nummer (bild.jpg, bild-1.jpg usw.)
+### Groups
 
-Beim Hochladen werden die Bilder auf die eingestellte Größe verkleinert, aufrecht gedreht (Handyfotos) und auf Wunsch umgewandelt, siehe *Bild-Konvertierung beim Upload* in den Einstellungen. Die ursprüngliche Datei wird nicht aufgehoben.
+Posts can be assigned to groups. This gives you overview pages on one topic: add the parameter `?g=GROUP_ID` to the URL of the NWI page, e.g. `news.php?g=2`.
 
-Die Verwaltung der Bilder erfolgt nur über den Beitrag, nicht über die WBCE-Medienverwaltung, da NWI sonst nicht "weiß", wo welche Bilder hingehören/fehlen usw.
+A post belongs to one group only. Single or multiple posts can be copied or moved from one group to another.
 
-### Gruppen
+### Tags
 
-Beiträge können Gruppen zugeordnet werden. Dies ermöglicht, themenspezifische Übersichtsseiten zu generieren. Diese können dann über die URL der NWI-Seite mit dem Parameter g?=GROUP_ID, also z.B. news.php?g=2 angesteuert werden.
+*Expert mode only.*
 
-Ein Beitrag kann immer nur einer Gruppe zugeordnet sein.
+Posts can have one or more tags. Depending on the configuration they appear in the frontend on the overview and/or in the post view. Each one links to the overview of all posts with that tag.
 
-Einzelne oder mehrere Beiträge können von einer Gruppe in eine andere kopiert und verschoben werden.
+Tags are created for the whole section on the *Tags* tab and then selected in the post. They can be changed later and can have a color of their own. Pick the color right in the list. Global tags are available in all NWI sections, also on other pages.
 
-### Stichworte
+### Second block
 
-Diese Funktion steht nur zur Verfügung, wenn bei den Einstellungen der "Expertenmodus" aktiviert wurde und Stichworte angelegt wurden.
+*Expert mode only, and if "Use second block" is switched on.*
 
-Beiträge können einem oder mehreren Stichworten zugeordnet werden. Diese Stichworte werden dann je nach Konfiguration im Frontend auf der Beitragsübersicht und/oder der Detailansicht angezeigt und sind jeweils mit der Übersicht aller Beiträge zu diesem Stichwort verlinkt.
+If the template supports it, content can appear in a second block (e.g. a sidebar). It shows the text entered for the second block in the post. If there is none, the content from the settings appears, which may contain placeholders for the preview image, the short text and so on.
 
-Stichworte aus der Beitragsübersicht heraus zentral für alle Beiträge im Abschnitt zur Verfügung gestellt (Reiter "Stichworte") und können dann in der Beitrags-Detailansicht ausgewählt werden.
+> **Attention:** If you switch off the second block, its content in the settings is lost the next time the settings are saved. Changing to default mode does not affect it.
 
-Globale Stichworte stehen in allen NWI-Abschnitten zur Verfügung, also auch auf anderen Seiten des Auftritts.
+### Import
 
-### 2\. Block
+As long as the section has no post yet, posts can be imported from other NWI sections, News 3.x and Topics. The settings are imported too. If "Additional Images" was used in Topics, some manual work remains.
 
-Diese Funktion steht nur zur Verfügung, wenn bei den Einstellungen der "Expertenmodus" aktiviert wurde und die Verwendung des 2\. Blocks aktiviert ist.
+### Copying and moving posts
 
-Sofern vom Template unterstützt, können Inhalte in einem zweiten Block (z.B. einer Randspalte) dargestellt werden. Dabei kann es sich entweder um bei den Einstellungen hinterlegte, wiederkehrende Inhalte handeln, beitragsspezifische Inhalte (Beitragsbild, Anreißertext o.ä.) oder direkt im Beitrag hinterlegte Texte, die im Eingabefeld für den 2\. Block eingetragen wurden.
+On the overview in the backend, marked posts can be copied within a section, or copied or moved to another section (also on another page). Copied posts are not active at first, so they are not visible in the frontend.
 
-### Importfunktion
+### Deleting posts
 
-So lange noch kein Beitrag im jeweiligen NWI-Abschnitt erstellt wurde, können Beiträge aus anderen NWI-Abschnitten, News 3.x sowie Topics automatisch importiert werden. Die Seiteneinstellungen werden mit übernommen. Beim Import von Topics-Beiträgen sind aber noch manuelle Nacharbeiten erforderlich, sofern bei Topics die "Additional Images"-Funktion genutzt wurde.
+On the overview you can delete single posts or all marked ones. Once confirmed they are **gone for good**; there is **no** trash.
 
-### Beiträge kopieren / verschieben
+## Settings
 
-Aus der Beitragsübersicht im Backend heraus können einzelne, mehrere markierte oder alle (markierten) Beiträge innerhalb eines Abschnitts kopiert oder zwischen unterschiedlichen Abschnitten (auch auf unterschiedlichen Seiten) kopiert oder verschoben werden. Kopierte Beiträge sind stets zunächst im Frontend nicht sichtbar (Auswahl Aktiv: "nein").
+### Expert mode
 
-### Beiträge löschen
+Expert mode shows additional fields: in the settings (second block and image loop, among others), on the overview (tags) and in the post (tags, second block).
 
-Aus der Beitragsübersicht können einzelne, mehrere markierte oder alle (markierten) Beiträge gelöscht werden. Nach der Bestätigung der Rückfrage sind die betreffenden Beiträge unwiderruflich **VERNICHTET**, es gibt **keinen** Papierkorb!
+The switch takes effect at once. Other changes to the settings stay in their fields and are saved with *Save*. In default mode the hidden settings keep their values.
 
-## Einstellungen
+### Overview page settings
 
-### Expertenmodus
+- **Order by**: order of the posts on the overview in the frontend, in the list of posts in the backend, and for the links to the previous and next post.
+  - *Own order*: as in the list of posts. Only then can the posts be sorted there by dragging them.
+  - *Start date*: newest or oldest first. Posts without a start date come last.
+  - *End date*: earliest or latest first. Posts without an end date come last.
+  - *Last edited*: the post saved last comes first.
+  - *Created*: the post created last comes first.
+- **Posts per page**: how many posts one page of the overview shows, up to 100 in steps of 5. 0 = all on one page.
+- **Header, post loop, footer**: HTML code for the output. Placeholders are written in square brackets.
+- **Resize preview image to**: width and height of the preview image in pixels. Existing images are **not** recalculated after a change, so it is best to decide on a size beforehand.
 
-Wird der "Expertenmodus" aktiviert, so stehen zusätzliche Eingabefelder bei den Einstellungen (2\. Block), in der Beitragsübersicht (Stichworte) sowie Beitragsdetailansicht (Stichwortzuweisung, 2\. Block) zur Verfügung.
+#### Placeholders in header and footer
 
-**Achtung:** Beim Wechsel zwischen aktiviertem und deaktivierten Expertenmodus erfolgt jeweils die Rückkehr zur Beitragsübersicht, andere Änderungen an den Einstellungen werden dabei **nicht** gespeichert.
+| Placeholder | Meaning |
+|---|---|
+| `[PREVIOUS_PAGE_LINK]` | "Previous page", linked (if the overview is split over several pages) |
+| `[PREVIOUS_LINK]` | "Previous", linked |
+| `[NEXT_PAGE_LINK]` | "Next page", linked |
+| `[NEXT_LINK]` | "Next", linked |
+| `[OF]`, `[OUT_OF]` | "x of y" |
+| `[DISPLAY_PREVIOUS_NEXT_LINKS]` | `visible` or `hidden`, depending on whether the overview has several pages |
 
-### Übersichtsseite
+#### Placeholders in the post loop
 
-*   **Sortierung**: Festlegung der Reihenfolge der Beiträge (Benutzerdefiniert = manuelle Festlegung, Beiträge erscheinen so, wie sie im Backend angeordnet werden; Startdatum / Ablaufdatum / eingetragen (=Erstelldatum) / Eintrags-ID: jeweils absteigend nach entsprechendem Kriterium)
-*   **Nachrichten pro Seite**: Auswahl, wie viele Einträge (Teaserbild/Text) pro Seite angezeigt werden sollen
-*   **Kopfzeile, Beitrag Schleife, Fußzeile**: HTML-Code zur Formatierung der Anzeige
-*   **Vorschaubild Größe ändern auf** Breite/Höhe des Bildes in Pixeln. Bei Änderungen erfolgt **keine** automatische Neuberechnung, es ist also sinnvoll, sich im voraus Gedanken über die gewünschte Größe zu machen und dann den Wert nicht mehr zu ändern.  
-    Das Beitragsbild steht **nur** in der angegebenen Auflösung zur Verfügung. Soll es in verschiedenen Größen (klein auf der Übersichtsseite, größer auf der Beitragsseite) verwendet werden, die Bildgröße auf den Wert für die größere Darstellung setzen und das Bild auf der Übersichtsseite per CSS verkleinern.
+| Placeholder | Meaning |
+|---|---|
+| `[PAGE_TITLE]` | headline of the page |
+| `[GROUP_ID]` | ID of the post's group, `0` without a group |
+| `[GROUP_TITLE]` | title of the group, empty without a group |
+| `[GROUP_IMAGE]` | image of the group (`<img src="…">`), empty without a group |
+| `[GROUP_IMAGE_URL]` | URL of the group image |
+| `[DISPLAY_GROUP]` | `inherit` or `none` |
+| `[TITLE]` | title (headline) of the post |
+| `[IMAGE]` | preview image (`<img src="…">`) |
+| `[DISPLAY_IMAGE]` | `inherit` or `none` |
+| `[SHORT]` | short text |
+| `[CONTENT_LONG]` | long text |
+| `[LINK]` | link to the post view |
+| `[HREF]` | link to the post view including the attribute, e.g. `href="post.php"`. Empty without long text and gallery, so `<a [HREF]>…</a>` is only clickable if there is more to see |
+| `[AOPEN]` | the complete tag `<a href="post.php">` if there is a long text or a gallery, otherwise empty |
+| `[ACLOSE]` | the closing `</a>` for `[AOPEN]` |
+| `[TEXT_READ_MORE]` | "Read more" |
+| `[SHOW_READ_MORE]` | `visible` or `hidden` |
+| `[MODI_DATE]` | date of the last change |
+| `[MODI_TIME]` | time of the last change |
+| `[CREATED_DATE]` | date the post was created |
+| `[CREATED_TIME]` | time the post was created |
+| `[PUBLISHED_DATE]` | start date |
+| `[PUBLISHED_TIME]` | start time |
+| `[USER_ID]` | ID of the author |
+| `[USERNAME]` | user name of the author |
+| `[DISPLAY_NAME]` | display name of the author |
+| `[EMAIL]` | email address of the author |
+| `[TAGS]` | tags of the post as formatted links |
+| `[TAGLIST]` | tags of the post as plain text, separated by commas |
 
-Erlaubte Platzhalter:
+### Post settings
 
-#### Kopfzeile/Fußzeile
+**Post header, post content, post footer and block 2** contain the HTML code for the output of a single post.
 
-*   [NEXT_PAGE_LINK] "Nächste Seite", verlinkt zur nächsten Seite (bei Aufteilung der Übersichtsseite auf mehrere Seiten),
-*   [NEXT_LINK], "Nächste", s.o.,
-*   [PREVIOUS_PAGE_LINK], "Vorherige Seite", s.o.,
-*   [PREVIOUS_LINK],"Vorherige", s.o.,
-*   [OUT_OF], [OF], "x von y",
-*   [DISPLAY_PREVIOUS_NEXT_LINKS] "hidden" / "visible", je nach dem, ob Paginierung erforderlich ist
-*   [BACK] URL der News-Übersichtsseite
-*   [TEXT_BACK] "Zurück zur Übersicht"
+#### Placeholders in post header, post footer and block 2
 
-    #### Beitrag Schleife
+| Placeholder | Meaning |
+|---|---|
+| `[PAGE_TITLE]` | headline of the page |
+| `[GROUP_ID]` | ID of the post's group, `0` without a group |
+| `[GROUP_TITLE]` | title of the group, empty without a group |
+| `[GROUP_IMAGE]` | image of the group (`<img src="…">`), empty without a group |
+| `[GROUP_IMAGE_URL]` | URL of the group image |
+| `[DISPLAY_GROUP]` | `inherit` or `none` |
+| `[TITLE]` | title (headline) of the post |
+| `[IMAGE]` | preview image (`<img src="…">`) |
+| `[DISPLAY_IMAGE]` | `inherit` or `none` |
+| `[IMAGE_URL]` | URL of the preview image, e.g. `https://example.com/media/.news_img/image.jpg` |
+| `[CONTENT_SHORT]` | short text |
+| `[MODI_DATE]` | date of the last change |
+| `[MODI_TIME]` | time of the last change |
+| `[CREATED_DATE]` | date the post was created |
+| `[CREATED_TIME]` | time the post was created |
+| `[PUBLISHED_DATE]` | start date |
+| `[PUBLISHED_TIME]` | start time |
+| `[USER_ID]` | ID of the author |
+| `[USERNAME]` | user name of the author |
+| `[DISPLAY_NAME]` | display name of the author |
+| `[EMAIL]` | email address of the author |
+| `[TAGS]` | tags of the post as formatted links |
+| `[TAGLIST]` | tags of the post as plain text, separated by commas |
+| `[BACK]` | URL of the overview page |
+| `[TEXT_BACK]` | "Back" |
+| `[PREVIOUS_PAGE_LINK]`, `[NEXT_PAGE_LINK]` | link to the previous or next post |
+| `[DISPLAY_PREVIOUS_NEXT_LINKS]` | `visible` if there is a previous or next post, otherwise `hidden` |
 
-*   [PAGE_TITLE] Überschrift der Seite,
-*   [GROUP_ID] ID der Gruppe, der der Beitrag zugeordnet ist, bei Beiträgen ohne Gruppe "0"
-*   [GROUP_TITLE] Titel der Gruppe, der der Beitrag zugeordnet ist, bei Beiträgen ohne Gruppe "",
-*   [GROUP_IMAGE] Bild (<img src.../>) der Gruppe, der der Beitrag zugeordnet ist, bei Beiträgen ohne Gruppe "",
-*   [DISPLAY_GROUP] _inherit_ oder _none_,
-*   [DISPLAY_IMAGE] _inherit_ oder _none_,
-*   [TITLE] Titel (Überschrift) des Beitrags,
-*   [IMAGE] Beitragsbild (<img src=... />),
-*   [SHORT] Kurztext,
-*   [LINK] Link zur Beitrags-Detailansicht,
-*   [MODI_DATE] Datum der letzten Änderung des Beitrags,
-*   [MODI_TIME] Zeitpunkt (Uhrzeit) der letzten Änderung des Beitrags,
-*   [CREATED_DATE] Datum, wann der Beitrag erstellt wurde,
-*   [CREATED_TIME] Uhrzeit, zu der der Beitrag erstellt wurde,
-*   [PUBLISHED_DATE] Startdatum,
-*   [PUBLISHED_TIME] Startuhrzeit,
-*   [USER_ID] ID des Erstellers des Beitrags,
-*   [USERNAME] Benutzername des Erstellers des Beitrags,
-*   [DISPLAY_NAME] Anzeigename des Erstellers des Beitrags,
-*   [EMAIL] Mailadresse des Erstellers des Beitrags,
-*   [TEXT_READ_MORE] "Details anzeigen",
-*   [SHOW_READ_MORE], _hidden_ oder _visible_,
-*   [GROUP_IMAGE_URL] URL des Gruppen-Bildes,
-*   [CONTENT_LONG] Langtext
+#### Placeholders in the post content
 
-### Beitragsansicht
+| Placeholder | Meaning |
+|---|---|
+| `[CONTENT]` | complete content: short and long text |
+| `[CONTENT_SHORT]` | short text |
+| `[CONTENT_LONG]` | long text |
+| `[IMAGES]` | images of the gallery (HTML) |
+| `[IMAGE_URL]` | URL of the preview image, e.g. `https://example.com/media/.news_img/image.jpg` |
+| `[TAGS]` | tags of the post as formatted links |
+| `[TAGLIST]` | tags of the post as plain text, separated by commas |
 
-*   **Nachrichten-Kopfzeile, -Inhalt, -Fußzeile, Block 2**: HTML-Code zur Formatierung der Anzeige
+### Gallery and image settings
 
-Erlaubte Platzhalter:
+- **Image gallery**: the gallery script. Your own changes to the gallery code are lost when you switch to another one.
+- **Image conversion on upload**: whether new images are converted to WebP or AVIF. Only what the server can do is offered. Existing images stay as they are.
+- **Image loop**: HTML code for a single image. It has to match the gallery script.
+- **Max. image size in kilobytes**: file size allowed per image.
+- **Resize gallery images to / Thumbnail size**: width and height in pixels. Existing images are **not** recalculated after a change.
+- **Show thumb in the list of posts**: shows the preview image in front of the title in the backend, and a neutral picture for posts without one. With the mouse over it the image is shown larger, a click opens it in the litebox. It does not affect the frontend.
+- **Crop**: if the aspect ratio does not match, the overlap of the longer edge is cut off.
 
-#### Nachrichten-Kopfzeile, Nachrichten-Fußzeile, Block 2
+### Presentation / View
 
-*   [PAGE_TITLE] Überschrift der Seite,
-*   [GROUP_ID] ID der Gruppe, der der Beitrag zugeordnet ist, bei Beiträgen ohne Gruppe "0"
-*   [GROUP_TITLE] Titel der Gruppe, der der Beitrag zugeordnet ist, bei Beiträgen ohne Gruppe "",
-*   [GROUP_IMAGE] Bild (<img src.../>) der Gruppe, der der Beitrag zugeordnet ist, bei Beiträgen ohne Gruppe "",
-*   [DISPLAY_GROUP] _inherit_ oder _none_,
-*   [DISPLAY_IMAGE] _inherit_ oder _none_,
-*   [TITLE] Titel (Überschrift) des Beitrags,
-*   [IMAGE] Beitragsbild (<img src=... />),
-*   [IMAGE_URL] URL des Beitragsbilds (https://example.com/media/.news_img/filename.jpg),
-*   [CONTENT_SHORT] Kurztext,
-*   [MODI_DATE] Datum der letzten Änderung des Beitrags,
-*   [MODI_TIME] Zeitpunkt (Uhrzeit) der letzten Änderung des Beitrags,
-*   [CREATED_DATE] Datum, wann der Beitrag erstellt wurde,
-*   [CREATED_TIME] Uhrzeit, zu der der Beitrag erstellt wurde,
-*   [PUBLISHED_DATE] Startdatum,
-*   [PUBLISHED_TIME] Startuhrzeit,
-*   [USER_ID] ID des Erstellers des Beitrags,
-*   [USERNAME] Benutzername des Erstellers des Beitrags,
-*   [DISPLAY_NAME] Anzeigename des Erstellers des Beitrags,
-*   [EMAIL] Mailadresse des Erstellers des Beitrags
+*Expert mode only.* Selects one of the views that come with the module. After saving, the markup of post loop and post view is adjusted.
 
-#### Nachrichten-Inhalt
+## License
 
-*   [CONTENT] kompletter Beitragsinhalt (SHORT+LONG) (HTML)<,/li>
-*   [IMAGES] Bilder / Galerie-HTML,
-*   [IMAGE_URL] URL des Beitragsbilds (https://example.com/media/.news_img/filename.jpg),
-*   [CONTENT_SHORT] Kurztext,
-*   [CONTENT_LONG] Langtext
-
-### Galerie-/Bild-Einstellungen
-
-*   **Bildergalerie**: Auswahl des zu verwendenden Galeriescripts. Bitte beachten, dass eventuell vorgenommene individuelle Anpassungen am Galeriecode im Feld Nachrichten-Inhalt bei einer Änderung verloren gehen.
-*   **Bild-Konvertierung beim Upload**: ob neue Bilder zu WebP oder AVIF umgewandelt werden. Angeboten wird nur, was der Server kann. Vorhandene Bilder bleiben, wie sie sind.
-*   **Bild Schleife**: HTML-Code für die Darstellung eines einzelnen Bildes, muss zum jeweiligen Galeriescript passen
-*   **Max. Bildgröße in Bytes**: Dateigröße pro Bilddatei, warum das jetzt in Bytes und nicht in lesbareren KB oder MB angegeben werden muss, weiß ich gerade nicht
-*   **Galeriebilder / Thumbnailbilder Größe ändern auf Breite x Höhe**: genau selbige. Bei Änderungen erfolgt **keine** automatische Neuberechnung, es ist also sinnvoll, sich im voraus Gedanken über die gewünschte Größe zu machen und dann den Wert nicht mehr zu ändern.
-*   **Beschneiden**: Siehe Erläuterung auf der Seite.
-
-### 2\. Block
-
-Optional kann ein 2\. Block angezeigt werden, sofern das Template dies unterstützt. In diesem wird dann entweder der hier hinterlegte Inhalt **oder** beim Beitrag hinterlegter Text angezeigt (beides gleichzeitig ist nicht vorgesehen). Das Eingabefeld wird nur angezeigt, wenn der 2\. Block aktiviert ist.
+NWI is licensed under the [GNU General Public License (GPL) v3.0](https://www.gnu.org/licenses/gpl-3.0.html).

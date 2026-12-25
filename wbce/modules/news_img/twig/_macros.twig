@@ -16,6 +16,12 @@
 </span>
 {% endmacro %}
 
+{# A tag as an icon in its colour. With "alone" the name is not next to it, so it
+   is shown on hover. #}
+{% macro tag_icon(tag, alone) %}
+<i class="fa fa-tag nwi-tag"{% if tag.tag_color %} style="color:{{ tag.tag_color|e }}"{% endif %}{% if alone %} role="img" title="{{ tag.tag|e }}" aria-label="{{ tag.tag|e }}"{% else %} aria-hidden="true"{% endif %}></i>
+{%- endmacro %}
+
 {# width × height in pixels #}
 {% macro size(name, width, height) %}
 <div class="nwi-size">
@@ -39,20 +45,23 @@
 </div>
 {% endmacro %}
 
-{# One textarea row with HTML markup #}
+{# One row with HTML markup and [PLACEHOLDERS]: a CodeMirror field like the ones
+   in admin/settings. Without CodeMirror_Config it stays a plain textarea. #}
 {% macro code(name, label, value, rows) %}
 <div class="cp-setting-row">
     <label class="cp-setting-name" for="nwi_{{ name }}">{{ label }}</label>
     <div class="cp-setting-value">
         <textarea class="cp-code" name="{{ name }}" id="nwi_{{ name }}" rows="{{ rows|default(4) }}" spellcheck="false">{{ value|e }}</textarea>
+        {{- CodeEditor('nwi_' ~ name, 'htt', {height: 'auto', toolbar: false, line_wrap: true}) }}
     </div>
 </div>
 {% endmacro %}
 
-{# "save" and "cancel" at the end of a form #}
-{% macro buttons(cancel_url) %}
+{# "save" and "cancel" at the end of a form; with a text of its own ("back")
+   if the form stays on the page after saving #}
+{% macro buttons(cancel_url, cancel_text) %}
 <div class="cp-buttons-row">
-    <a href="{{ cancel_url }}" class="button ico-cancel">{{ L_('TEXT:CANCEL') }}</a>
+    <a href="{{ cancel_url }}" class="button ico-cancel">{{ cancel_text|default(L_('TEXT:CANCEL')) }}</a>
     <button type="submit" name="save" value="1" class="button ico-save pos-right">{{ L_('TEXT:SAVE') }}</button>
 </div>
 {% endmacro %}

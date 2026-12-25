@@ -1,21 +1,22 @@
 {# news_img/twig/modify_tags.twig — tab "tags" of modify.twig (expert mode) #}
 <div class="alert-info">{{ L_('MOD_NEWS_IMG:TAGS_INFO') }}</div>
 
-<form method="post" action="{{ mod_url }}save_tag.php">
+<form method="post" action="{{ mod_url }}save_tag.php" hx-post="{{ mod_url }}save_tag.php">
     {{ FTAN|raw }}
     <input type="hidden" name="section_id" value="{{ section_id }}">
     <input type="hidden" name="page_id" value="{{ page_id }}">
     <div class="cp-toolbar">
-        <input type="text" class="cp-table-filter" name="new_tag" value="" maxlength="255" placeholder="{{ L_('MOD_NEWS_IMG:TAG')|e }}" aria-label="{{ L_('MOD_NEWS_IMG:TAG')|e }}">
+        <input type="text" class="cp-table-filter" name="new_tag" value="" maxlength="255" required{{ added|default(false) ? ' autofocus' }} placeholder="{{ L_('MOD_NEWS_IMG:TAG')|e }}" aria-label="{{ L_('MOD_NEWS_IMG:TAG')|e }}">
 {% if is_admin_group %}
         <label class="cb" title="{{ L_('MOD_NEWS_IMG:INFO_GLOBAL')|e }}"><input type="checkbox" name="global_tag"> {{ L_('MOD_NEWS_IMG:GLOBAL') }}</label>
 {% endif %}
         <button type="submit" class="button ico-add"><i class="fa fa-plus"></i> {{ L_('MOD_NEWS_IMG:ADD_TAG') }}</button>
     </div>
 </form>
+<div id="nwi_{{ section_id }}_s_msg" data-nwi-msg></div>
 
 {% if tags %}
-<table class="cp-table table-hover nwi-list">
+<table class="cp-table table-hover nwi-list" hx-vals="{{ post_vars|e }}">
     <thead>
         <tr>
             <th></th>
@@ -26,19 +27,7 @@
     </thead>
     <tbody>
 {% for tag in tags %}
-{% set tag_ids  = ids ~ '&amp;tag_id=' ~ tag.id_key %}
-{% set edit_url = mod_url ~ 'modify_tag.php?' ~ tag_ids %}
-        <tr>
-            <td>{% if tag.section_id == 0 %}<i class="fa fa-fw fa-star" title="{{ L_('MOD_NEWS_IMG:GLOBAL')|e }}"></i>{% endif %}</td>
-            <td class="edit-link-name"><a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}">{{ tag.tag|e }}</a></td>
-            <td><span class="nwi-swatch"{% if tag.tag_color %} style="background-color:{{ tag.tag_color|e }}"{% endif %}></span></td>
-            <td>
-                <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
-{% if tag.section_id != 0 or is_admin_group %}
-                <a href="#" data-nwi-delete="{{ mod_url }}delete_tag.php?{{ tag_ids }}" data-confirm="{{ L_('TEXT:ARE_YOU_SURE')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
-{% endif %}
-            </td>
-        </tr>
+{% include '_tag_row.twig' with {edit: false} %}
 {% endfor %}
     </tbody>
 </table>

@@ -15,17 +15,11 @@
 
 require_once __DIR__.'/functions.inc.php';
 
-// Include WB admin wrapper script
-require(WB_PATH.'/modules/admin.php');
+$admin_header = false;
+require WB_PATH.'/modules/admin.php';
 $section_key = $admin->checkIDKEY('section_key', 0, 'GET', false, 'section');
 if (!$section_key || $section_key != $section_id) {
-    $admin->print_error(
-        $MESSAGE['GENERIC_SECURITY_ACCESS']
-	 .' (IDKEY) '.__FILE__.':'.__LINE__,
-         ADMIN_URL.'/pages/index.php'
-    );
-    $admin->print_footer();
-    exit();
+    mod_nwi_bad_token();
 }
 
 // Get new order
@@ -37,19 +31,8 @@ $sql = "INSERT INTO `%smod_news_img_posts` " .
        "(`section_id`,`position`,`link`,`content_short`,`content_long`,`content_block2`,`active`) ".
        "VALUES ('$section_id','$position','','','','','1')";
 $database->query(sprintf($sql, TABLE_PREFIX));
+mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
-if ($database->is_error()) {
-	$admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-} else {
-    // Get the id
-    $post_id = $database->lastInsertId();
-    $post_id_key = $admin->getIDKEY($post_id, 'post');
-    if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
-       $post_id_key = $post_id;
-    }
-
-    $admin->print_success($TEXT['SUCCESS'], WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='. $post_id_key);
-}
-
-// Print admin footer
-$admin->print_footer();
+// straight to the empty form; a post without a title is dropped again
+header('Location: '.mod_nwi_post_url($database->lastInsertId(), $section_id, $page_id));
+exit;

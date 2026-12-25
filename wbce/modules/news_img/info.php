@@ -41,6 +41,48 @@ $module_description = 'This page module is designed for making a news page with 
  *           the PHP templates in templates/default/ are gone
  *         * new layout for posts, groups, tags, post form and settings, with
  *           the shared backend styles (cp_chrome.css)
+ *         * settings: the markup fields are code fields (CodeMirror, HTT)
+ *         * help: README.md, README_DE.md and README_NL.md, shown by
+ *           MarkdownWbce; readme.html is gone
+ *         * no more "successful" pages in between: messages are toasts, and
+ *           with htmx the page stays where it is: switch posts on and off,
+ *           delete, add groups and tags, mass actions, edit a tag in its row
+ *         * post and settings are saved without leaving the form; a missing
+ *           title no longer costs the text that was typed
+ *         * expert mode: switching keeps what was typed in the other fields,
+ *           and saving in default mode no longer clears the second block
+ *           and "crop"
+ *         * saving a group no longer switches it off: its posts had no
+ *           detail page and were missing in the search; saving it again
+ *           repairs it
+ *         * deleting needs a POST request with a token
+ *         * post: the time of start and end date can be set again; since
+ *           WBCE 1.7.0 the field had only the date, and saving a post set
+ *           its time to 00:00
+ *         * list of posts: start and end in the format and the colours of the
+ *           date picker; a post without a start date shows none
+ *         * list of posts: preview images, can be switched off in the settings
+ *           (new column list_thumbs)
+ *         * list of posts: no column for groups if there are none
+ *         * tabs: number of groups and of tags
+ *         * Polish translation
+ *         * list of posts: the thumb is shown larger at the mouse pointer, a click
+ *           opens it in the litebox; the same for the image in the form of a post
+ *         * preview image and gallery: images can be edited (turn, crop, effects)
+ *           with the image editor of the media library. The original is kept
+ *           for that as NAME__original.EXT; thumbnails follow
+ *         * delete posts, groups and tags: the question is in the row itself,
+ *           as in the Droplets tool
+ *         * list of posts: an icon in its colour for every tag, not only their
+ *           number; the same icon next to the tags of a post
+ *         * colour of a tag: picked right in the list, with include/wbeColoris
+ *           instead of the module's own copy of Spectrum
+ *         * list of posts: the mass actions have icons (include/wbeSelect),
+ *           so has the order in the settings; posts per page: slider and number
+ *         * order of the posts: names that say what comes first, and "start
+ *           date: oldest first" is new. Posts without an end date come last
+ *           with "end date: earliest first", and previous / next post follow
+ *           the order (both were wrong there)
  *         * galleries bring their scripts in include.twig; include.tpl of a
  *           gallery of your own still works
  *

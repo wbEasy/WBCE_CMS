@@ -1,0 +1,7 @@
+{#
+    news_img/twig/_tab_count.twig — number of entries on a tab of modify.twig,
+    hidden at 0. With "oob" it replaces the one on the page, see mod_nwi_list().
+
+    tab 'g' | 's', number, oob
+#}
+<span class="nwi-count" id="nwi_{{ section_id }}_{{ tab }}_count"{{ oob|default(false) ? ' hx-swap-oob="true"' }}{{ number ? '' : ' hidden' }}>{{ number }}</span>

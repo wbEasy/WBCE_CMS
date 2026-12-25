@@ -1,0 +1,38 @@
+{#
+    news_img/twig/_tag_row.twig — a row of the list in modify_tags.twig, to look
+    at or, with "edit", to change; modify_tag.php sends the one or the other.
+    Enter and Esc in the fields: backend_body.js
+
+    The colour can be picked in both (include/wbeColoris); in the row to look at
+    it is saved right away.
+#}
+{% set edit_url = mod_url ~ 'modify_tag.php?' ~ ids ~ '&amp;tag_id=' ~ tag.id_key %}
+{% set vals     = '{"tag_id": ' ~ tag.tag_id ~ '}' %}
+{% set star     = tag.section_id == 0 ? '<i class="fa fa-fw fa-star" title="' ~ L_('MOD_NEWS_IMG:GLOBAL')|e ~ '"></i>' : '' %}
+{% if edit %}
+<tr data-nwi-edit>
+    <td>{{ star }}</td>
+    <td><input type="text" name="tag" value="{{ tag.tag|e }}" maxlength="255" required autofocus aria-label="{{ L_('MOD_NEWS_IMG:TAG')|e }}"></td>
+    <td><input type="text" name="tag_color" value="{{ tag.tag_color|e }}" maxlength="7" data-wbecoloris data-nwi-color aria-label="{{ L_('MOD_NEWS_IMG:TAG_COLOR')|e }}"></td>
+    <td>
+        <button type="button" data-nwi-ok hx-post="{{ mod_url }}save_tag.php" hx-vals='{{ vals }}' hx-include="closest tr" title="{{ L_('TEXT:SAVE')|e }}" aria-label="{{ L_('TEXT:SAVE')|e }}"><i class="fa fa-fw fa-check"></i></button>
+        <button type="button" data-nwi-cancel hx-post="{{ mod_url }}modify_tag.php" hx-vals='{"tag_id": {{ tag.tag_id }}, "cancel": 1}' hx-target="closest tr" hx-swap="outerHTML" title="{{ L_('TEXT:CANCEL')|e }}" aria-label="{{ L_('TEXT:CANCEL')|e }}"><i class="fa fa-fw fa-times"></i></button>
+    </td>
+</tr>
+{% else %}
+<tr hx-target="this" hx-swap="outerHTML">
+    <td>{{ star }}</td>
+    <td class="edit-link-name"><a href="{{ edit_url }}" hx-post="{{ mod_url }}modify_tag.php" hx-vals='{{ vals }}' title="{{ L_('TEXT:MODIFY')|e }}">{{ tag.tag|e }}</a></td>
+{% if tag.section_id != 0 or is_admin_group %}
+    <td class="nwi-pick"><input type="text" readonly name="tag_color" value="{{ tag.tag_color|e }}" data-wbecoloris data-nwi-color hx-post="{{ mod_url }}save_tag.php" hx-trigger="change" hx-vals="{{ {tag_id: tag.tag_id, tag: tag.tag}|json_encode|e }}" hx-swap="none" title="{{ tag.tag_color|e }}" aria-label="{{ L_('MOD_NEWS_IMG:TAG_COLOR')|e }}"></td>
+{% else %}
+    <td><span class="nwi-swatch"{% if tag.tag_color %} style="background-color:{{ tag.tag_color|e }}"{% endif %}></span></td>
+{% endif %}
+    <td>
+        <a href="{{ edit_url }}" hx-post="{{ mod_url }}modify_tag.php" hx-vals='{{ vals }}' title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
+{% if tag.section_id != 0 or is_admin_group %}
+        <a href="#" class="nwi-delete" hx-post="{{ mod_url }}delete_tag.php" hx-vals='{{ vals }}' hx-confirm="{{ L_('MOD_NEWS_IMG:DELETE_TAG_ASK')|e }}" hx-target="closest [data-nwi-pane]" hx-swap="innerHTML" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
+{% endif %}
+    </td>
+</tr>
+{% endif %}

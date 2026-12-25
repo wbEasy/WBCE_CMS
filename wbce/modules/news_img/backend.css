@@ -11,6 +11,24 @@
     margin-left: auto;
 }
 
+/* number of groups and tags on their tabs */
+.mod_news_img .nwi-count {
+    min-width: 1.5em;
+    padding: 0 .4em;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    font-size: .75em;
+    font-weight: 600;
+    line-height: 1.5em;
+    text-align: center;
+}
+
+.mod_news_img .sel .nwi-count {
+    background: var(--surface3);
+    color: var(--text-dim);
+}
+
 /* too narrow for all of them: options and help get a line of their own */
 @media (max-width: 640px) {
     .mod_news_img nav.cp-tabs ul {
@@ -67,8 +85,71 @@
     text-align: center;
 }
 
+.mod_news_img .nwi-list .nwi-pic {
+    width: 36px;
+    padding-top: .2rem;
+    padding-bottom: .2rem;
+}
+
+.mod_news_img .nwi-pic a,
+.mod_news_img .nwi-pic img {
+    display: block;
+}
+
+.mod_news_img .nwi-pic img {
+    width: 36px;
+    height: 36px;
+    box-sizing: border-box;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+}
+
 .mod_news_img .nwi-date {
     white-space: nowrap;
+}
+
+/* start and end in the colours of the date picker (flatpickr.wbeRange.js) */
+.mod_news_img .nwi-start,
+.mod_news_img .nwi-end {
+    display: inline-block;
+    padding: .15rem .8rem;
+    color: #fff;
+    background: #28a745;
+    border-radius: 999px;
+}
+
+.mod_news_img .nwi-end {
+    background: #dc3545;
+}
+
+/* start to the right, end to the left: both meet between the columns */
+.mod_news_img .nwi-list .nwi-from {
+    padding-right: 0;
+    text-align: right;
+}
+
+.mod_news_img .nwi-list .nwi-until {
+    padding-left: 0;
+    text-align: left;
+}
+
+/* the headings in line with the dates */
+.mod_news_img .nwi-list th.nwi-from {
+    padding-right: .8rem;
+}
+
+.mod_news_img .nwi-list th.nwi-until {
+    padding-left: .8rem;
+}
+
+/* both: one bar over the two cells, round at its ends only */
+.mod_news_img .nwi-range > .nwi-start {
+    border-radius: 999px 0 0 999px;
+}
+
+.mod_news_img .nwi-range > .nwi-end {
+    border-radius: 0 999px 999px 0;
 }
 
 .mod_news_img .nwi-list td:last-child a {
@@ -84,11 +165,34 @@
     color: var(--danger);
 }
 
-.mod_news_img .nwi-list a[data-nwi-delete]:hover {
+.mod_news_img .nwi-list a.nwi-delete:hover {
     color: var(--danger);
 }
 
-/* drag handle, set by ajax/ajax_dragdrop.js */
+/* the question before a row is deleted, set by backend_body.js */
+.mod_news_img .nwi-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .3rem .5rem;
+}
+
+.mod_news_img tr.on-delete td {
+    vertical-align: middle;
+}
+
+.mod_news_img .nwi-ask b {
+    margin-right: auto;
+}
+
+.mod_news_img .nwi-ask button {
+    min-width: 0;
+    margin: 0;
+    font-size: .85em;
+}
+
+/* drag handle, set by backend_body.js */
 .mod_news_img .dragdrop_handle {
     cursor: move;
     text-align: center !important;
@@ -96,13 +200,45 @@
 }
 
 .mod_news_img .dragdrop_handle::before {
-    content: "\f0c9";
-    font-family: FontAwesome;
+    content: "\22EE\22EE";
+    font-size: 1.6em;
+    line-height: 1;
+    vertical-align: middle;
+    letter-spacing: -.1em;
+    white-space: nowrap;
 }
 
 .mod_news_img tr.ui-sortable-helper {
     background: var(--surface);
     box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+}
+
+/* place for an error message; the alert box in it floats */
+.mod_news_img [data-nwi-msg] {
+    display: flow-root;
+}
+
+/* a request is on its way: no second click */
+.mod_news_img .nwi-list .htmx-request,
+.mod_news_img form[data-nwi-save].htmx-request .cp-card-foot {
+    opacity: .5;
+    pointer-events: none;
+}
+
+/* a tag edited in its row */
+.mod_news_img .nwi-list tr[data-nwi-edit] input[name="tag"] {
+    width: 100%;
+    max-width: 24rem;
+    margin: 0;
+}
+
+.mod_news_img .nwi-list tr[data-nwi-edit] button {
+    padding: .3rem;
+    font-size: 1rem;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    cursor: pointer;
 }
 
 /* with JavaScript rows are dragged, see backend_body.js */
@@ -112,6 +248,34 @@
 
 .mod_news_img .nwi-bulk label {
     font-size: .8rem;
+}
+
+/* selects with icons (include/wbeSelect), all options without scrolling */
+.mod_news_img .ws-el {
+    --ws-font: var(--font-ui);
+}
+
+.mod_news_img .ws-el .ws-opts {
+    max-height: 400px;
+}
+
+/* slider with its number field */
+.mod_news_img .nwi-range-field {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.mod_news_img .nwi-range-field input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    max-width: 300px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.mod_news_img .nwi-range-field input[type="number"] {
+    width: 5rem;
 }
 
 /* ── images, tooltip, tags ─────────────────────────────────────── */
@@ -150,6 +314,50 @@
     vertical-align: middle;
     border: 1px solid var(--border);
     border-radius: var(--r);
+}
+
+/* the same as a field to pick the colour: include/wbeColoris puts a button
+   with the colour over the right end of it, here over all of it */
+.mod_news_img .nwi-pick input {
+    width: 3rem;
+    height: 1.4rem;
+    min-height: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: transparent;
+    caret-color: transparent;
+    cursor: pointer;
+}
+
+.mod_news_img .nwi-pick .clr-field > button {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: var(--r) !important;
+}
+
+.mod_news_img .nwi-pick .clr-field:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: var(--r);
+}
+
+/* the outline keeps white and other light colours visible */
+.mod_news_img .nwi-tag {
+    color: var(--text-muted);
+    -webkit-text-stroke: .5px rgba(0, 0, 0, .5);
+}
+
+.mod_news_img td .nwi-tag {
+    margin: 0 2px 0 0;
+    font-size: 1.15em;
+    cursor: help;
+}
+
+.mod_news_img .nwi-taglist .nwi-tag {
+    align-self: center;
+    margin-right: .35em;
 }
 
 .mod_news_img .nwi-taglist {

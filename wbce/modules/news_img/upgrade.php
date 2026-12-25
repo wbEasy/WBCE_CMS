@@ -286,6 +286,9 @@ require(WB_PATH."/index.php");
     // 5.1.0: format uploaded images are converted to ('' = none)
     $database->addField('{TP}mod_news_img_settings', 'img_convert', "VARCHAR(10) NOT NULL DEFAULT ''");
 
+    // 5.1.0: preview images in the list of posts (backend)
+    $database->addField('{TP}mod_news_img_settings', 'list_thumbs', "CHAR(1) NOT NULL DEFAULT 'Y'");
+
     // find second block setting in config.php and delete that file then
     if(file_exists(__DIR__.'/config.php')) {
         // 'grep' define('NWI_USE_SECOND_BLOCK',true);
@@ -330,6 +333,21 @@ require(WB_PATH."/index.php");
     foreach (array('fotorama', 'lightcase', 'masonry', 'none') as $gallery) {
         if (is_file(__DIR__ . '/js/galleries/' . $gallery . '/include.tpl')) {
             @unlink(__DIR__ . '/js/galleries/' . $gallery . '/include.tpl');
+        }
+    }
+
+    // 5.1.0: the help is README.md, README_DE.md … in the MarkdownWbce reader
+    if (is_file(__DIR__ . '/readme.html')) {
+        @unlink(__DIR__ . '/readme.html');
+    }
+    // 5.1.0: now part of backend_body.js
+    if (is_file(__DIR__ . '/ajax/ajax_dragdrop.js')) {
+        @unlink(__DIR__ . '/ajax/ajax_dragdrop.js');
+    }
+    // 5.1.0: include/wbeColoris picks the colour of a tag
+    foreach (array('spectrum.js', 'spectrum.css') as $file) {
+        if (is_file(__DIR__ . '/js/' . $file)) {
+            @unlink(__DIR__ . '/js/' . $file);
         }
     }
 

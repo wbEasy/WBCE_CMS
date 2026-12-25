@@ -25,53 +25,37 @@ if (
 }
 
 $admin_header = false;
-// Include WB admin wrapper script
 require WB_PATH.'/modules/admin.php';
 if (!$admin->checkFTAN()) {
-    $admin->print_header();
-    $admin->print_error(
-        $MESSAGE['GENERIC_SECURITY_ACCESS']
-     .' (FTAN) '.__FILE__.':'.__LINE__,
-         ADMIN_URL.'/pages/index.php'
-    );
-    $admin->print_footer();
-    exit();
-} else {
-    if(!defined('CAT_PATH')) {
-    $admin->print_header();
-    }
+    mod_nwi_bad_token();
 }
 
 // validate action
-$action = '';
 $known_actions = array(
     'copy',     'copy_with_tags', 'move', 'move_with_tags', 'delete',
-    'activate', 'deactivate',     'tags', 'group', 
+    'activate', 'deactivate',     'tags', 'group',
     'clear_published_when', 'clear_published_until'
 );
-if (in_array($_POST['action'], $known_actions)) {
-    $action = $_POST['action'];
-} else {
-    header("Location: ".ADMIN_URL."/pages/index.php");
-    exit(0);
+$action = $_POST['action'];
+if (!in_array($action, $known_actions, true)) {
+    mod_nwi_refuse($page_id);
 }
 
+if (empty($_POST['manage_posts'])) {
+    mod_nwi_error('MOD_NEWS_IMG:NO_POSTS_MARKED', mod_nwi_overview_url($page_id));
+}
 // Every post id must belong to this section (modules/admin.php has checked
 // that the section belongs to page_id and that the user may administer it);
 // a single foreign id refuses the whole action.
-if (isset($_POST['manage_posts'])) {
-    $owned_posts = mod_nwi_posts_in_section($_POST['manage_posts'], $section_id);
-    if ($owned_posts === null) {
-        $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        $admin->print_footer();
-        exit();
-    }
-    $_POST['manage_posts'] = $owned_posts;
+$_POST['manage_posts'] = mod_nwi_posts_in_section($_POST['manage_posts'], $section_id);
+if ($_POST['manage_posts'] === null) {
+    mod_nwi_refuse($page_id);
 }
 
-if(isset($_POST['exec']) && isset($_POST['manage_posts'])) {
+if (isset($_POST['exec'])) {
     // "group" below switches $section_id to the target section
     $own_section_id = (int) $section_id;
+    $own_page_id = (int) $page_id;
     switch($action) {
         case "copy":
             $result = mod_nwi_post_copy($section_id,$page_id);
@@ -111,9 +95,7 @@ if(isset($_POST['exec']) && isset($_POST['manage_posts'])) {
             // get group (target section/page may differ, see mod_nwi_parse_target())
             $target = mod_nwi_parse_target($_POST['group'] ?? null);
             if ($target === false) {
-                $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-                $admin->print_footer();
-                exit();
+                mod_nwi_refuse($page_id);
             }
             if ($target !== null) {
                 $group_id = $target['g'];
@@ -179,44 +161,44 @@ if(isset($_POST['exec']) && isset($_POST['manage_posts'])) {
             $admin->touchSection((int) $target['s']);
         }
     }
-    unset($_POST['action']);
-    unset($_POST['manage_posts']);
-    if($result==true) {
-        $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    } else {
-        $admin->print_error($TEXT['ERROR'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
+    if (!$result) {
+        mod_nwi_error('TEXT:ERROR', mod_nwi_overview_url($page_id));
     }
-    return;
+    mod_nwi_done(
+        $action === 'delete' ? 'TEXT:DELETED' : 'TEXT:SUCCESS',
+        mod_nwi_overview_url($page_id),
+        Alerts::isHtmx() ? mod_nwi_list('p', $own_section_id, $own_page_id) : ''
+    );
 }
 
-$section_id = intval($_POST['section_id']);
-$page_id = intval($_POST['page_id']);
-$FTAN = $admin->getFTAN();
-
-$posts=array();
-if (isset($_POST['manage_posts'])&&is_array($_POST['manage_posts'])) {
-    $post_ids = $_POST['manage_posts'];
-    if(count($post_ids)>0) {
-        foreach($post_ids as $pid) {
-            $post_data = mod_nwi_post_get($pid);
-            $posts[$pid] = $post_data['title'];
-        }
-    }
+// ask first, and for the target or the tags
+$posts = array();
+foreach ($_POST['manage_posts'] as $pid) {
+    $post_data = mod_nwi_post_get($pid);
+    $posts[$pid] = $post_data['title'];
 }
 
 list($groups,$pages) = mod_nwi_get_all_groups($section_id, $page_id);
 $tags = mod_nwi_get_tags($section_id);
 
-echo mod_nwi_render('manage_posts.twig', array(
+$vars = array(
     'page_id'        => $page_id,
     'section_id'     => $section_id,
-    'FTAN'           => $FTAN,
+    'FTAN'           => $admin->getFTAN(),
     'action'         => $action,
     'posts'          => $posts,
     'tags'           => $tags,
     'group_options'  => mod_nwi_group_options($groups, $pages, $section_id, $page_id),
     'selected_group' => $post_data['group_id'] ?? null,
-));
+    'in_list'        => Alerts::isHtmx(),
+);
 
-// Print admin footer
+// htmx shows the question below the list
+if (Alerts::isHtmx()) {
+    echo mod_nwi_render('_manage_form.twig', $vars);
+    exit;
+}
+
+$admin->print_header();
+echo mod_nwi_render('manage_posts.twig', $vars);
 $admin->print_footer();

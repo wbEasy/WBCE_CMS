@@ -40,6 +40,348 @@ function mod_nwi_render(string $template, array $vars = []): string
     return $twig->render($template, $vars);
 }   // end function mod_nwi_render()
 
+// ========== Answers of the backend scripts ===================================
+//
+// The lists and forms send their requests with htmx. It gets a toast and, where
+// the page has changed, the new HTML. A normal page call (no JavaScript, or a
+// form with an upload) is sent on to $url, and the next page shows the toast.
+// So the scripts include modules/admin.php with $admin_header = false.
+//
+// $message: a language key such as 'TEXT:SUCCESS', or HTML.
+
+/** Address of the lists: tab 'p' posts, 'g' groups, 's' tags. */
+function mod_nwi_overview_url($page_id, string $tab = 'p'): string
+{
+    return ADMIN_URL.'/pages/modify.php?page_id='.(int) $page_id.($tab === 'p' ? '' : '&tab='.$tab);
+}
+
+/** Address of the form of a post. */
+function mod_nwi_post_url($post_id, $section_id, $page_id): string
+{
+    global $admin;
+    return WB_URL.'/modules/news_img/modify_post.php?page_id='.(int) $page_id.'&section_id='.(int) $section_id
+        .'&post_id='.$admin->getIDKEY((int) $post_id, 'post');
+}
+
+/**
+ * Where "view" in the backend header leads for a post: to its own page, or to
+ * the page of the section while the post has none (inactive).
+ */
+function mod_nwi_view_url($post_id, $page_id): string
+{
+    global $database;
+    // the same rules as for [news_img:NN] tokens
+    return LinkResolver::providerFor('news_img')?->resolve((int) $post_id)
+        ?? page_link((string) $database->fetchValue("SELECT `link` FROM `{TP}pages` WHERE `page_id` = ?", [(int) $page_id]));
+}
+
+/** The link of a post in the parts the form shows: base/<name>suffix. */
+function mod_nwi_link_parts(string $link, $post_id): array
+{
+    $base = explode('/', $link);
+    $name = array_pop($base);
+    if (strlen(PAGE_SPACER)) {
+        $words = explode(PAGE_SPACER, $name);
+        array_pop($words);
+        $name = implode(PAGE_SPACER, $words);
+    }
+    return array('base' => implode('/', $base), 'name' => $name, 'suffix' => PAGE_SPACER.$post_id.PAGE_EXTENSION);
+}
+
+/** The two upload fields of a post, with the saved images. */
+function mod_nwi_image_fields(int $section_id, int $post_id): array
+{
+    global $database;
+    $image = (string) $database->fetchValue("SELECT `image` FROM `{TP}mod_news_img_posts` WHERE `post_id` = ?", [$post_id]);
+    return array(
+        'preview' => mod_nwi_img_area($section_id, $post_id, true)->render('preview', $image !== '' ? '.news_img/'.$image : ''),
+        'gallery' => mod_nwi_img_area($section_id, $post_id, false)->render('gallery', mod_nwi_img_saved($post_id)),
+    );
+}
+
+/**
+ * Done: toast, and $html for the place the request names (hx-target); without
+ * $html the page stays as it is.
+ */
+function mod_nwi_done(string $message, string $url, string $html = '', string $type = 'success'): never
+{
+    if (!Alerts::isHtmx()) {
+        mod_nwi_leave($message, $url, $type);
+    }
+    (new Alerts())->toast($message, $type);
+    if ($html === '') {
+        header('HX-Reswap: none');
+    }
+    echo $html;
+    exit;
+}
+
+/** Done, and on to another page, also with htmx. */
+function mod_nwi_leave(string $message, string $url, string $type = 'success'): never
+{
+    (new Alerts())->sessionToast($message, $type);
+    header((Alerts::isHtmx() ? 'HX-Redirect: ' : 'Location: ').$url);
+    exit;
+}
+
+/**
+ * It did not work: a toast that stays until it is closed. With $place, the id
+ * of an element, htmx shows the message there instead, next to the field.
+ */
+function mod_nwi_error(string $message, string $url, string $place = ''): never
+{
+    if ($place === '' || !Alerts::isHtmx()) {
+        mod_nwi_done($message, $url, '', 'error');
+    }
+    header('HX-Retarget: #'.$place);
+    header('HX-Reswap: innerHTML show:none');
+    echo (new Alerts())->error($message)->renderFragment();
+    exit;
+}
+
+/** Goes on only if the database has no error to report. */
+function mod_nwi_check_db(string $url): void
+{
+    global $database;
+    if ($database->hasError()) {
+        mod_nwi_error(h((string) $database->getError()), $url);
+    }
+}
+
+/**
+ * Posts per page as the settings offer them: 0 (unlimited) to 100 in steps
+ * of 5. Other numbers go to the nearest step, but never to unlimited.
+ */
+function mod_nwi_posts_per_page(int $number): int
+{
+    return $number < 1 ? 0 : max(5, min(100, (int) round($number / 5) * 5));
+}
+
+/** Format of start and end in the date picker, and of both in the list of posts. */
+function mod_nwi_picker_format(): string
+{
+    return match (DATE_FORMAT) {
+        'd.m.Y', 'd M Y', 'l, jS F, Y', 'jS F, Y', 'D M d, Y', 'd-m-Y', 'd/m/Y' => 'd.m.Y H:i',
+        'm/d/Y', 'm-d-Y', 'M d Y', 'm.d.Y' => 'm/d/Y H:i',
+        default => 'Y-m-d H:i',
+    };
+}
+
+/** A time in that format; '' for 0, no limit. */
+function mod_nwi_picker_date($time): string
+{
+    return (int) $time ? date(mod_nwi_picker_format(), (int) $time + TIMEZONE) : '';
+}
+
+// ========== The three lists (tabs) of a section ==============================
+
+/** What the templates of all three lists need. */
+function mod_nwi_list_vars(int $section_id, int $page_id): array
+{
+    global $admin, $database;
+    parse_str($admin->getFTAN(false), $token);
+    return array(
+        'page_id'        => $page_id,
+        'section_id'     => $section_id,
+        'mod_url'        => WB_URL.'/modules/news_img/',
+        'ids'            => 'page_id='.$page_id.'&amp;section_id='.$section_id,
+        'section_key'    => $admin->getIDKEY($section_id, 'section'),
+        'FTAN'           => $admin->getFTAN(),
+        // the same for requests that do not come from a form (hx-vals)
+        'post_vars'      => json_encode(array('page_id' => $page_id, 'section_id' => $section_id) + $token),
+        'settings'       => mod_nwi_settings_get($section_id),
+        'orders'         => mod_nwi_orders(),
+        // without groups the list of posts has no column for them
+        'has_groups'     => (int) $database->fetchValue(
+            "SELECT COUNT(*) FROM `{TP}mod_news_img_groups` WHERE `section_id` = ?", [$section_id]
+        ) > 0,
+        'is_admin_group' => in_array(1, $admin->get_groups_id()),
+    );
+}
+
+/** The posts, and if there is nothing at all yet, where they can come from. */
+function mod_nwi_list_posts(int $section_id): array
+{
+    $order = new order(TABLE_PREFIX.'mod_news_img_posts', 'position', 'post_id', 'section_id');
+    $order->clean($section_id);
+    // no title: a new post, still open in another tab
+    $posts = mod_nwi_posts_getall($section_id, true, " AND `title` != ''");
+    $tags  = mod_nwi_tags_by_post($section_id);
+    foreach ($posts as $i => $post) {
+        $posts[$i]['tag_list'] = $tags[$post['post_id']] ?? array();
+    }
+    return array(
+        'posts'          => $posts,
+        'num_posts'      => count($posts),
+        'import_sources' => $posts || mod_nwi_get_groups($section_id) ? array() : mod_nwi_import_sources($section_id),
+    );
+}
+
+function mod_nwi_list_groups(int $section_id): array
+{
+    $order = new order(TABLE_PREFIX.'mod_news_img_groups', 'position', 'group_id', 'section_id');
+    $order->clean($section_id);
+    $groups = mod_nwi_get_groups($section_id);
+    return array('groups' => $groups, 'num_groups' => count($groups));
+}
+
+function mod_nwi_list_tags(int $section_id): array
+{
+    global $admin;
+    $tags = mod_nwi_tag_sort(mod_nwi_get_tags($section_id), 'tag', 'asc', true);
+    foreach ($tags as $i => $tag) {
+        $tags[$i]['id_key'] = $admin->getIDKEY($tag['tag_id'], 'tag');
+    }
+    return array('tags' => $tags, 'num_tags' => count($tags));
+}
+
+/**
+ * A list as HTML, to replace the one on the page. Groups and tags bring the
+ * number on their tab with them.
+ *
+ * @param  string  $tab    'p' posts, 'g' groups, 's' tags
+ * @param  bool    $added  put the cursor into the field for the next entry
+ */
+function mod_nwi_list(string $tab, int $section_id, int $page_id, bool $added = false): string
+{
+    list($template, $rows) = match ($tab) {
+        'g'     => array('modify_groups.twig', mod_nwi_list_groups($section_id)),
+        's'     => array('modify_tags.twig', mod_nwi_list_tags($section_id)),
+        default => array('modify_posts.twig', mod_nwi_list_posts($section_id)),
+    };
+    $vars = mod_nwi_list_vars($section_id, $page_id) + $rows + array('added' => $added);
+    $html = mod_nwi_render($template, $vars);
+    if ($tab === 'g' || $tab === 's') {
+        $html .= mod_nwi_render('_tab_count.twig', $vars + array(
+            'tab'    => $tab,
+            'number' => $tab === 'g' ? $rows['num_groups'] : $rows['num_tags'],
+            'oob'    => true,
+        ));
+    }
+    return $html;
+}
+
+/** The list of posts on top of another one: it shows groups and tags. */
+function mod_nwi_list_posts_too(int $section_id, int $page_id): string
+{
+    return '<div id="nwi_'.$section_id.'_p" hx-swap-oob="innerHTML">'.mod_nwi_list('p', $section_id, $page_id).'</div>';
+}
+
+/**
+ * The tags of all posts of a section, or of one of them, with a single query.
+ *
+ * @return array  post_id => rows of mod_news_img_tags, sorted by name
+ */
+function mod_nwi_tags_by_post(int $section_id, int $post_id = 0): array
+{
+    global $database;
+    $rows = $database->fetchAll(
+        "SELECT `tp`.`post_id`, `t`.`tag_id`, `t`.`tag`, `t`.`tag_color`"
+        . " FROM `{TP}mod_news_img_tags_posts` AS `tp`"
+        . " JOIN `{TP}mod_news_img_tags` AS `t` ON `t`.`tag_id` = `tp`.`tag_id`"
+        . " JOIN `{TP}mod_news_img_posts` AS `p` ON `p`.`post_id` = `tp`.`post_id`"
+        . " WHERE `p`.`section_id` = ?" . ($post_id ? " AND `p`.`post_id` = ?" : ''),
+        $post_id ? [$section_id, $post_id] : [$section_id]
+    );
+    $tags = array();
+    foreach (mod_nwi_tag_sort($rows ?: array(), 'tag', 'asc', true) as $row) {
+        $tags[$row['post_id']][] = $row;
+    }
+    return $tags;
+}
+
+/** One row of the list of posts. */
+function mod_nwi_list_post_row(int $post_id, int $section_id, int $page_id): string
+{
+    global $database;
+    $post = mod_nwi_posts_getall($section_id, true, ' AND `t1`.`post_id` = '.$post_id)[0] ?? null;
+    return $post === null ? '' : mod_nwi_render('_post_row.twig', mod_nwi_list_vars($section_id, $page_id) + array(
+        'post'      => $post + array('tag_list' => mod_nwi_tags_by_post($section_id, $post_id)[$post_id] ?? array()),
+        'num_posts' => (int) $database->fetchValue(
+            "SELECT COUNT(*) FROM `{TP}mod_news_img_posts` WHERE `section_id` = ?", [$section_id]
+        ),
+    ));
+}
+
+/**
+ * Sections whose content can be imported: news_img, classic news and topics,
+ * only those the user may manage; import.php checks the same.
+ *
+ * @return list<array{label: string, sections: list<int>}>
+ */
+function mod_nwi_import_sources(int $section_id): array
+{
+    global $database;
+    $import_sources = array();
+
+    // news with images
+    $query_nwi = $database->query(sprintf(
+        "SELECT `section_id` FROM `%ssections`" .
+        " WHERE `module` = 'news_img' AND `section_id` != '$section_id' ORDER BY `section_id` ASC",
+        TABLE_PREFIX
+    ));
+    // classical news
+    $query_news = $database->query(sprintf(
+        "SELECT `section_id` FROM `%ssections`" .
+        " WHERE `module` = 'news' ORDER BY `section_id` ASC",
+        TABLE_PREFIX
+    ));
+    // topics
+    $topics_names = array();
+    $query_tables = $database->query("SHOW TABLES");
+    while ($table_info = $query_tables->fetchRow(MYSQLI_BOTH)) {
+        $table_name = $table_info[0];
+        $topics_name=preg_replace('/'.TABLE_PREFIX.'mod_/', '', $table_name);
+        $res = $database->query("SHOW COLUMNS FROM `$table_name` LIKE 'topic_id'");
+        if (!empty($res) && $res->numRows() > 0) {
+            $topics_names[] = $topics_name;
+        }
+    }
+    
+    $nwi_sections = array();
+    $news_sections = array();
+    $topics_sections = array();
+
+    if ($query_nwi->numRows() > 0) {
+        // Loop through possible sections
+        while ($source = $query_nwi->fetchRow()) {
+            $nwi_sections[] = $source;
+        }
+    }
+    if ($query_news->numRows() > 0) {
+        // Loop through possible sections
+        while ($source = $query_news->fetchRow()) {
+            $news_sections[] = $source;
+        }
+    }
+
+    foreach ($topics_names as $topics_name) {
+        $topics_sections[$topics_name] = array();
+        $query_topics = $database->query(sprintf(
+            "SELECT `section_id` FROM `%ssections`" .
+            " WHERE `module` = '$topics_name' ORDER BY `section_id` ASC",
+            TABLE_PREFIX
+        ));
+        if ($query_topics->numRows() > 0) {
+            // Loop through possible sections
+            while ($source = $query_topics->fetchRow()) {
+                $topics_sections[$topics_name][] = $source;
+            }
+        }
+    }
+
+    // offer only sources the user may manage; import.php checks the same
+    $mayImport = function ($source) { return mod_nwi_may_import_from($source['section_id']); };
+    $sources = array('News with Images' => $nwi_sections, '(classical) News' => $news_sections) + $topics_sections;
+    foreach ($sources as $label => $list) {
+        $list = array_filter($list, $mayImport);
+        if (count($list) > 0) {
+            $import_sources[] = array('label' => $label, 'sections' => array_column($list, 'section_id'));
+        }
+    }
+    return $import_sources;
+}
+
 // ========== Tag Sorting helper ===============================================
  /**
  * sort an array
@@ -486,7 +828,30 @@ function mod_nwi_img_area(int $section_id, int $post_id, bool $preview): MediaUp
         'format'     => mod_nwi_img_format($settings),
         'captions'   => !$preview,
         'rename'     => true,
+        'preview'    => $preview,
+        'original'   => true,                        // so the images can be edited
     ]);
+}
+
+/** Delete an image together with its original, see MediaLibrary::originalPath(). */
+function mod_nwi_img_unlink(string $file): void
+{
+    foreach ([$file, MediaLibrary::originalPath($file)] as $path) {
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+}
+
+/** Make the thumbnail anew if the image was edited since. */
+function mod_nwi_img_renew_thumb(int $section_id, string $dir, string $name): void
+{
+    $thumb = $dir . 'thumb/' . $name;
+    if (is_file($thumb) && is_file($dir . $name) && is_file(MediaLibrary::originalPath($dir . $name))
+        && filemtime($thumb) < filemtime($dir . $name)) {
+        mod_nwi_img_thumb($section_id, $dir, $name);
+        clearstatcache(true, $thumb);
+    }
 }
 
 /** The format uploaded images are converted to: webp, avif, or '' for none. */
@@ -543,8 +908,8 @@ function mod_nwi_img_save_preview(int $section_id, int $post_id): bool
     if ($database->hasError()) {
         return false;
     }
-    if ($old !== '' && !$used($old) && is_file($mod_nwi_file_dir . basename($old))) {
-        unlink($mod_nwi_file_dir . basename($old));
+    if ($old !== '' && !$used($old)) {
+        mod_nwi_img_unlink($mod_nwi_file_dir . basename($old));
     }
     return true;
 }
@@ -581,6 +946,7 @@ function mod_nwi_img_save_gallery(int $section_id, int $post_id): bool
         if (!is_file($dir . 'thumb/' . $name)) {
             mod_nwi_img_thumb($section_id, $dir, $name);
         }
+        mod_nwi_img_renew_thumb($section_id, $dir, $name);
         $values = [$name, strip_tags($item['text']), $post_id, count($kept)];
         if ($id) {
             $database->query('UPDATE `{TP}mod_news_img_img` SET `picname` = ?, `picdesc` = ?, `post_id` = ?, `position` = ? WHERE `id` = ?', [...$values, $id]);
@@ -596,10 +962,9 @@ function mod_nwi_img_save_gallery(int $section_id, int $post_id): bool
         if ($name === '' || in_array(realpath($dir . $name), $kept, true)) {
             continue;
         }
-        foreach ([$dir . $name, $dir . 'thumb/' . $name] as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
+        mod_nwi_img_unlink($dir . $name);
+        if (is_file($dir . 'thumb/' . $name)) {
+            unlink($dir . 'thumb/' . $name);
         }
     }
     return $ok;
@@ -641,16 +1006,48 @@ function mod_nwi_group_image($group_id): string
 // object an endpoint acts on (post, group, tag, target section) to what was
 // checked there, so an id taken from another page is refused.
 
-/**
- * Stops the request with "insufficient permissions" (header is printed by the
- * caller already, as everywhere in this module).
- */
-function mod_nwi_refuse($page_id)
+/** Stops the request with "insufficient permissions". */
+function mod_nwi_refuse($page_id): never
 {
     global $admin, $MESSAGE;
-    $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL.'/pages/modify.php?page_id='.(int) $page_id);
-    $admin->print_footer();
-    exit();
+    BackendAjax::denyIfAjax(BackendAjax::FORBIDDEN);
+    $admin->print_header();
+    $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], mod_nwi_overview_url($page_id));
+    exit;
+}
+
+/** Stops the request: form token or one-time key are missing or too old. */
+function mod_nwi_bad_token(): never
+{
+    global $admin, $MESSAGE;
+    BackendAjax::denyIfAjax(BackendAjax::TOKEN_EXPIRED);
+    $admin->print_header();
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'], ADMIN_URL.'/pages/index.php');
+    exit;
+}
+
+/**
+ * Id of the row a click in a list is for. htmx posts the plain id with the
+ * form token; a link for browsers without JavaScript has a one-time key. The
+ * caller checks that the row belongs to the section.
+ *
+ * @param  string  $field    post_id | group_id | tag_id
+ * @param  string  $purpose  post | group | tag, as in getIDKEY()
+ */
+function mod_nwi_action_id(string $field, string $purpose): int
+{
+    global $admin;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!$admin->checkFTAN()) {
+            mod_nwi_bad_token();
+        }
+        return is_scalar($_POST[$field] ?? null) ? (int) $_POST[$field] : 0;
+    }
+    $id = (int) $admin->checkIDKEY($field, 0, 'GET', false, $purpose);
+    if ($id < 1) {
+        mod_nwi_bad_token();
+    }
+    return $id;
 }
 
 /**
@@ -983,7 +1380,7 @@ function mod_nwi_post_copy($section_id,$page_id,$with_tags=false)
         	make_dir(WB_PATH.PAGES_DIRECTORY.'/posts/');
         	$file_create_time = '';
         	if (!is_writable(WB_PATH.PAGES_DIRECTORY.'/posts/')) {
-        	    $admin->print_error($MESSAGE['PAGES_CANNOT_CREATE_ACCESS_FILE']);
+        	    mod_nwi_error('MESSAGE:PAGES_CANNOT_CREATE_ACCESS_FILE', mod_nwi_overview_url($page_id));
         	} else {
         	    // Specify the filename
 				if ($active == "1") {
@@ -1146,28 +1543,14 @@ function mod_nwi_post_delete($posts)
 function mod_nwi_post_get($post_id)
 {
     global $database,$section_id;
-    list($order_by,$direction) = mod_nwi_get_order($section_id);
-	if (isset($_GET['g'])) {
-		$query_group = ' AND `group_id` = '.intval($_GET['g']).' ';
-	} else {
-		$query_group = '';
-	}
-	$t = time();	
-    $prev_dir = ($direction=='DESC'?'ASC':'DESC');
-    $sql = sprintf(
-        "SELECT `t1`.*, " .
-        "  (SELECT `link` FROM `%smod_news_img_posts` AS `t2` WHERE `t2`.`$order_by` > `t1`.`$order_by` AND `section_id`=$section_id AND (`published_when` = '0' OR `published_when` <= $t) AND (`published_until` = '0' OR `published_until` >= $t) AND `active`=1 $query_group ORDER BY `$order_by` $prev_dir LIMIT 1 ) as `prev_link`, ".
-        "  (SELECT `post_id` FROM `%smod_news_img_posts` AS `t2b` WHERE `t2b`.`$order_by` > `t1`.`$order_by` AND `section_id`=$section_id AND (`published_when` = '0' OR `published_when` <= $t) AND (`published_until` = '0' OR `published_until` >= $t) AND `active`=1 $query_group ORDER BY `$order_by` $prev_dir LIMIT 1 ) as `prev_id`, ".
-        "  (SELECT `link` FROM `%smod_news_img_posts` AS `t3` WHERE `t3`.`$order_by` < `t1`.`$order_by` AND `section_id`=$section_id AND (`published_when` = '0' OR `published_when` <= $t) AND (`published_until` = '0' OR `published_until` >= $t) AND `active`=1 $query_group ORDER BY `$order_by` $direction LIMIT 1 ) as `next_link`, " .
-        "  (SELECT `post_id` FROM `%smod_news_img_posts` AS `t3b` WHERE `t3b`.`$order_by` < `t1`.`$order_by` AND `section_id`=$section_id AND (`published_when` = '0' OR `published_when` <= $t) AND (`published_until` = '0' OR `published_until` >= $t) AND `active`=1 $query_group ORDER BY `$order_by` $direction LIMIT 1 ) as `next_id` " .
-        "FROM `%smod_news_img_posts` AS `t1` " .
-        "WHERE `post_id`=%d",
-        TABLE_PREFIX, TABLE_PREFIX, TABLE_PREFIX, TABLE_PREFIX, TABLE_PREFIX, $post_id
-    );
-    $query_content = $database->query($sql);
-    if(!empty($query_content)) {
-        $post = $query_content->fetchRow();
-				
+    $post = $database->fetchRow("SELECT * FROM `{TP}mod_news_img_posts` WHERE `post_id` = ?", array((int) $post_id));
+    if(!empty($post)) {
+        list($prev, $next) = mod_nwi_post_neighbours((int) $post_id, (int) $section_id);
+        $post['prev_link'] = $prev['link'] ?? null;
+        $post['prev_id']   = $prev['post_id'] ?? null;
+        $post['next_link'] = $next['link'] ?? null;
+        $post['next_id']   = $next['post_id'] ?? null;
+
 		// create accessfiles of prev/next items if missing
 		// we need the page_id for the access file
 		$sectionArray = mod_nwi_get_section_array($post['section_id']); 
@@ -1419,7 +1802,7 @@ function mod_nwi_posts_getall(int $section_id, bool $is_backend, string $query_e
         "  (SELECT `post_id` FROM `%smod_news_img_posts` AS `t3` WHERE `t3`.`$order_by` > `t1`.`$order_by` AND `section_id`='$section_id' $active ORDER BY `$order_by` $direction LIMIT 1 ) as `next`, ".
         "  (SELECT `post_id` FROM `%smod_news_img_posts` AS `t3` WHERE `t3`.`$order_by` < `t1`.`$order_by` AND `section_id`='$section_id' $active ORDER BY `$order_by` $prev_dir LIMIT 1 ) as `prev` " .
         "FROM `%smod_news_img_posts` AS `t1` WHERE `section_id`='$section_id' $filter ".
-        "$query_extra ORDER BY `$order_by` $direction $limit",
+        "$query_extra ORDER BY ".mod_nwi_order_sql($section_id)." $limit",
         TABLE_PREFIX, TABLE_PREFIX, TABLE_PREFIX, TABLE_PREFIX, TABLE_PREFIX
     );
 
@@ -1709,6 +2092,10 @@ function mod_nwi_post_process($post,$section_id,$users)
         $post['id_key'] = $post['post_id'];
     }
    
+    // for the backend, before a start of 0 is filled with the current time below
+    $post['publish_start'] = mod_nwi_picker_date($post['published_when']);
+    $post['publish_end']   = mod_nwi_picker_date($post['published_until']);
+
     // this is for the backend only; twig/modify_posts.twig goes by icon_state:
     // open (visible without an end date), running (visible until then), off
 	$icon = '';
@@ -1733,11 +2120,16 @@ function mod_nwi_post_process($post,$section_id,$users)
     // posting (preview) image
     if ($post['image'] != "") {
         $imgdata = mod_nwi_img_get($post['image']);
-        $post_img = "<img src='".WB_URL.MEDIA_DIRECTORY.'/.news_img/'.$post['image']."' alt='".htmlspecialchars($post['title'], ENT_QUOTES | ENT_HTML401)."' />";
+        $post_img = "<img src='".WB_URL.MEDIA_DIRECTORY.'/.news_img/'.$post['image'].MediaUploadArea::version('.news_img/'.$post['image'])."' alt='".htmlspecialchars($post['title'], ENT_QUOTES | ENT_HTML401)."' />";
     } else {
         $post_img = "<img src='".WB_URL."/modules/news_img/images/nopic.png' alt='empty placeholder' style='width:".$previewwidth."px;' />";
     }
     $post['post_img'] = $post_img;
+
+    // the same for the list in the backend: only the URL, '' without a file
+    $post['thumb_url'] = $post['image'] != '' && is_file(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$post['image'])
+        ? WB_URL.MEDIA_DIRECTORY.'/.news_img/'.rawurlencode($post['image']).MediaUploadArea::version('.news_img/'.$post['image'])
+        : '';
 
     // post link
     $post['post_link'] = page_link($post['link']);
@@ -1874,12 +2266,17 @@ function mod_nwi_img_get_by_post(int $post_id, bool $render)
 
     $images = array();
     foreach ($rows as $row) {
+        // an edited image keeps its name, so its thumbnail and address have to follow
+        $version = MediaUploadArea::version('.news_img/' . $post_id . '/' . $row['picname']);
+        if ($version !== '') {
+            mod_nwi_img_renew_thumb($sectionId, WB_PATH . MEDIA_DIRECTORY . '/.news_img/' . $post_id . '/', $row['picname']);
+        }
         $images[] = str_replace(
             array('[IMAGE]', '[DESCRIPTION]', '[THUMB]', '[THUMBWIDTH]', '[THUMBHEIGHT]', '[WB_URL]'),
             array(
-                $baseUrl . $row['picname'],
+                $baseUrl . $row['picname'] . $version,
                 $row['picdesc'],
-                $baseUrl . 'thumb/' . $row['picname'],
+                $baseUrl . 'thumb/' . $row['picname'] . $version,
                 $thumbsizeraw[0],
                 $thumbsizeraw[1],
                 WB_URL
@@ -1947,6 +2344,7 @@ function mod_nwi_sections()
             'imgmaxheight'    => '900',
             'imgmaxsize'      => 0,
             'img_convert'     => '',
+            'list_thumbs'     => 'Y',
             'gallery'         => 'fotorama',
             'view'            => 'default',
             'mode'            => 'default',
@@ -1992,39 +2390,80 @@ function mod_nwi_get_dates()
 
 
 /**
- *
- * @access 
- * @return
- **/
+ * The orders to choose from: value of view_order => language key, icon.
+ * In the sequence of the settings; the values are saved, so they stay.
+ */
+function mod_nwi_orders(): array
+{
+    return array(
+        0 => array('ORDER_CUSTOM', 'fa-list-ol'),
+        1 => array('ORDER_START_NEWEST', 'fa-calendar-check-o'),
+        6 => array('ORDER_START_OLDEST', 'fa-calendar-check-o'),
+        5 => array('ORDER_END_EARLIEST', 'fa-calendar-times-o'),
+        2 => array('ORDER_END_LATEST', 'fa-calendar-times-o'),
+        3 => array('ORDER_EDITED', 'fa-pencil'),
+        4 => array('ORDER_CREATED', 'fa-plus'),
+    );
+}
+
+/** Column and direction of the order of a section, see mod_nwi_orders(). */
 function mod_nwi_get_order(int $section_id)
 {
     $settings = mod_nwi_settings_get($section_id);
-    $order_by  = 'position'; // default
-    $direction = 'DESC';
-    switch($settings['view_order']) {
-        case 1:
-            $order_by = "published_when";
-            $direction = 'DESC';
-            break;
-        case 2:
-            $order_by = "published_until";
-            $direction = 'DESC';
-            break;
-        case 3:
-            $order_by = "posted_when";
-            $direction = 'DESC';
-            break;
-        case 4:
-            $order_by = "post_id";
-            $direction = 'DESC';
-            break;
-        case 5:
-            $order_by = "published_until";
-            $direction = 'ASC';
-            break;
-    }
-    return array($order_by,$direction);
+    return match ((int) $settings['view_order']) {
+        1       => array('published_when', 'DESC'),
+        2       => array('published_until', 'DESC'),
+        3       => array('posted_when', 'DESC'), // set whenever a post is saved
+        4       => array('post_id', 'DESC'),
+        5       => array('published_until', 'ASC'),
+        6       => array('published_when', 'ASC'),
+        default => array('position', 'DESC'),
+    };
 }   // end function mod_nwi_get_order()
+
+/**
+ * The same for ORDER BY, the table of posts being `t1`. Posts without the
+ * date (0) come last in both directions; equal ones have a fixed order.
+ */
+function mod_nwi_order_sql(int $section_id): string
+{
+    list($order_by, $direction) = mod_nwi_get_order($section_id);
+    return ($direction === 'ASC' ? "`t1`.`$order_by` = 0, " : '')
+        . "`t1`.`$order_by` $direction, `t1`.`post_id` $direction";
+}
+
+/**
+ * The visible posts before and after a post in the order of its section,
+ * within the group of the URL (?g=) if there is one.
+ *
+ * @return array{0: ?array, 1: ?array}  post_id and link each, null at the ends
+ */
+function mod_nwi_post_neighbours(int $post_id, int $section_id): array
+{
+    global $database;
+    $params = array($section_id, $post_id, time(), time());
+    $group  = '';
+    if (isset($_GET['g'])) {
+        $group    = ' AND `t1`.`group_id` = ?';
+        $params[] = (int) $_GET['g'];
+    }
+    $result = $database->query(
+        "SELECT `t1`.`post_id`, `t1`.`link` FROM `{TP}mod_news_img_posts` AS `t1`"
+        . " WHERE `t1`.`section_id` = ? AND (`t1`.`post_id` = ? OR (`t1`.`active` = 1"
+        . " AND (`t1`.`published_when` = 0 OR `t1`.`published_when` <= ?)"
+        . " AND (`t1`.`published_until` = 0 OR `t1`.`published_until` >= ?)$group))"
+        . " ORDER BY ".mod_nwi_order_sql($section_id),
+        $params
+    );
+    $before = null;
+    while ($result && $row = $result->fetchRow()) {
+        if ((int) $row['post_id'] === $post_id) {
+            return array($before, $result->fetchRow() ?: null);
+        }
+        $before = $row;
+    }
+    return array(null, null);
+}
 
 /**
  *

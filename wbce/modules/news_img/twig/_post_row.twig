@@ -1,0 +1,57 @@
+{#
+    news_img/twig/_post_row.twig — a row of the list in modify_posts.twig; also
+    the answer of activate_post.php, see mod_nwi_list_post_row().
+
+    The links with an address work without JavaScript, too; htmx sends hx-post.
+#}
+{% import '_macros.twig' as nwi %}
+{% set post_ids = ids ~ '&amp;post_id=' ~ post.id_key %}
+{% set edit_url = mod_url ~ 'modify_post.php?' ~ post_ids %}
+{% set sortable = settings.view_order == 0 %}
+{% set up       = sortable and post.position != num_posts %}
+{% set down     = sortable and post.position != 1 %}
+<tr id="post_id:{{ post.id_key }}">
+    <td{{ sortable ? ' class="dragdrop_item"' }}></td>
+    <td class="nwi-check"><input type="checkbox" name="manage_posts[]" value="{{ post.post_id }}" aria-label="{{ post.title|e }}"></td>
+{% if settings.list_thumbs != 'N' %}
+{% if post.thumb_url %}
+    {# larger at the mouse pointer, a click opens it: include/litebox #}
+    <td class="nwi-pic"><a class="cb" data-preview href="{{ post.thumb_url|e }}" title="{{ post.title|e }}"><img src="{{ post.thumb_url|e }}" alt="" loading="lazy"></a></td>
+{% else %}
+    {# the title next to it is the same link: this one is for the mouse only #}
+    <td class="nwi-pic"><a href="{{ edit_url }}" tabindex="-1" aria-hidden="true"><img src="{{ mod_url }}images/no-image.svg" alt="" loading="lazy"></a></td>
+{% endif %}
+{% endif %}
+    <td class="edit-link-name"><a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }} (ID {{ post.post_id }})">{{ post.title|e }}</a></td>
+{% if has_groups %}
+    <td>{{ post.group_title|e }}</td>
+{% endif %}
+    <td class="center">
+        <a href="{{ mod_url }}activate_post.php?{{ post_ids }}&amp;value={{ post.active != 0 ? '0' : '1' }}"
+           hx-post="{{ mod_url }}activate_post.php" hx-vals='{"post_id": {{ post.post_id }}, "value": {{ post.active != 0 ? '0' : '1' }}}' hx-target="closest tr" hx-swap="outerHTML"
+           title="{{ L_(post.active == 1 ? 'MOD_NEWS_IMG:DEACTIVATE_POST' : 'MOD_NEWS_IMG:ACTIVATE_POST')|e }}"><i class="fa fa-fw {{ post.active == 1 ? 'fa-eye nwi-active' : 'fa-eye-slash nwi-inactive' }}"></i></a>
+    </td>
+    <td class="md-hide">{% for tag in post.tag_list %}{{ nwi.tag_icon(tag, true) }} {% else %}-{% endfor %}</td>
+{# coloured like the range in the date picker; with both they are joined #}
+{% set range = post.publish_start and post.publish_end ? ' nwi-range' %}
+    <td class="md-hide nwi-date nwi-from{{ range }}">{% if post.publish_start %}<span class="nwi-start">{{ post.publish_start }}</span>{% endif %}</td>
+    <td class="md-hide nwi-date nwi-until{{ range }}">{% if post.publish_end %}<span class="nwi-end">{{ post.publish_end }}</span>{% endif %}</td>
+    <td class="center">
+{% if post.icon_state == 'off' %}
+        <span class="cp-badge cp-badge--stop is-icon" title="{{ L_('MOD_NEWS_IMG:POST_INACTIVE')|e }}"><i class="fa fa-calendar-times-o"></i></span>
+{% else %}
+        <span class="cp-badge cp-badge--{{ post.icon_state == 'running' ? 'live' : 'muted' }} is-icon" title="{{ L_('MOD_NEWS_IMG:POST_ACTIVE')|e }}"><i class="fa {{ post.icon_state == 'running' ? 'fa-calendar-check-o' : 'fa-calendar-o' }}"></i></span>
+{% endif %}
+    </td>
+    <td>
+{# "up" in the list is "down" in the position: the list shows the highest position first #}
+{% if up %}
+        <a class="mod_news_img_arrow" href="{{ mod_url }}move_down.php?{{ post_ids }}" title="{{ L_('TEXT:MOVE_UP')|e }}"><i class="fa fa-fw fa-arrow-circle-up"></i></a>
+{% endif %}
+{% if down %}
+        <a class="mod_news_img_arrow" href="{{ mod_url }}move_up.php?{{ post_ids }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-fw fa-arrow-circle-down"></i></a>
+{% endif %}
+        <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
+        <a href="#" class="nwi-delete" hx-post="{{ mod_url }}delete_post.php" hx-vals='{"post_id": {{ post.post_id }}}' hx-confirm="{{ L_('MOD_NEWS_IMG:DELETE_POST_ASK')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
+    </td>
+</tr>

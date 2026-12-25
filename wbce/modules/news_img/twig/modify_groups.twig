@@ -1,18 +1,17 @@
 {# news_img/twig/modify_groups.twig — tab "groups" of modify.twig #}
-<form name="modify" action="{{ mod_url }}add_group.php" method="post">
+<form name="modify" action="{{ mod_url }}add_group.php" method="post" hx-post="{{ mod_url }}add_group.php">
     {{ FTAN|raw }}
     <input type="hidden" name="section_id" value="{{ section_id }}">
     <input type="hidden" name="page_id" value="{{ page_id }}">
-    <input type="hidden" name="section_key" value="{{ section_key }}">
-    <input type="hidden" name="tab" value="g">
     <div class="cp-toolbar">
-        <input type="text" class="cp-table-filter" name="title" value="" maxlength="255" placeholder="{{ L_('TEXT:TITLE')|e }}" aria-label="{{ L_('MOD_NEWS_IMG:ADD_GROUP')|e }}">
+        <input type="text" class="cp-table-filter" name="title" value="" maxlength="255" required{{ added|default(false) ? ' autofocus' }} placeholder="{{ L_('TEXT:TITLE')|e }}" aria-label="{{ L_('MOD_NEWS_IMG:ADD_GROUP')|e }}">
         <button type="submit" name="save" value="1" class="button ico-add"><i class="fa fa-plus"></i> {{ L_('MOD_NEWS_IMG:ADD_GROUP') }}</button>
     </div>
 </form>
+<div id="nwi_{{ section_id }}_g_msg" data-nwi-msg></div>
 
 {% if groups %}
-<table class="cp-table table-hover dragdrop_form nwi-list">
+<table class="cp-table table-hover dragdrop_form nwi-list" hx-vals="{{ post_vars|e }}">
     <thead>
         <tr>
             <th></th>
@@ -42,7 +41,7 @@
                 <a class="mod_news_img_arrow" href="{{ mod_url }}move_down.php?{{ group_ids }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-fw fa-arrow-circle-down"></i></a>
 {% endif %}
                 <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
-                <a href="#" data-nwi-delete="{{ mod_url }}delete_group.php?{{ group_ids }}" data-confirm="{{ L_('TEXT:ARE_YOU_SURE')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
+                <a href="#" class="nwi-delete" hx-post="{{ mod_url }}delete_group.php" hx-vals='{"group_id": {{ group.group_id }}}' hx-confirm="{{ L_('MOD_NEWS_IMG:DELETE_GROUP_ASK')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
             </td>
         </tr>
 {% endfor %}

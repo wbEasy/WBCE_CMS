@@ -30,8 +30,7 @@ if($query_details->numRows() > 0) {
         $query_img = $database->query("SELECT * FROM `".TABLE_PREFIX."mod_news_img_img` WHERE `post_id` = ".$query_result['post_id']);
         if($query_img->numRows() > 0) {
             while($result = $query_img->fetchRow()) {
-                if(is_writable(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$query_result['post_id'].'/'.$result['picname'])) 
-                    unlink(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$query_result['post_id'].'/'.$result['picname']);
+                mod_nwi_img_unlink(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$query_result['post_id'].'/'.$result['picname']);
                 if(is_writable(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$query_result['post_id'].'/thumb/'.$result['picname'])) 
                     unlink(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$query_result['post_id'].'/thumb/'.$result['picname']);
                 $database->query("DELETE FROM `".TABLE_PREFIX."mod_news_img_img` WHERE `post_id` = ".$query_result['post_id']);

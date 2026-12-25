@@ -2,18 +2,19 @@
     news_img/twig/modify_post.twig — a post.
 
     page_id, section_id, post_id, FTAN
-    post             row of mod_news_img_posts with publishing_date / _end_date
+    post             row of mod_news_img_posts; publish_start and publish_end
+                     are date and time in the format of the picker
     settings         row of mod_news_img_settings
     link             { base, name, suffix }: base/<name>suffix
-    preview_field    upload field of the preview image (HTML)
-    gallery_field    upload field of the gallery (HTML)
+    view_url         where "view" in the header leads
+    image_fields     { preview, gallery }: the upload fields (HTML)
     editors          [ {id, label, html}, … ] — short, long and, if used, block 2
     tags             rows of mod_news_img_tags
     assigned         { tag_id: 1 } — the post's tags
     group_options, selected_group   see _group_select.twig
     picker           { locale, format } for flatpickr
 
-    Slug, date picker and buttons: backend_body.js
+    Slug, date picker and saving without leaving the page: backend_body.js
 #}
 {% extends '_frame.twig' %}
 {% import '_macros.twig' as nwi %}
@@ -22,12 +23,13 @@
 {% set back_url = ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id %}
 {% set advanced = settings.mode == 'advanced' %}
 {{ insertJsFile(WB_URL ~ '/modules/news_img/js/jquery.slugit.js') }}
-<form name="modify" action="{{ WB_URL }}/modules/news_img/save_post.php" method="post">
+<form name="modify" action="{{ WB_URL }}/modules/news_img/save_post.php" method="post" data-nwi-save data-nwi-view="{{ view_url|e }}"
+      hx-post="{{ WB_URL }}/modules/news_img/save_post.php" hx-trigger="nwi:save" hx-swap="none">
     {{ FTAN|raw }}
     <input type="hidden" name="section_id" value="{{ section_id }}">
     <input type="hidden" name="page_id" value="{{ page_id }}">
     <input type="hidden" name="post_id" value="{{ post_id }}">
-    <input type="hidden" name="savegoback" id="savegoback" value="">
+    <div id="nwi_post_msg" data-nwi-msg></div>
 
     <div class="cp-card">
         <div class="cp-card-body has-aside">
@@ -37,7 +39,7 @@
                 <div class="cp-setting-row">
                     <label class="cp-setting-name cp-required" for="title{{ page_id }}">{{ L_('TEXT:TITLE') }}</label>
                     <div class="cp-setting-value">
-                        <input type="text" name="title" id="title{{ page_id }}" value="{{ post.title|e }}" maxlength="255" data-nwi-slug="#link{{ page_id }}">
+                        <input type="text" name="title" id="title{{ page_id }}" value="{{ post.title|e }}" maxlength="255" required data-nwi-slug="#link{{ page_id }}">
                     </div>
                 </div>
                 {# always part of the form: save_post.php needs the link #}
@@ -53,7 +55,7 @@
                 </div>
                 <div class="cp-setting-row">
                     <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:PREVIEWIMAGE') }}</div>
-                    <div class="cp-setting-value">{{ preview_field|raw }}</div>
+                    <div class="cp-setting-value"><div id="nwi_preview">{{ image_fields.preview|raw }}</div></div>
                 </div>
             </div>
 
@@ -71,8 +73,8 @@
                 </div>
                 <div data-nwi-dates data-locale="{{ picker.locale|e }}" data-format="{{ picker.format|e }}">
 {% for field in [
-    {id: 'publishdate', label: L_('TEXT:PUBL_START_DATE'), value: post.publishing_date},
-    {id: 'enddate',     label: L_('TEXT:PUBL_END_DATE'),   value: post.publishing_end_date}
+    {id: 'publishdate', label: L_('TEXT:PUBL_START_DATE'), value: post.publish_start},
+    {id: 'enddate',     label: L_('TEXT:PUBL_END_DATE'),   value: post.publish_end}
 ] %}
                     <div class="cp-setting-row">
                         <label class="cp-setting-name" for="{{ field.id }}">{{ field.label }}</label>
@@ -92,7 +94,7 @@
                     <div class="cp-setting-value">
                         <div class="nwi-taglist">
 {% for t in tags %}
-                            <label class="cb"><input type="checkbox" name="tags[]" value="{{ t.tag_id }}"{{ assigned[t.tag_id] is defined ? ' checked' }}> {{ t.tag|e }}{% if t.section_id == 0 %} <i class="fa fa-star" title="{{ L_('MOD_NEWS_IMG:GLOBAL')|e }}"></i>{% endif %}</label>
+                            <label class="cb"><input type="checkbox" name="tags[]" value="{{ t.tag_id }}"{{ assigned[t.tag_id] is defined ? ' checked' }}> {{ nwi.tag_icon(t) }} {{ t.tag|e }}{% if t.section_id == 0 %} <i class="fa fa-star" title="{{ L_('MOD_NEWS_IMG:GLOBAL')|e }}"></i>{% endif %}</label>
 {% endfor %}
                         </div>
                     </div>
@@ -119,13 +121,13 @@
     <div class="cp-card" id="fs">
         <div class="cp-card-head"><label><i class="fa fa-picture-o"></i> {{ L_('MOD_NEWS_IMG:GALLERYIMAGES') }}</label></div>
         <div class="cp-card-body nwi-gallery">
-            {{ gallery_field|raw }}
+            <div id="nwi_gallery">{{ image_fields.gallery|raw }}</div>
             <input type="hidden" name="gallery_end" value="1">
         </div>
         <div class="cp-card-foot">
             <a href="{{ back_url }}" class="button ico-cancel">{{ L_('MOD_NEWS_IMG:GOBACK') }}</a>
             <button type="submit" name="save" value="1" class="button ico-save pos-right">{{ L_('TEXT:SAVE') }}</button>
-            <button type="submit" name="save" value="1" class="button ico-save" onclick="this.form.elements.savegoback.value='1'">{{ L_('MOD_NEWS_IMG:SAVEGOBACK') }}</button>
+            <button type="submit" name="savegoback" value="1" class="button ico-save">{{ L_('MOD_NEWS_IMG:SAVEGOBACK') }}</button>
         </div>
     </div>
 </form>

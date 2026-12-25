@@ -2,46 +2,56 @@
     news_img/twig/modify.twig — the section in admin/pages/modify.php:
     tabs for posts, groups and tags.
 
-    page_id, section_id, section_key (IDKEY), FTAN (hidden input)
-    tab                  'p' posts | 'g' groups | 's' tags
+    For all three lists, from mod_nwi_list_vars():
+    page_id, section_id, section_key (IDKEY)
+    mod_url, ids         start of the links, and their page_id and section_id
+    FTAN, post_vars      form token: hidden input, and JSON for hx-vals
     settings             row of mod_news_img_settings
-    show_settings        may the user open the settings
     is_admin_group       member of the administrators group (global tags)
+
     posts, groups, tags  rows, each with its id_key
-    num_posts, num_groups
+    num_posts, num_groups, num_tags
+    has_groups           the list of posts shows the column "group"
     import_sources       [ {label, sections: [id, …]}, … ]
+
+    tab                  'p' posts | 'g' groups | 's' tags
+    show_settings        may the user open the settings
+    help_url, help_onclick  README in the MarkdownWbce reader, '' without that module
+
+    Every pane is the target of the requests from inside it: the scripts answer
+    with the new content of the pane, see mod_nwi_list().
 #}
-{% set mod_url  = WB_URL ~ '/modules/news_img/' %}
-{% set ids      = 'page_id=' ~ page_id ~ '&amp;section_id=' ~ section_id %}
 {% set page_url = ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id %}
 {% set advanced = settings.mode == 'advanced' %}
 {% set tab      = tab == 's' and not advanced ? 'p' : tab %}
 
-<section class="cp-main mod_news_img" id="nwi_{{ section_id }}">
+{# the texts are for the question in a row before it is deleted, backend_body.js #}
+<section class="cp-main mod_news_img" id="nwi_{{ section_id }}" data-text-delete="{{ L_('TEXT:DELETE')|e }}" data-text-cancel="{{ L_('TEXT:CANCEL')|e }}">
     <nav class="cp-tabs">
         <ul>
             <li><a class="tab{{ tab == 'p' ? ' sel' }}" href="{{ page_url }}" data-nwi-tab="p"><i class="fa fa-clone"></i> {{ L_('MOD_NEWS_IMG:POSTS') }}</a></li>
-            <li><a class="tab{{ tab == 'g' ? ' sel' }}" href="{{ page_url }}&amp;tab=g" data-nwi-tab="g"><i class="fa fa-cubes"></i> {{ L_('MOD_NEWS_IMG:GROUPS') }}</a></li>
+            <li><a class="tab{{ tab == 'g' ? ' sel' }}" href="{{ page_url }}&amp;tab=g" data-nwi-tab="g"><i class="fa fa-cubes"></i> {{ L_('MOD_NEWS_IMG:GROUPS') }} {% include '_tab_count.twig' with {tab: 'g', number: num_groups} %}</a></li>
 {% if advanced %}
-            <li><a class="tab{{ tab == 's' ? ' sel' }}" href="{{ page_url }}&amp;tab=s" data-nwi-tab="s"><i class="fa fa-tags"></i> {{ L_('MOD_NEWS_IMG:TAGS') }}</a></li>
+            <li><a class="tab{{ tab == 's' ? ' sel' }}" href="{{ page_url }}&amp;tab=s" data-nwi-tab="s"><i class="fa fa-tags"></i> {{ L_('MOD_NEWS_IMG:TAGS') }} {% include '_tab_count.twig' with {tab: 's', number: num_tags} %}</a></li>
 {% endif %}
             <li class="nwi-push"></li>
 {% if show_settings %}
             <li><a class="tab button-tab" href="{{ mod_url }}modify_settings.php?{{ ids }}&amp;section_key={{ section_key }}"><i class="fa fa-cog"></i> {{ L_('MOD_NEWS_IMG:OPTIONS') }}</a></li>
 {% endif %}
-            <li><a class="tab button-tab" href="{{ mod_url }}readme.html" target="_blank" rel="noopener"
-                   onclick="window.open(this.href,'readme','width=800,height=600,top=50,left=50');return false;"><i class="fa fa-question-circle"></i> {{ L_('MOD_NEWS_IMG:README') }}</a></li>
+{% if help_url %}
+            <li><a class="tab button-tab" href="{{ help_url|e }}" target="_blank" rel="noopener" onclick="{{ help_onclick|e }}"><i class="fa fa-question-circle"></i> {{ L_('MOD_NEWS_IMG:README') }}</a></li>
+{% endif %}
         </ul>
     </nav>
 
-    <div class="cp-pane-inlay" data-nwi-pane="p"{{ tab != 'p' ? ' hidden' }}>
+    <div class="cp-pane-inlay" id="nwi_{{ section_id }}_p" data-nwi-pane="p" hx-target="this" hx-swap="innerHTML"{{ tab != 'p' ? ' hidden' }}>
 {% include 'modify_posts.twig' %}
     </div>
-    <div class="cp-pane-inlay" data-nwi-pane="g"{{ tab != 'g' ? ' hidden' }}>
+    <div class="cp-pane-inlay" id="nwi_{{ section_id }}_g" data-nwi-pane="g" hx-target="this" hx-swap="innerHTML"{{ tab != 'g' ? ' hidden' }}>
 {% include 'modify_groups.twig' %}
     </div>
 {% if advanced %}
-    <div class="cp-pane-inlay" data-nwi-pane="s"{{ tab != 's' ? ' hidden' }}>
+    <div class="cp-pane-inlay" id="nwi_{{ section_id }}_s" data-nwi-pane="s" hx-target="this" hx-swap="innerHTML"{{ tab != 's' ? ' hidden' }}>
 {% include 'modify_tags.twig' %}
     </div>
 {% endif %}

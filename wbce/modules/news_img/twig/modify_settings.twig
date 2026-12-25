@@ -3,6 +3,7 @@
 
     page_id, section_id, FTAN
     settings         row of mod_news_img_settings
+    orders           { view_order: [language key, icon] }, mod_nwi_orders()
     has_gd           can the server resize JPEG images
     sizes            { size: label } — quadratic default sizes
     preview, thumb   [width, height]
@@ -11,7 +12,10 @@
     convert_to       chosen format, '' for none
     views            names of the folders in views/
 
-    Clicks and dependent fields: backend_body.js
+    The fields of the expert mode are always there, hidden without it
+    (data-nwi-expert): so switching it loses nothing that was typed.
+    save_settings.php ignores them then. Clicks, dependent fields and saving
+    without leaving the page: backend_body.js
 #}
 {% extends '_frame.twig' %}
 {% import '_macros.twig' as nwi %}
@@ -20,11 +24,11 @@
 {% block content %}
 {% set save_url = WB_URL ~ '/modules/news_img/save_settings.php' %}
 {% set advanced = settings.mode == 'advanced' %}
-{% set desc     = L_('MOD_NEWS_IMG:DESCENDING') %}
-{% set newest   = desc ~ ' = ' ~ L_('MOD_NEWS_IMG:NEWEST_FIRST') %}
+{% set expert   = 'data-nwi-expert' ~ (advanced ? '' : ' hidden') %}
 
 {# the mode is saved on its own, right when it is switched #}
-<form name="modify_mode" action="{{ save_url }}" method="post">
+<form name="modify_mode" action="{{ save_url }}" method="post" data-nwi-save
+      hx-post="{{ save_url }}" hx-trigger="nwi:save" hx-swap="none">
     {{ FTAN|raw }}
     <input type="hidden" name="section_id" value="{{ section_id }}">
     <input type="hidden" name="page_id" value="{{ page_id }}">
@@ -37,7 +41,8 @@
     </div>
 </form>
 
-<form name="modify" action="{{ save_url }}" method="post">
+<form name="modify" action="{{ save_url }}" method="post" data-nwi-save data-nwi-settings
+      hx-post="{{ save_url }}" hx-trigger="nwi:save" hx-swap="none">
     {{ FTAN|raw }}
     <input type="hidden" name="section_id" value="{{ section_id }}">
     <input type="hidden" name="page_id" value="{{ page_id }}">
@@ -53,16 +58,10 @@
             <div class="cp-setting-row">
                 <label class="cp-setting-name" for="nwi_view_order">{{ L_('MOD_NEWS_IMG:ORDERBY') }}</label>
                 <div class="cp-setting-value">
-                    <select name="view_order" id="nwi_view_order">
-{% for label in [
-    L_('TEXT:CUSTOM'),
-    L_('TEXT:PUBL_START_DATE') ~ ' (' ~ newest ~ ')',
-    L_('TEXT:PUBL_END_DATE') ~ ' (' ~ desc ~ ' = ' ~ L_('MOD_NEWS_IMG:FIRST_EXPIRING_LAST') ~ ')',
-    L_('TEXT:SUBMITTED') ~ ' (' ~ newest ~ ')',
-    L_('TEXT:SUBMISSION_ID') ~ ' (' ~ newest ~ ')',
-    L_('TEXT:PUBL_END_DATE') ~ ' (' ~ L_('MOD_NEWS_IMG:FIRST_EXPIRING_FIRST') ~ ')'
-] %}
-                        <option value="{{ loop.index0 }}"{{ settings.view_order == loop.index0 ? ' selected' }}>{{ label }}</option>
+                    {# with icons through include/wbeSelect, see backend_body.js #}
+                    <select name="view_order" id="nwi_view_order" data-nwi-select>
+{% for value, order in orders %}
+                        <option value="{{ value }}" data-icon="fa {{ order[1] }}"{{ settings.view_order == value ? ' selected' }}>{{ L_('MOD_NEWS_IMG:' ~ order[0]) }}{% if value == 0 %} ({{ L_('MOD_NEWS_IMG:ORDER_CUSTOM_HINT') }}){% endif %}</option>
 {% endfor %}
                     </select>
                 </div>
@@ -70,12 +69,12 @@
             <div class="cp-setting-row">
                 <label class="cp-setting-name" for="nwi_posts_per_page">{{ L_('TEXT:POSTS_PER_PAGE') }}</label>
                 <div class="cp-setting-value">
-                    <select name="posts_per_page" id="nwi_posts_per_page">
-                        <option value="">{{ L_('TEXT:UNLIMITED') }}</option>
-{% for n in range(5, 100, 5) %}
-                        <option value="{{ n }}"{{ settings.posts_per_page == n ? ' selected' }}>{{ n }}</option>
-{% endfor %}
-                    </select>
+                    {# the slider sets the number, which is what gets saved #}
+                    <div class="nwi-range-field">
+                        <input type="range" min="0" max="100" step="5" value="{{ settings.posts_per_page }}" data-nwi-range="nwi_posts_per_page" aria-label="{{ L_('TEXT:POSTS_PER_PAGE')|e }}">
+                        <input type="number" name="posts_per_page" id="nwi_posts_per_page" min="0" max="100" step="5" value="{{ settings.posts_per_page }}">
+                    </div>
+                    <div class="cp-setting-hint">{{ L_('0 = {TEXT:UNLIMITED}') }}</div>
                 </div>
             </div>
             {{ nwi.code('header', L_('TEXT:HEADER'), settings.header, 5) }}
@@ -100,7 +99,7 @@
             {{ nwi.code('post_header', L_('TEXT:POST_HEADER'), settings.post_header, 5) }}
             {{ nwi.code('post_content', L_('MOD_NEWS_IMG:POST_CONTENT'), settings.post_content, 5) }}
             {{ nwi.code('post_footer', L_('TEXT:POST_FOOTER'), settings.post_footer, 5) }}
-{% if advanced %}
+            <div {{ expert }}>
             <div class="cp-setting-row">
                 <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:USE_SECOND_BLOCK') }}</div>
                 <div class="cp-setting-value">
@@ -111,7 +110,7 @@
             <div data-nwi-second-block{{ settings.use_second_block != 'Y' ? ' hidden' }}>
             {{ nwi.code('block2', L_('TEXT:BLOCK') ~ ' 2', settings.block2, 5) }}
             </div>
-{% endif %}
+            </div>
         </div>
     </div>
 
@@ -127,9 +126,7 @@
                         <option value="{{ value }}"{{ settings.gallery == value ? ' selected' }}>{{ label }}</option>
 {% endfor %}
                     </select>
-{% if advanced %}
-                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:GALLERY_INFO') }}</div>
-{% endif %}
+                    <div class="cp-setting-hint" {{ expert }}>{{ L_('MOD_NEWS_IMG:GALLERY_INFO') }}</div>
                 </div>
             </div>
 {% if convert_formats %}
@@ -145,7 +142,7 @@
                 </div>
             </div>
 {% endif %}
-{% if advanced %}
+            <div {{ expert }}>
             {{ nwi.code('image_loop', L_('{TEXT:IMAGE} {TEXT:LOOP}'), settings.image_loop, 5) }}
             <div class="cp-setting-row">
                 <label class="cp-setting-name" for="nwi_max_size">{{ L_('MOD_NEWS_IMG:IMAGE_MAX_SIZE') }}</label>
@@ -165,6 +162,15 @@
                     {{ nwi.size_defaults('thumb', sizes) }}
                 </div>
             </div>
+{% endif %}
+            </div>
+            {# in both modes, so between two parts of the expert mode #}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:LIST_THUMBS') }}</div>
+                <div class="cp-setting-value">{{ nwi.switch('list_thumbs', 'nwi_list_thumbs', settings.list_thumbs != 'N', 'Y', 'N') }}</div>
+            </div>
+            <div {{ expert }}>
+{% if has_gd %}
             <div class="cp-setting-row">
                 <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:CROP') }}</div>
                 <div class="cp-setting-value">
@@ -179,13 +185,12 @@
                 <div class="cp-setting-value"><div class="alert-danger">{{ L_('MOD_NEWS_IMG:MISSING_GD') }}</div></div>
             </div>
 {% endif %}
-{% endif %}
+            </div>
         </div>
     </div>
 
     {# ═══════ expert mode: view ═══════════════════════════════════════════ #}
-{% if advanced %}
-    <div class="cp-card">
+    <div class="cp-card" {{ expert }}>
         <div class="cp-card-head"><label><i class="fa fa-sliders"></i> {{ L_('MOD_NEWS_IMG:ADVANCED_SETTINGS') }}</label></div>
         <div class="cp-card-body">
             <div class="cp-setting-row">
@@ -201,10 +206,9 @@
             </div>
         </div>
     </div>
-{% endif %}
 
     <div class="cp-card">
-        {{ nwi.buttons(ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id) }}
+        {{ nwi.buttons(ADMIN_URL ~ '/pages/modify.php?page_id=' ~ page_id, L_('MOD_NEWS_IMG:GOBACK')) }}
     </div>
 </form>
 {% endblock %}

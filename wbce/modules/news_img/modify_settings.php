@@ -22,37 +22,14 @@ $admin_header = false;
 require WB_PATH.'/modules/admin.php';
 
 $source_id = 0;
-if (isset($_POST['source_id']) && is_numeric($_POST['source_id']) && ($_POST['source_id'] > 0)) {
-    $source_id = $_POST['source_id'];
-}
-
-if(!defined('CAT_PATH')) {
-    if (isset($_POST['source_id'])) {
-        if(!$admin->checkFTAN()) {
-            $admin->print_header();
-            $admin->print_error(
-                $MESSAGE['GENERIC_SECURITY_ACCESS']
-                 .' (FTAN) '.__FILE__.':'.__LINE__,
-                     ADMIN_URL.'/pages/index.php'
-            );
-            $admin->print_footer();
-            exit();
-        } else {
-            $admin->print_header();
-        }
-    } else {
-        $admin->print_header();
-        $section_key = $admin->checkIDKEY('section_key', 0, 'GET', false, 'section');
-        if (!$section_key || $section_key != $section_id) {
-            $admin->print_error(
-                $MESSAGE['GENERIC_SECURITY_ACCESS']
-                 .' (IDKEY) '.__FILE__.':'.__LINE__,
-                     ADMIN_URL.'/pages/index.php'
-            );
-            $admin->print_footer();
-            exit();
-        }
+if (isset($_POST['source_id'])) {
+    if (!$admin->checkFTAN()) {
+        mod_nwi_bad_token();
     }
+    $source_id = max(0, (int) $_POST['source_id']);
+} elseif ((int) $admin->checkIDKEY('section_key', 0, 'GET', true, 'section') !== $section_id) {
+    // the key stays valid: the form stays open after saving, a reload is fine
+    mod_nwi_bad_token();
 }
 
 // get settings
@@ -60,9 +37,15 @@ $settings = mod_nwi_settings_get($source_id>0?$source_id:$section_id);
 
 // Check if user has permission to modify the page settings
 if (!$admin->isAdmin() && $settings['show_settings_only_admins'] == 'Y') {
-	$admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
+    mod_nwi_refuse($page_id);
 }
 
+I::insertJsFile(INCLUDE_URL.'/htmx/htmx.min.js', 'head_early', [], 'htmx-lib');
+Alerts::ensureToastAssets();
+I::loadPlugin('include/wbeSelect');
+$admin->print_header();
+
+$settings['posts_per_page'] = mod_nwi_posts_per_page((int) $settings['posts_per_page']);
 
 // extract width and height
 $previewwidth = $previewheight = $thumbwidth = $thumbheight = '';
@@ -102,6 +85,7 @@ echo mod_nwi_render('modify_settings.twig', array(
     'section_id'      => $section_id,
     'FTAN'            => $FTAN,
     'settings'        => $settings,
+    'orders'          => mod_nwi_orders(),
     'has_gd'          => extension_loaded('gd') && function_exists('imageCreateFromJpeg'),
     'sizes'           => $SIZES,
     'preview'         => array($previewwidth, $previewheight),

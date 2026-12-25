@@ -15,25 +15,16 @@
 
 require_once __DIR__.'/functions.inc.php';
 
-// Include WB admin wrapper script
 $update_when_modified = true; // Tells script to update when this page was last updated
 $admin_header = false;
 require WB_PATH.'/modules/admin.php';
-
-if (!defined('CAT_PATH')) {
-    if (!$admin->checkFTAN()) {
-        $admin->print_header();
-        $admin->print_error(
-            $MESSAGE['GENERIC_SECURITY_ACCESS']
-             .' (FTAN) '.__FILE__.':'.__LINE__,
-                 ADMIN_URL.'/pages/index.php'
-            );
-        $admin->print_footer();
-        exit();
-    } else {
-        $admin->print_header();
-    }
+if (!$admin->checkFTAN()) {
+    mod_nwi_bad_token();
 }
+
+// The form stays open and takes the saved values from the answer, see
+// backend_body.js: {"fields": {name: value, …}} or {"mode": "advanced"}
+$url = mod_nwi_overview_url($page_id);
 
 // "settings only for admins" was enforced by the form (modify_settings.php)
 // only; check it here too, before the first write (incl. the mode switch)
@@ -48,13 +39,8 @@ if(isset($_POST['mode']) && in_array($_POST['mode'], array('default', 'advanced'
         "UPDATE `{TP}mod_news_img_settings` SET `mode` = ? WHERE `section_id` = ?",
         [$_POST['mode'], intval($section_id)]
     );
-    if ($database->hasError()) {
-        $admin->print_error($database->getError(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    } else {
-        $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    }
-    $admin->print_footer();
-    exit;
+    mod_nwi_check_db($url);
+    mod_nwi_done('MESSAGE:PAGES_SECTIONS_PROPERTIES_SAVED', $url, json_encode(array('mode' => $_POST['mode'])));
 }
 
 // Strip <?php tags from user-supplied HTML fields (no escaping needed — PDO handles that)
@@ -72,14 +58,16 @@ $footer       = str_replace($friendly, $raw, $_POST['footer']    ?? '');
 $post_header  = str_replace($friendly, $raw, $_POST['post_header']  ?? '');
 $post_content = str_replace($friendly, $raw, $_POST['post_content'] ?? '');
 $post_footer  = str_replace($friendly, $raw, $_POST['post_footer']  ?? '');
-$posts_per_page = intval($_POST['posts_per_page'] ?? 0);
+$posts_per_page = mod_nwi_posts_per_page(intval($_POST['posts_per_page'] ?? 0));
 
 // Security: only allow plain directory-name characters (prevents path traversal)
 $gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_POST['gallery'] ?? ''));
 
 $img_convert = mod_nwi_img_format($_POST);
+$list_thumbs = ($_POST['list_thumbs'] ?? 'Y') === 'N' ? 'N' : 'Y';
 
-$use_second_block          = (isset($_POST['use_second_block'])          && $_POST['use_second_block'] == 'Y') ? 'Y' : 'N';
+$use_second_block          = ($_POST['use_second_block'] ?? '') === 'Y' ? 'Y' : 'N';
+$crop                      = ($_POST['crop_preview'] ?? '') === 'on' ? 'Y' : 'N';
 $show_settings_only_admins = (isset($_POST['show_settings_only_admins']) && $_POST['show_settings_only_admins'] == 'Y') ? 'Y' : 'N';
 
 // expert mode
@@ -94,6 +82,9 @@ if (isset($settings['mode']) && $settings['mode'] == 'advanced') {
     $thumbwidth  = $_POST['thumb_width']  ?? 0;
     $thumbheight = $_POST['thumb_height'] ?? 0;
 } else {
+    // these belong to the expert mode and stay as they are
+    $use_second_block    = $settings['use_second_block'] === 'Y' ? 'Y' : 'N';
+    $crop                = $settings['crop_preview'] === 'Y' ? 'Y' : 'N';
     $image_loop          = $settings['image_loop'];
     $gal_img_resize_width  = $settings['imgmaxwidth'];
     $gal_img_resize_height = $settings['imgmaxheight'];
@@ -109,23 +100,16 @@ if (!empty($view) && $view != $settings['view']) {
 }
 
 $resize_preview = '';
-$crop = 'N';
 
 $width  = $_POST['resize_width']  ?? 0;
 $height = $_POST['resize_height'] ?? 0;
 $thumbsize = '100x100'; // default
 
-$crop = (isset($_POST['crop_preview']) ? $_POST['crop_preview'] : 'N');
 if (is_numeric($width) && is_numeric($height) && $height > 0 && $width > 0) {
     $resize_preview = intval($width).'x'.intval($height);
 }
 if (is_numeric($thumbwidth) && is_numeric($thumbheight) && $thumbheight > 0 && $thumbwidth > 0) {
     $thumbsize = intval($thumbwidth).'x'.intval($thumbheight);
-}
-if ($crop == 'on') {
-    $crop = 'Y';
-} else {
-    $crop = 'N';
 }
 
 $gal_img_max_size      = intval($gal_img_max_size);
@@ -167,6 +151,7 @@ $database->query(
         `imgmaxheight`            = ?,
         `imgthumbsize`            = ?,
         `img_convert`             = ?,
+        `list_thumbs`             = ?,
         `use_second_block`        = ?,
         `show_settings_only_admins` = ?,
         `view`                    = ?
@@ -190,6 +175,7 @@ $database->query(
         $gal_img_resize_height,
         $thumbsize,
         $img_convert,
+        $list_thumbs,
         $use_second_block,
         $show_settings_only_admins,
         $view,
@@ -197,12 +183,30 @@ $database->query(
     ]
 );
 
-// Check result
-if ($database->hasError()) {
-    $admin->print_error($database->getError(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-} else {
-    $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-}
+mod_nwi_check_db($url);
 
-// Print admin footer
-$admin->print_footer();
+$size = fn (string $both): array => explode('x', $both.'x', 3);
+list($resize_width, $resize_height) = $size($resize_preview);
+list($thumb_width, $thumb_height)   = $size($thumbsize);
+mod_nwi_done('MESSAGE:PAGES_SECTIONS_PROPERTIES_SAVED', $url, json_encode(array('fields' => array(
+    'header'                => $header,
+    'post_loop'             => $post_loop,
+    'footer'                => $footer,
+    'posts_per_page'        => (string) $posts_per_page,
+    'post_header'           => $post_header,
+    'post_content'          => $post_content,
+    'post_footer'           => $post_footer,
+    'block2'                => $block2,
+    'image_loop'            => $image_loop,
+    'use_second_block'      => $use_second_block === 'Y',
+    'crop_preview'          => $crop === 'Y',
+    'gallery'               => $gallery,
+    'view'                  => $view,
+    'resize_width'          => $resize_width,
+    'resize_height'         => $resize_height,
+    'thumb_width'           => $thumb_width,
+    'thumb_height'          => $thumb_height,
+    'gal_img_resize_width'  => (string) $gal_img_resize_width,
+    'gal_img_resize_height' => (string) $gal_img_resize_height,
+    'gal_img_max_size'      => (string) ($gal_img_max_size / 1024),
+)), JSON_INVALID_UTF8_SUBSTITUTE));

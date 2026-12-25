@@ -31,26 +31,12 @@ $update_when_modified = true; // Tells script to update when this page was last 
 $admin_header = FALSE;
 // Include WB admin wrapper script
 require WB_PATH.'/modules/admin.php';
-if(!defined('CAT_PATH')) {
-    if (!$admin->checkFTAN()) {
-        $admin->print_header();
-        $admin->print_error(
-            $MESSAGE['GENERIC_SECURITY_ACCESS']
-    	 .' (FTAN) '.__FILE__.':'.__LINE__,
-             ADMIN_URL.'/pages/index.php'
-        );
-        $admin->print_footer();
-        exit();
-    } else {
-        $admin->print_header();
-    }
+if (!$admin->checkFTAN()) {
+    mod_nwi_bad_token();
 }
-
 // The post must belong to the section modules/admin.php has checked
 if (!mod_nwi_post_in_section($post_id, $section_id)) {
-    $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    $admin->print_footer();
-    exit();
+    mod_nwi_refuse($page_id);
 }
 
 if(!defined('CAT_PATH')) {
@@ -59,31 +45,22 @@ if(!defined('CAT_PATH')) {
     include __DIR__.'/config/bc_config.php';
 }
 
-$group = '';
 $block2 = '';
 
-// Validate all fields
-if ($admin->get_post('title') == '' and $admin->get_post('url') == '') {
-    $post_id_key = $admin->getIDKEY($id, 'post');
-    if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
-    	    $post_id_key = $id;
-    }
-    $admin->print_error($MESSAGE['GENERIC_FILL_IN_ALL'], WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
-} else {
-    $settings = mod_nwi_settings_get($section_id);
-    $title = mod_nwi_escapeString($admin->get_post('title'));
-    $link = mod_nwi_escapeString($admin->get_post('link'));
-    $short = mod_nwi_escapeString($admin->get_post('short'));
-    $long = mod_nwi_escapeString($admin->get_post('long'));
-    if ($settings['use_second_block']=='Y') {
-        $block2 = mod_nwi_escapeString($admin->get_post('block2'));
-    }
-    $image = mod_nwi_escapeString($admin->get_post('image'));
-    $active = mod_nwi_escapeString($admin->get_post('active'));
-    $group = mod_nwi_escapeString($admin->get_post('group'));
-
-    $tags = $admin->get_post('tags');
+// Without a title nothing is saved; the form keeps what was typed
+if (trim(strip_tags((string) $admin->get_post('title'))) === '') {
+    mod_nwi_error('MESSAGE:GENERIC_FILL_IN_ALL', mod_nwi_post_url($id, $section_id, $page_id), 'nwi_post_msg');
 }
+$settings = mod_nwi_settings_get($section_id);
+$title = mod_nwi_escapeString($admin->get_post('title'));
+$link = mod_nwi_escapeString($admin->get_post('link'));
+$short = mod_nwi_escapeString($admin->get_post('short'));
+$long = mod_nwi_escapeString($admin->get_post('long'));
+if ($settings['use_second_block']=='Y') {
+    $block2 = mod_nwi_escapeString($admin->get_post('block2'));
+}
+$active = mod_nwi_escapeString($admin->get_post('active'));
+$tags = $admin->get_post('tags');
 
 if ($link=='') {
 	$link = page_filename($title);
@@ -98,9 +75,7 @@ $old_page_id = $page_id;
 // one the user may administer, and the group must belong to it
 $target = mod_nwi_parse_target($admin->get_post('group'));
 if ($target === false) {
-    $admin->print_error($MESSAGE['PAGES_INSUFFICIENT_PERMISSIONS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    $admin->print_footer();
-    exit();
+    mod_nwi_refuse($page_id);
 }
 if ($target !== null) {
     $group_id = $target['g'];
@@ -131,7 +106,7 @@ if (substr_compare($post_link, $post_id, -(strlen($post_id)), strlen($post_id))!
 make_dir(WB_PATH.PAGES_DIRECTORY.'/posts/');
 $file_create_time = '';
 if (!is_writable(WB_PATH.PAGES_DIRECTORY.'/posts/')) {
-    $admin->print_error($MESSAGE['PAGES_CANNOT_CREATE_ACCESS_FILE']);
+    mod_nwi_error('MESSAGE:PAGES_CANNOT_CREATE_ACCESS_FILE', mod_nwi_post_url($id, $old_section_id, $old_page_id), 'nwi_post_msg');
 } elseif (($old_link != $post_link) or !file_exists(WB_PATH.PAGES_DIRECTORY.$post_link.PAGE_EXTENSION) or $page_id != $old_page_id or $section_id != $old_section_id) {
     // We need to create a new file
     // First, delete old file if it exists
@@ -242,31 +217,28 @@ try {
     // rolled back; $database keeps the error message for the check below
 }
 // Check result
-if ($database->is_error()) {
-    $post_id_key = $admin->getIDKEY($id, 'post');
-    if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
-        $post_id_key = $id;
-    }
-    $admin->print_error($database->get_error(), WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
-} else {
-    if (!$imagesSaved) {
-        $post_id_key = $admin->getIDKEY($id, 'post');
-        if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
-            $post_id_key = $id;
-        }
-        $admin->print_error($MOD_NEWS_IMG['GENERIC_IMAGE_ERROR'], WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
-    } else {
-        if (isset($_POST['savegoback']) && $_POST['savegoback']=='1') {
-            $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        } else {
-	    $post_id_key = $admin->getIDKEY($id, 'post');
-            if (defined('WB_VERSION') && (version_compare(WB_VERSION, '2.8.3', '>'))) {
-        	$post_id_key = $id;
-            }
-            $admin->print_success($TEXT['SUCCESS'], WB_URL.'/modules/news_img/modify_post.php?page_id='.$page_id.'&section_id='.$section_id.'&post_id='.$post_id_key);
-        }
-    }
+$form_url = mod_nwi_post_url($id, $section_id, $page_id);
+if ($database->hasError()) {
+    mod_nwi_error(h((string) $database->getError()), $form_url, 'nwi_post_msg');
 }
-
-// Print admin footer
-$admin->print_footer();
+if (!$imagesSaved) {
+    mod_nwi_error('MOD_NEWS_IMG:GENERIC_IMAGE_ERROR', $form_url, 'nwi_post_msg');
+}
+if (($_POST['savegoback'] ?? '') === '1') {
+    mod_nwi_leave('MESSAGE:RECORD_MODIFIED_SAVED', mod_nwi_overview_url($page_id));
+}
+// in another section now, with other groups, tags and settings
+if ($section_id != $old_section_id || !Alerts::isHtmx()) {
+    mod_nwi_leave('MESSAGE:RECORD_MODIFIED_SAVED', $form_url);
+}
+// The form stays as it is, except for what saving has changed: the images have
+// their final names now, and the link may be another one (backend_body.js)
+header('HX-Trigger: '.json_encode(array('nwiSaved' => array(
+    'view' => mod_nwi_view_url($id, $page_id),
+    'link' => mod_nwi_link_parts($post_link, $id)['name'],
+))));
+$html = '';
+foreach (mod_nwi_image_fields((int) $section_id, $id) as $name => $field) {
+    $html .= '<div id="nwi_'.$name.'" hx-swap-oob="innerHTML">'.$field.'</div>';
+}
+mod_nwi_done('MESSAGE:RECORD_MODIFIED_SAVED', $form_url, $html);

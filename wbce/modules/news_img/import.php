@@ -29,18 +29,7 @@ $admin_header = false;
 // Include WB admin wrapper script
 require WB_PATH.'/modules/admin.php';
 if (!$admin->checkFTAN()) {
-    $admin->print_header();
-    $admin->print_error(
-        $MESSAGE['GENERIC_SECURITY_ACCESS']
-     .' (FTAN) '.__FILE__.':'.__LINE__,
-         ADMIN_URL.'/pages/index.php'
-    );
-    $admin->print_footer();
-    exit();
-} else {
-    if(!defined('CAT_PATH')) {
-        $admin->print_header();
-    }
+    mod_nwi_bad_token();
 }
 
 $section_id = intval($_POST['section_id']);
@@ -51,9 +40,7 @@ $source_id = intval($_POST['source_id']);
 // an editor could copy posts, groups and tags from a page he may not manage,
 // also from a private one.
 if ($source_id === $section_id || !mod_nwi_may_import_from($source_id)) {
-    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    $admin->print_footer();
-    exit();
+    mod_nwi_refuse($page_id);
 }
 
 // find out which type we have to import
@@ -112,17 +99,13 @@ if ($module_type == "news_img") {
         "`imgmaxwidth` = '".mod_nwi_escapeString($fetch_settings['imgmaxwidth'])."', ".
         "`imgmaxheight` = '".mod_nwi_escapeString($fetch_settings['imgmaxheight'])."', ".
         "`imgthumbsize` = '".mod_nwi_escapeString($fetch_settings['imgthumbsize'])."', ".
-        "`img_convert` = '".mod_nwi_img_format($fetch_settings)."' ".
+        "`img_convert` = '".mod_nwi_img_format($fetch_settings)."', ".
+        "`list_thumbs` = '".($fetch_settings['list_thumbs'] === 'N' ? 'N' : 'Y')."' ".
         "WHERE `section_id` = '$section_id'"
     );
 
     // Check if there is a db error
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        // Print admin footer
-        $admin->print_footer();
-        exit();
-    }
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
     // import groups
     $database->query(sprintf(
@@ -135,12 +118,7 @@ if ($module_type == "news_img") {
     ));
 
     // Check if there is a db error
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        // Print admin footer
-        $admin->print_footer();
-        exit();
-    }
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
     // import tags
     $tags = mod_nwi_get_tags($source_id);
@@ -186,12 +164,7 @@ if ($module_type == "news_img") {
     $copied_tags = mod_nwi_get_tags($section_id);
 
     // Check if there is a db error
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        // Print admin footer
-        $admin->print_footer();
-        exit();
-    }
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
     // Create new order object and reorder
     $order = new order(TABLE_PREFIX.'mod_news_img_posts', 'position', 'post_id', 'section_id');
@@ -304,7 +277,7 @@ if ($module_type == "news_img") {
             make_dir(WB_PATH.PAGES_DIRECTORY.'/posts/');
             $file_create_time = '';
             if (!is_writable(WB_PATH.PAGES_DIRECTORY.'/posts/')) {
-                $admin->print_error($MESSAGE['PAGES_CANNOT_CREATE_ACCESS_FILE']);
+                mod_nwi_error('MESSAGE:PAGES_CANNOT_CREATE_ACCESS_FILE', mod_nwi_overview_url($page_id));
             } else {
                 // Specify the filename
                 $filename = WB_PATH.PAGES_DIRECTORY.'/'.$post_link.PAGE_EXTENSION;
@@ -337,12 +310,7 @@ if ($module_type == "news_img") {
             );
 
             // Check if there is a db error
-            if ($database->is_error()) {
-                $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-                // Print admin footer
-                $admin->print_footer();
-                exit();
-            }
+            mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
             // update tags
             $assigned_tags = mod_nwi_get_tags_for_post($post['post_id']);
@@ -373,24 +341,13 @@ if ($module_type == "news_img") {
             ));
 
             // Check if there is a db error
-            if ($database->is_error()) {
-                $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-                // Print admin footer
-                $admin->print_footer();
-                exit();
-            }
+            mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
         }
     }
 
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    } else {
-        $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    }
-    
-    // Print admin footer
-    $admin->print_footer();
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
+    mod_nwi_done('TEXT:SUCCESS', mod_nwi_overview_url($page_id));
 } elseif ($module_type == "news") {
 
 // =========================================== Classic News ======================================
@@ -421,12 +378,7 @@ if ($module_type == "news_img") {
     "WHERE `section_id` = '$section_id'");
 
     // Check if there is a db error, otherwise say successful
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        // Print admin footer
-        $admin->print_footer();
-        exit();
-    }
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
     if (!($database->is_error())) {
 
@@ -511,7 +463,7 @@ if ($module_type == "news_img") {
                     make_dir(WB_PATH.PAGES_DIRECTORY.'/posts/');
                     $file_create_time = '';
                     if (!is_writable(WB_PATH.PAGES_DIRECTORY.'/posts/')) {
-                        $admin->print_error($MESSAGE['PAGES_CANNOT_CREATE_ACCESS_FILE']);
+                        mod_nwi_error('MESSAGE:PAGES_CANNOT_CREATE_ACCESS_FILE', mod_nwi_overview_url($page_id));
                     } else {
                         // Specify the filename
                         $filename = WB_PATH.PAGES_DIRECTORY.'/'.$post_link.PAGE_EXTENSION;
@@ -565,15 +517,8 @@ if ($module_type == "news_img") {
         }
     }
 
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    } else {
-        $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    }
-    
-    // Print admin footer
-    $admin->print_footer();
-
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
+    mod_nwi_done('TEXT:SUCCESS', mod_nwi_overview_url($page_id));
 } elseif ($module_type == "topics") {
 
     // ==================================================== topics ===============================================
@@ -692,12 +637,7 @@ if ($module_type == "news_img") {
 
 
     // Check if there is a db error
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-        // Print admin footer
-        $admin->print_footer();
-        exit();
-    }
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
     // Create new order object and reorder
     $order = new order(TABLE_PREFIX.'mod_news_img_posts', 'position', 'post_id', 'section_id');
@@ -754,7 +694,7 @@ if ($module_type == "news_img") {
             make_dir(WB_PATH.PAGES_DIRECTORY.'/posts/');
             $file_create_time = '';
             if (!is_writable(WB_PATH.PAGES_DIRECTORY.'/posts/')) {
-                $admin->print_error($MESSAGE['PAGES_CANNOT_CREATE_ACCESS_FILE']);
+                mod_nwi_error('MESSAGE:PAGES_CANNOT_CREATE_ACCESS_FILE', mod_nwi_overview_url($page_id));
             } else {
                 // Specify the filename
                 $filename = WB_PATH.PAGES_DIRECTORY.'/'.$post_link.PAGE_EXTENSION;
@@ -840,20 +780,11 @@ if ($module_type == "news_img") {
         }
     }
 
-    if ($database->is_error()) {
-        $admin->print_error($database->get_error(), ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    } else {
-        $admin->print_success($TEXT['SUCCESS'], ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    }
-    
-    // Print admin footer
-    $admin->print_footer();
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
+    mod_nwi_done('TEXT:SUCCESS', mod_nwi_overview_url($page_id));
 } else {
 
     // =========================================== unsupported section type ======================================
 
-    $admin->print_error("unsupported section type", ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
-    
-    // Print admin footer
-    $admin->print_footer();
+    mod_nwi_error('unsupported section type', mod_nwi_overview_url($page_id));
 }

@@ -15,25 +15,32 @@
 
 require_once __DIR__.'/functions.inc.php';
 
-// Include WB admin wrapper script
-require(WB_PATH.'/modules/admin.php');
-$tag_id = $admin->checkIDKEY('tag_id', 0, 'GET', false, 'tag');
-if (!$tag_id){
-    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
-	 .' (IDKEY) '.__FILE__.':'.__LINE__,
-         ADMIN_URL.'/pages/index.php');
-    $admin->print_footer();
-    exit();
-}
+$admin_header = false;
+require WB_PATH.'/modules/admin.php';
 
+$tag_id = mod_nwi_action_id('tag_id', 'tag');
 // The object must belong to the section modules/admin.php has checked
 if (!mod_nwi_tag_in_section($tag_id, $section_id)) {
     mod_nwi_refuse($page_id);
 }
 
+// In the list: the tag's row, with fields to edit it or, after "cancel", without
+if (Alerts::isHtmx()) {
+    foreach (mod_nwi_list_tags($section_id)['tags'] as $tag) {
+        if ((int) $tag['tag_id'] === $tag_id) {
+            echo mod_nwi_render('_tag_row.twig', mod_nwi_list_vars($section_id, $page_id) + array(
+                'tag'  => $tag,
+                'edit' => empty($_POST['cancel']),
+            ));
+        }
+    }
+    exit;
+}
+I::loadPlugin('include/wbeColoris');
+$admin->print_header();
+
 $FTAN = $admin->getFTAN();
 
-// Get header and footer
 $tag = mod_nwi_get_tag($tag_id);
 
 echo mod_nwi_render('modify_tag.twig', array(

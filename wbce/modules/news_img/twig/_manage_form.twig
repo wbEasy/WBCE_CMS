@@ -1,0 +1,67 @@
+{#
+    news_img/twig/_manage_form.twig — confirm a mass action. htmx puts it below
+    the list of posts, without JavaScript it is in manage_posts.twig.
+
+    page_id, section_id, FTAN
+    action           copy | copy_with_tags | move | move_with_tags | delete |
+                     activate | deactivate | clear_published_when |
+                     clear_published_until | tags | group
+    posts            { post_id: title }
+    tags             rows of mod_news_img_tags
+    group_options, selected_group   see _group_select.twig
+    in_list          the form is below the list
+#}
+{% import '_macros.twig' as nwi %}
+<form name="manage" action="{{ WB_URL }}/modules/news_img/manage_posts.php" method="post"
+      {%- if in_list %} hx-post="{{ WB_URL }}/modules/news_img/manage_posts.php" hx-target="#nwi_{{ section_id }}_p"{% endif %}>
+    {{ FTAN|raw }}
+    <input type="hidden" name="section_id" value="{{ section_id }}">
+    <input type="hidden" name="page_id" value="{{ page_id }}">
+    <input type="hidden" name="action" value="{{ action|e }}">
+
+    <div class="cp-card">
+        <div class="cp-card-head"><label>
+{%- if action == 'delete' %}{{ L_('{TEXT:DELETE} {TEXT:POST}') }}
+{%- elseif action == 'tags' %}{{ L_('MOD_NEWS_IMG:ASSIGN_TAGS') }}
+{%- elseif action == 'group' %}{{ L_('MOD_NEWS_IMG:ASSIGN_GROUP') }}
+{%- else %}{{ nwi.ucfirst(L_('MOD_NEWS_IMG:' ~ action|upper)) }}
+{%- endif -%}
+        </label></div>
+        <div class="cp-card-body">
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:POSTS') }}</div>
+                <div class="cp-setting-value cp-checklist">
+{% for id, title in posts %}
+                    <label class="cb"><input type="checkbox" name="manage_posts[]" value="{{ id }}" checked> {{ title|e }} <span class="cp-label">ID {{ id }}</span></label>
+{% endfor %}
+                </div>
+            </div>
+{% if action == 'tags' %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:TAGS') }}</div>
+                <div class="cp-setting-value cp-checklist">
+{% for tag in tags %}
+                    <label class="cb"><input type="checkbox" name="tags[]" value="{{ tag.tag_id }}"> {{ nwi.tag_icon(tag) }} {{ tag.tag|e }}</label>
+{% endfor %}
+                </div>
+            </div>
+{% elseif action in ['group', 'move', 'move_with_tags', 'copy', 'copy_with_tags'] %}
+            <div class="cp-setting-row">
+                <label class="cp-setting-name" for="nwi_group">
+{%- if action == 'group' %}{{ L_('MOD_NEWS_IMG:GROUP') }}
+{%- else %}{{ nwi.ucfirst(L_('MOD_NEWS_IMG:' ~ action|upper)) }} {{ L_('MOD_NEWS_IMG:TO') }} ({{ L_('TEXT:GROUP') }})
+{%- endif -%}
+                </label>
+                <div class="cp-setting-value">
+{% include '_group_select.twig' %}
+                </div>
+            </div>
+{% endif %}
+        </div>
+        <div class="cp-card-foot">
+            <a href="{{ ADMIN_URL }}/pages/modify.php?page_id={{ page_id }}" class="button ico-cancel"{{ in_list ? ' data-nwi-close' }}>{{ L_('TEXT:CANCEL') }}</a>
+            <strong class="pos-right">{{ L_('TEXT:ARE_YOU_SURE') }}</strong>
+            <button type="submit" name="exec" value="OK" class="button {{ action == 'delete' ? 'nwi-danger' : 'ico-save' }}">OK</button>
+        </div>
+    </div>
+</form>
