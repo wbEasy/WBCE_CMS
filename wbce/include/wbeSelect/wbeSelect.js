@@ -733,6 +733,12 @@
                 this.removeSelection(tag);
             });
 
+            // Closed field: a text cut off with "…" shows in full as a tooltip
+            delegate(container, 'mouseover', '.ws-tag-ttl', function () {
+                const cut = this.scrollHeight > this.clientHeight + 1 || this.scrollWidth > this.clientWidth + 1;
+                this.title = cut ? this.textContent.replace(/^●+/, '') : '';
+            });
+
             // Option hover
             delegate(container, 'mouseover', '.ws-opt', function () {
                 const prevActive = container.querySelector('.ws--active');

@@ -275,11 +275,29 @@
     margin-right: 6px;
 }
 
-/* Title */
+/* Title: one line, a longer text ends in "…". line-clamp and not
+   white-space: nowrap, which would keep a grid or flex column from getting
+   narrower than the text. The right margin keeps the text off the arrow, the
+   remove button and the language badge, which are positioned absolutely. */
+.ws--single .ws-tags .ws-tag .ws-tag-ttl,
+.ws--single .ws-tags .ws-ph {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-right: 22px;
+}
 .ws--single .ws-tags .ws-tag .ws-tag-ttl {
     height: auto;
     line-height: 1.3;
     font-weight: 500;
+}
+.ws--single .ws-tags .ws-tag:has(.ws-tag-rm) .ws-tag-ttl {
+    margin-right: 40px;
+}
+.ws--single .ws-tags .ws-tag:has(.ws-tag-lang) .ws-tag-ttl {
+    margin-right: 78px;
 }
 
 .ws--multiple .ws-tags .ws-tag .ws-tag-ttl {
@@ -893,7 +911,11 @@
     order: 2;
     flex: 1;
     padding-top: 0;
-    line-height: 1;
+    line-height: 1.3; /* less would cut off the descenders */
+    margin-right: 22px; /* no remove button here */
+}
+.cfg-lang.ws--single .ws-tags .ws-tag:has(.ws-tag-l) .ws-tag-ttl {
+    margin-right: 0; /* the flag keeps the distance to the arrow */
 }
 
 .cfg-lang.ws--single .ws-tags .ws-tag .ws-tag-rm {
