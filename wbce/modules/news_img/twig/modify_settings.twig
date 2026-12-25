@@ -11,6 +11,9 @@
     convert_formats  { format: name } the server can convert to
     convert_to       chosen format, '' for none
     views            names of the folders in views/
+    editor_fields    { id: label }, mod_nwi_editor_fields()
+    editors          WysiwygEditor::choices(); editor_default: name of the default
+    editor_chosen    { id: chosen editor }, '' for the default
 
     The fields of the expert mode are always there, hidden without it
     (data-nwi-expert): so switching it loses nothing that was typed.
@@ -113,6 +116,46 @@
             </div>
         </div>
     </div>
+
+    {# ═══════ editors in the form of a post ═══════════════════════════════ #}
+{% if editors %}
+    <div class="cp-card">
+        <div class="cp-card-head"><label><i class="fa fa-pencil-square-o"></i> {{ L_('MOD_NEWS_IMG:EDITORS') }}</label></div>
+        <div class="cp-card-body">
+{% for id, name in editor_fields %}
+            {# block 2 has its text field in both modes, so this is no expert setting #}
+            <div class="cp-setting-row"{% if id == 'block2' %} data-nwi-second-block{{ settings.use_second_block != 'Y' ? ' hidden' }}{% endif %}>
+                <label class="cp-setting-name" for="nwi_editor_{{ id }}">{{ name }}</label>
+                <div class="cp-setting-value">
+                    {# an editor with modes is a group of its own; data-tagtext: text of the closed field #}
+                    <select name="editors[{{ id }}]" id="nwi_editor_{{ id }}" data-nwi-select>
+                        <option value="">{{ L_('MOD_NEWS_IMG:EDITOR_DEFAULT') }} ({{ (editor_default ?: L_('TEXT:NONE'))|e }})</option>
+{% for editor in editors|filter(e => e.default != e.dir) %}
+                        <optgroup label="{{ editor.name|e }}">
+{% for value, label in editor.modes %}
+                            <option value="{{ value|e }}" data-tagtext="{{ (editor.name ~ ': ' ~ label)|e }}"{{ editor_chosen[id] == value ? ' selected' }}>{{ label|e }}</option>
+{% endfor %}
+                        </optgroup>
+{% endfor %}
+{% set single = editors|filter(e => e.default == e.dir) %}
+{% if single %}
+                        <optgroup label="{{ L_('MOD_NEWS_IMG:EDITORS_OTHER')|e }}">
+{% for editor in single %}
+                            <option value="{{ editor.dir|e }}"{{ editor_chosen[id] == editor.dir ? ' selected' }}>{{ editor.name|e }}</option>
+{% endfor %}
+                        </optgroup>
+{% endif %}
+                    </select>
+                </div>
+            </div>
+{% endfor %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name"></div>
+                <div class="cp-setting-value"><div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:EDITORS_HINT') }}</div></div>
+            </div>
+        </div>
+    </div>
+{% endif %}
 
     {# ═══════ gallery and images ══════════════════════════════════════════ #}
     <div class="cp-card">

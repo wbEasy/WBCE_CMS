@@ -192,14 +192,35 @@
     font-size: .85em;
 }
 
-/* drag handle, set by backend_body.js */
-.mod_news_img .dragdrop_handle {
-    cursor: move;
-    text-align: center !important;
+/* moves a row, see backend_body.js */
+.mod_news_img .nwi-list .nwi-handle {
+    min-width: 0;
+    margin: 0;
+    padding: .2rem .4rem;
+    font-size: inherit;
+    line-height: 1;
     color: var(--text-muted);
+    background: none;
+    border: 0;
+    box-shadow: none;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;     /* a finger on it drags; next to it, it scrolls */
 }
 
-.mod_news_img .dragdrop_handle::before {
+/* a finger needs more room */
+@media (pointer: coarse) {
+    .mod_news_img .nwi-list .nwi-handle {
+        padding: .7rem .8rem;
+    }
+}
+
+.mod_news_img .nwi-list .nwi-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+}
+
+.mod_news_img .nwi-list .nwi-handle::before {
     content: "\22EE\22EE";
     font-size: 1.6em;
     line-height: 1;
@@ -208,9 +229,16 @@
     white-space: nowrap;
 }
 
-.mod_news_img tr.ui-sortable-helper {
+.mod_news_img tr.nwi-drag {
+    position: relative;
+    z-index: 1;
     background: var(--surface);
     box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+    opacity: .9;
+}
+
+.mod_news_img tr.nwi-drag .nwi-handle {
+    cursor: grabbing;
 }
 
 /* place for an error message; the alert box in it floats */
@@ -239,11 +267,6 @@
     background: none;
     border: 0;
     cursor: pointer;
-}
-
-/* with JavaScript rows are dragged, see backend_body.js */
-.mod_news_img.nwi-js .nwi-list td:last-child a.mod_news_img_arrow {
-    display: none;
 }
 
 .mod_news_img .nwi-bulk label {

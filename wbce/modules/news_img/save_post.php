@@ -39,11 +39,7 @@ if (!mod_nwi_post_in_section($post_id, $section_id)) {
     mod_nwi_refuse($page_id);
 }
 
-if(!defined('CAT_PATH')) {
-    include __DIR__.'/config/wbce_config.php';
-} else {
-    include __DIR__.'/config/bc_config.php';
-}
+include __DIR__.'/config/wbce_config.php';
 
 $block2 = '';
 

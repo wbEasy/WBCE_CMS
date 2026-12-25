@@ -18,7 +18,7 @@
 
     <div class="cp-card">
         <div class="nwi-scroll">
-            <table class="cp-table table-hover dragdrop_form nwi-list">
+            <table class="cp-table table-hover nwi-list">
                 <thead>
                     <tr>
                         <th></th>
@@ -39,7 +39,7 @@
                     </tr>
                 </thead>
                 {# the rows are in the form of the mass actions; its fields are not for them #}
-                <tbody hx-target="closest [data-nwi-pane]" hx-swap="innerHTML" hx-params="not manage_posts[],manage_posts_all,action">
+                <tbody{{ sortable ? ' data-nwi-sort="post"' }} hx-target="closest [data-nwi-pane]" hx-swap="innerHTML" hx-params="not manage_posts[],manage_posts_all,action">
 {% for post in posts %}
 {% include '_post_row.twig' %}
 {% endfor %}

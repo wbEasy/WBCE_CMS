@@ -91,7 +91,7 @@ Der Schalter wirkt sofort. Andere Änderungen an den Einstellungen bleiben in de
 ### Übersichtsseite
 
 - **Sortierung**: Reihenfolge der Beiträge auf der Übersicht im Frontend, in der Beitragsliste im Backend und bei den Links zum vorherigen und nächsten Beitrag.
-  - *Eigene Reihenfolge*: wie in der Beitragsliste. Nur dann lassen sich die Beiträge dort durch Ziehen sortieren.
+  - *Eigene Reihenfolge*: wie in der Beitragsliste. Nur dann lassen sich die Beiträge dort sortieren: am Griff links ziehen oder auf dem Griff die Pfeiltasten hoch und runter drücken.
   - *Startdatum*: neueste oder älteste zuerst. Beiträge ohne Startdatum stehen am Ende.
   - *Ablaufdatum*: früheste oder späteste zuerst. Beiträge ohne Ablaufdatum stehen am Ende.
   - *Zuletzt bearbeitet*: der zuletzt gespeicherte Beitrag zuerst.
@@ -192,6 +192,19 @@ Der Schalter wirkt sofort. Andere Änderungen an den Einstellungen bleiben in de
 | `[IMAGE_URL]` | URL des Beitragsbilds, z. B. `https://example.com/media/.news_img/bild.jpg` |
 | `[TAGS]` | Stichworte des Beitrags als formatierte Links |
 | `[TAGLIST]` | Stichworte des Beitrags als Text, durch Kommas getrennt |
+
+### Texteditoren im Beitrag
+
+Für *Kurz*, *Lang* und, falls eingeschaltet, *Block 2* lässt sich je ein eigener Editor wählen. Zur Wahl stehen der Standard-Editor der Website, alle Modi von TinyMCE und die übrigen installierten Editoren, z. B. TipTap.
+
+| Feld | Vorgabe |
+|---|---|
+| Kurz | Modus *Minimal* des Standard-Editors, falls er einen hat: für einen Anreißer genügen wenige Knöpfe |
+| Lang, Block 2 | Standard-Editor der Website |
+
+Mit einem größeren Modus wird das Feld für den Kurztext höher. Wird ein Editor deinstalliert, erscheint wieder der Standard-Editor.
+
+> **Achtung:** Ein Wechsel allein ändert keine Texte. Wird ein älterer Text aber im neuen Editor bearbeitet, fällt weg, was dieser nicht kennt. TipTap behält zum Beispiel keine `<div>`, Klassen und Farben aus TinyMCE.
 
 ### Galerie- und Bild-Einstellungen
 

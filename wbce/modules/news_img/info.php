@@ -16,14 +16,33 @@
 $module_directory   = 'news_img';
 $module_name        = 'News with Images';
 $module_function    = 'page';
-$module_version     = '5.1.0';
+$module_version     = '5.1.1';
 $module_platform    = '1.7.0';
-$module_author      = 'Ryan Djurovich, Rob Smith, Silvia Reins, Martin Hecht, Florian Meerwinck, Bianka Martinovic, Slugger';
+$module_author      = 'Ryan Djurovich, Rob Smith, Silvia Reins, Martin Hecht, Florian Meerwinck, Bianka Martinovic, Slugger, Christian M. Stefan';
 $module_license     = 'GNU General Public License';
 $module_description = 'This page module is designed for making a news page with images and lightbox effect.';
 
 /**
  * CHANGE LOG
+ *
+ * v5.1.1 - 2026/12/25
+ *         - Christian M. Stefan
+ *         * settings: editor and mode for each text field of a post (new JSON
+ *           column editors); without a choice the short text gets the
+ *           mode "minimal". The form uses WysiwygEditor instead of
+ *           show_wysiwyg_editor()
+ *         * posts and groups are sorted with a finger or the arrow keys on the
+ *           handle, too, without jQuery UI. If the order cannot be saved, the
+ *           row goes back to its place; if the list has changed in the
+ *           meantime, nothing is saved and the current list appears
+ *         * save_order.php replaces ajax/ajax_dragdrop.php, move_up.php,
+ *           move_down.php and move_post.php
+ *         * the module's own Font Awesome is gone, the backend theme loads the
+ *           same version from include/font-awesome
+ *         * files nothing used any more are gone: css/, old lightbox images,
+ *           droplets.functions.php, and what only BlackCat CMS needed
+ *         * upgrade.php removes what earlier versions left behind, with
+ *           removeObsoletePaths() of the core
  *
  * v5.1.0 - 2026/12/24
  *         - Christian M. Stefan

@@ -91,7 +91,7 @@ The switch takes effect at once. Other changes to the settings stay in their fie
 ### Overview page settings
 
 - **Order by**: order of the posts on the overview in the frontend, in the list of posts in the backend, and for the links to the previous and next post.
-  - *Own order*: as in the list of posts. Only then can the posts be sorted there by dragging them.
+  - *Own order*: as in the list of posts. Only then can the posts be sorted there: drag the handle on the left, or use the up and down arrow keys on it.
   - *Start date*: newest or oldest first. Posts without a start date come last.
   - *End date*: earliest or latest first. Posts without an end date come last.
   - *Last edited*: the post saved last comes first.
@@ -192,6 +192,19 @@ The switch takes effect at once. Other changes to the settings stay in their fie
 | `[IMAGE_URL]` | URL of the preview image, e.g. `https://example.com/media/.news_img/image.jpg` |
 | `[TAGS]` | tags of the post as formatted links |
 | `[TAGLIST]` | tags of the post as plain text, separated by commas |
+
+### Text editors of a post
+
+*Short*, *Long* and, if switched on, *Block 2* can each have their own editor. You can choose the default editor of the website, every mode of TinyMCE, and the other installed editors, e.g. TipTap.
+
+| Field | Default |
+|---|---|
+| Short | mode *Minimal* of the default editor if it has one: a teaser needs few buttons |
+| Long, Block 2 | default editor of the website |
+
+With a larger mode the field for the short text gets higher. If an editor is uninstalled, the default editor is used again.
+
+> **Note:** Changing the editor alone does not change any text. But once an older text is edited in the new editor, everything this editor does not know is lost. TipTap, for example, keeps no `<div>`, classes or colours made with TinyMCE.
 
 ### Gallery and image settings
 

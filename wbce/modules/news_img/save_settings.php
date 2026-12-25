@@ -66,6 +66,17 @@ $gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_POST['gallery'] ?? ''
 $img_convert = mod_nwi_img_format($_POST);
 $list_thumbs = ($_POST['list_thumbs'] ?? 'Y') === 'N' ? 'N' : 'Y';
 
+// editor of each text field. What nobody has changed stays as it is stored:
+// "default:minimal" goes on following the default editor of the site
+$editors = array();
+foreach (mod_nwi_editor_choices($settings) as $id => $saved) {
+    $posted = $_POST['editors'][$id] ?? null;
+    $chosen = WysiwygEditor::resolveChoice(is_string($posted) ? $posted : $saved);
+    if ($chosen !== WysiwygEditor::resolveChoice($saved)) {
+        $editors[$id] = $chosen === '' ? 'default' : $chosen;
+    }
+}
+
 $use_second_block          = ($_POST['use_second_block'] ?? '') === 'Y' ? 'Y' : 'N';
 $crop                      = ($_POST['crop_preview'] ?? '') === 'on' ? 'Y' : 'N';
 $show_settings_only_admins = (isset($_POST['show_settings_only_admins']) && $_POST['show_settings_only_admins'] == 'Y') ? 'Y' : 'N';
@@ -182,7 +193,8 @@ $database->query(
         intval($section_id),
     ]
 );
-
+mod_nwi_check_db($url);
+$database->jsonSave('{TP}mod_news_img_settings', 'editors', 'section_id', (int) $section_id, $editors);
 mod_nwi_check_db($url);
 
 $size = fn (string $both): array => explode('x', $both.'x', 3);

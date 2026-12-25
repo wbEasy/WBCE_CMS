@@ -289,7 +289,10 @@ require(WB_PATH."/index.php");
     // 5.1.0: preview images in the list of posts (backend)
     $database->addField('{TP}mod_news_img_settings', 'list_thumbs', "CHAR(1) NOT NULL DEFAULT 'Y'");
 
-    // find second block setting in config.php and delete that file then
+    // 5.1.1: editor of each text field of a post, see mod_nwi_editor_choices()
+    $database->addField('{TP}mod_news_img_settings', 'editors', 'JSON');
+
+    // find second block setting in config.php; the file goes with $obsoletePaths below
     if(file_exists(__DIR__.'/config.php')) {
         // 'grep' define('NWI_USE_SECOND_BLOCK',true);
         require __DIR__.'/config.php';
@@ -299,7 +302,6 @@ require(WB_PATH."/index.php");
                 TABLE_PREFIX
             ));
         }
-        @unlink(__DIR__.'/config.php');
     }
 
     // Leftovers of the WebsiteBaker <= 2.6 search, written by installers up to
@@ -315,47 +317,57 @@ require(WB_PATH."/index.php");
     $database->query("DELETE FROM `{TP}mod_news_img_groups` WHERE `section_id` = 0 AND `title` = ''");
     $database->query("DELETE FROM `{TP}mod_news_img_settings` WHERE `section_id` = 0");
 
-    // 5.1.0: the core's upload field replaces the module's uploader
-    if (is_dir(__DIR__ . '/uploader')) {
-        rm_full_dir(__DIR__ . '/uploader');
-    }
+    // Remove what earlier versions installed and this one no longer ships.
+    // A gallery of the site's own in js/galleries/ stays, with its include.tpl:
+    // view.php still reads that.
+    $obsoletePaths = array(
+        // 5.1.x
+        '/templates',                              // -> twig/
+        '/js/galleries/fotorama/include.tpl',      // -> include.twig
+        '/js/galleries/lightcase/include.tpl',
+        '/js/galleries/masonry/include.tpl',
+        '/js/galleries/none/include.tpl',
+        '/uploader',                               // -> upload field of the core
+        '/ajax',                                   // -> save_order.php, backend_body.js
+        '/move_up.php',                            // -> save_order.php
+        '/move_down.php',
+        '/move_post.php',                          // did nothing
+        '/js/spectrum.js',                         // -> include/wbeColoris
+        '/js/spectrum.css',
+        '/js/datetimepickers',
+        '/css',                                    // styles of the old date pickers
+        '/font-awesome',                           // -> include/font-awesome, loaded by the backend theme
+        '/readme.html',                            // -> README.md, README_DE.md …
+        '/search.php',                             // -> search_index.php (WBCE Search)
+        '/droplets.functions.php',                 // not used by anything
+        '/headers.inc.php',                        // only for BlackCat CMS
+        '/config/bc_config.php',
+        '/images/ajax-loader.gif',                 // images of an old lightbox, examples
+        '/images/cancel.gif',
+        '/images/close.gif',
+        '/images/closelabel.gif',
+        '/images/dd_grip.gif',
+        '/images/link_button.gif',
+        '/images/loading.gif',
+        '/images/next.gif',
+        '/images/nextlabel.gif',
+        '/images/prev.gif',
+        '/images/prevlabel.gif',
+        '/images/image-1.jpg',
+        '/images/thumb-1.jpg',
 
-    // 5.1.0: Twig (folder twig/, js/galleries/*/include.twig) replaces the PHP
-    // templates. Only our own files go; a gallery of the site's own keeps its
-    // include.tpl, view.php still reads it.
-    foreach (array('group_select', 'manage_posts', 'modify', 'modify_group', 'modify_post', 'modify_settings', 'modify_tag', 'view') as $tpl) {
-        if (is_file(__DIR__ . '/templates/default/' . $tpl . '.phtml')) {
-            @unlink(__DIR__ . '/templates/default/' . $tpl . '.phtml');
-        }
-    }
-    @rmdir(__DIR__ . '/templates/default'); // stays if the site put files there
-    @rmdir(__DIR__ . '/templates');
-    foreach (array('fotorama', 'lightcase', 'masonry', 'none') as $gallery) {
-        if (is_file(__DIR__ . '/js/galleries/' . $gallery . '/include.tpl')) {
-            @unlink(__DIR__ . '/js/galleries/' . $gallery . '/include.tpl');
-        }
-    }
-
-    // 5.1.0: the help is README.md, README_DE.md … in the MarkdownWbce reader
-    if (is_file(__DIR__ . '/readme.html')) {
-        @unlink(__DIR__ . '/readme.html');
-    }
-    // 5.1.0: now part of backend_body.js
-    if (is_file(__DIR__ . '/ajax/ajax_dragdrop.js')) {
-        @unlink(__DIR__ . '/ajax/ajax_dragdrop.js');
-    }
-    // 5.1.0: include/wbeColoris picks the colour of a tag
-    foreach (array('spectrum.js', 'spectrum.css') as $file) {
-        if (is_file(__DIR__ . '/js/' . $file)) {
-            @unlink(__DIR__ . '/js/' . $file);
-        }
-    }
-
-    // search.php served the legacy core search, gone in WBCE 1.7;
-    // search_index.php (WBCE Search) replaces it.
-    if (is_file(__DIR__ . '/search.php')) {
-        @unlink(__DIR__ . '/search.php');
-    }
+        // 5.0.x and older
+        '/config.php',                             // its setting was taken over above
+        '/copy_post.php',
+        '/js/fotorama',                            // -> js/galleries/
+        '/js/masonry',
+        '/js/jquery.furl.js',
+        '/README.en.md',
+        '/README.fr.md',
+        '/README.it.md',
+        '/README.nl.md',
+    );
+    removeObsoletePaths($obsoletePaths);
 
     // install the droplet — only when it is missing: an existing one may
     // carry the site's own changes, which a re-import would overwrite

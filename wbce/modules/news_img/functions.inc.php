@@ -212,7 +212,6 @@ function mod_nwi_list_posts(int $section_id): array
     }
     return array(
         'posts'          => $posts,
-        'num_posts'      => count($posts),
         'import_sources' => $posts || mod_nwi_get_groups($section_id) ? array() : mod_nwi_import_sources($section_id),
     );
 }
@@ -293,13 +292,9 @@ function mod_nwi_tags_by_post(int $section_id, int $post_id = 0): array
 /** One row of the list of posts. */
 function mod_nwi_list_post_row(int $post_id, int $section_id, int $page_id): string
 {
-    global $database;
     $post = mod_nwi_posts_getall($section_id, true, ' AND `t1`.`post_id` = '.$post_id)[0] ?? null;
     return $post === null ? '' : mod_nwi_render('_post_row.twig', mod_nwi_list_vars($section_id, $page_id) + array(
-        'post'      => $post + array('tag_list' => mod_nwi_tags_by_post($section_id, $post_id)[$post_id] ?? array()),
-        'num_posts' => (int) $database->fetchValue(
-            "SELECT COUNT(*) FROM `{TP}mod_news_img_posts` WHERE `section_id` = ?", [$section_id]
-        ),
+        'post' => $post + array('tag_list' => mod_nwi_tags_by_post($section_id, $post_id)[$post_id] ?? array()),
     ));
 }
 
@@ -2345,6 +2340,7 @@ function mod_nwi_sections()
             'imgmaxsize'      => 0,
             'img_convert'     => '',
             'list_thumbs'     => 'Y',
+            'editors'         => null,
             'gallery'         => 'fotorama',
             'view'            => 'default',
             'mode'            => 'default',
@@ -2388,6 +2384,39 @@ function mod_nwi_get_dates()
     return array($publishedwhen, $publisheduntil);
 }   // end function mod_nwi_get_dates()
 
+
+/** The text fields of a post that have an editor: id of the field => label. */
+function mod_nwi_editor_fields(): array
+{
+    return array(
+        'short'  => L_('TEXT:SHORT'),
+        'long'   => L_('TEXT:LONG'),
+        'block2' => L_('TEXT:BLOCK').' 2',
+    );
+}
+
+/**
+ * The editor chosen for each text field of a post: id of the field => a value of
+ * WysiwygEditor::choices(), "default" for the default editor of the website or
+ * "default:minimal" for its mode of this name. From the JSON column "editors"
+ * of the settings; what is not in it has the default given here.
+ */
+function mod_nwi_editor_choices(array $settings): array
+{
+    $defaults = array('short' => 'default:minimal', 'long' => 'default', 'block2' => 'default');
+    $saved    = json_decode((string) ($settings['editors'] ?? ''), true);
+    return array_replace($defaults, array_filter(array_intersect_key(is_array($saved) ? $saved : array(), $defaults), 'is_string'));
+}
+
+/** A text field of a post with the editor from the settings (HTML). */
+function mod_nwi_editor(string $id, string $content, string $choice): string
+{
+    $options = WysiwygEditor::choiceOptions($choice);
+    // the short text gets more room if somebody has chosen a mode with more buttons;
+    // TinyMCE would also show only its small toolbar in a low field
+    $low = $id === 'short' && in_array($options['config'], array('', 'minimal'), true);
+    return WysiwygEditor::render($id, htmlspecialchars($content), $options + array('height' => $low ? '150px' : ($id === 'short' ? '300px' : '350px')));
+}
 
 /**
  * The orders to choose from: value of view_order => language key, icon.

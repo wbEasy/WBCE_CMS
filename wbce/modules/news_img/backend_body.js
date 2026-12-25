@@ -3,8 +3,6 @@
 
 $(function() {
     var $root = $('.mod_news_img');
-    // rows are dragged: the move up / move down links are for browsers without JS
-    $root.addClass('nwi-js');
 
     // A toast; without message (no answer, or not from us) with the status.
     // An expired session has its own notice, see include/SessionTimeout.
@@ -28,16 +26,8 @@ $(function() {
         var $box = $(box);
         var find = function(selector) { return $box.find(selector).addBack(selector); };
 
-        find('.dragdrop_item').addClass('dragdrop_handle');
-        find('.dragdrop_form tbody').sortable({
-            appendTo:    'body',
-            handle:      '.dragdrop_handle',
-            opacity:     0.8,
-            cursor:      'move',
-            delay:       100,
-            items:       'tr',
-            dropOnEmpty: false,
-            update:      saveOrder
+        find('[data-nwi-sort]').each(function() {
+            this.nwiSaved = this.nwiSent = order(this);
         });
 
         find('[data-nwi-color]').each(function() {
@@ -50,23 +40,121 @@ $(function() {
         });
     }
 
-    function saveOrder() {
-        $.ajax({
-            type:     'POST',
-            url:      WB_URL + '/modules/news_img/ajax/ajax_dragdrop.php',
-            data:     $(this).sortable('serialize', { expression: /(.+)[:=](.+)/ }),
-            dataType: 'json'
-        }).done(function(answer) {
-            toast(answer.message, answer.success ? 'success' : 'error');
-        }).fail(failed);
+    // ── order of the rows: nwiSent is on its way, nwiSaved is in the database ──
+
+    function order(tbody) {
+        return $(tbody).children('[data-id]').map(function() { return this.dataset.id; }).get().join();
+    }
+    function saveOrder(tbody) {
+        clearTimeout(tbody.nwiTimer);
+        var ids = order(tbody);
+        if (ids === tbody.nwiSent || !window.htmx) { return; }
+        tbody.nwiSent = ids;
+        htmx.ajax('POST', WB_URL + '/modules/news_img/save_order.php', {
+            source: tbody,
+            values: { kind: tbody.dataset.nwiSort, ids: ids }
+        });
+    }
+    document.addEventListener('htmx:afterRequest', function(e) {
+        var tbody = e.target;
+        if (!tbody.matches || !tbody.matches('[data-nwi-sort]')) { return; }
+        if (e.detail.successful) {
+            tbody.nwiSaved = e.detail.requestConfig.parameters.ids;
+            return;
+        }
+        // Not saved: back to the order in the database. Moving the row with the
+        // focus takes the focus from it, and "focusout" must not save halfway.
+        var focus = document.activeElement, rows = {};
+        clearTimeout(tbody.nwiTimer);
+        tbody.nwiSent = order(tbody);
+        if (tbody.contains(focus)) { focus.blur(); } else { focus = null; }
+        if (closeQuestion) { closeQuestion(); }
+        $(tbody).children('[data-id]').each(function() { rows[this.dataset.id] = this; });
+        tbody.nwiSaved.split(',').forEach(function(id) { if (rows[id]) { tbody.append(rows[id]); } });
+        tbody.nwiSent = tbody.nwiSaved;
+        if (focus) { focus.focus(); }
+    });
+    // The row above or below takes the place of this one. The neighbour is what
+    // moves in the document: this row keeps the focus and the pointer.
+    function neighbour(row, up) {
+        return $(row)[up ? 'prevAll' : 'nextAll']('[data-id]')[0];
+    }
+    function swap(row, up) {
+        if (up) { $(row).after(neighbour(row, up)); } else { $(row).before(neighbour(row, up)); }
     }
 
-    // jQuery UI: part of the backend themes, but a theme may do without
-    if ($.fn.sortable) {
-        start(document);
-    } else {
-        $.getScript(WB_URL + '/include/jquery/jquery-ui-min.js', function() { start(document); });
-    }
+    $root.on('keydown', '.nwi-handle', function(e) {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') { return; }
+        e.preventDefault();
+        if (closeQuestion) { closeQuestion(); }
+        var row = this.closest('tr'), tbody = row.parentNode, up = e.key === 'ArrowUp';
+        if (!neighbour(row, up)) { return; }
+        swap(row, up);
+        this.scrollIntoView({ block: 'nearest' });
+        clearTimeout(tbody.nwiTimer);
+        tbody.nwiTimer = setTimeout(function() { saveOrder(tbody); }, 600);
+    });
+
+    // Dragging with mouse, finger or pen. The row follows the pointer inside its
+    // list and changes places with a neighbour once it is half over it. Escape
+    // puts it back.
+    $root.on('pointerdown', '.nwi-handle', function(e) {
+        if (e.button || !e.originalEvent.isPrimary) { return; }
+        if (closeQuestion) { closeQuestion(); }     // its row would stay behind
+        var handle = this, row = handle.closest('tr'), tbody = row.parentNode;
+        var y = e.clientY, grab = y - row.getBoundingClientRect().top, shift = 0, before = order(tbody), frame;
+
+        function place() {
+            shift += y - grab - row.getBoundingClientRect().top;
+            [true, false].forEach(function(up) {
+                var other;
+                while ((other = neighbour(row, up)) && (up ? -shift : shift) > other.offsetHeight / 2) {
+                    var top = row.offsetTop;
+                    swap(row, up);
+                    shift += top - row.offsetTop;
+                }
+                if (!other) { shift = up ? Math.max(0, shift) : Math.min(0, shift); }
+            });
+            row.style.transform = 'translateY(' + shift + 'px)';
+        }
+        function scroll() {                         // at the edges of the window
+            var by = y < 100 ? y - 100 : Math.max(0, y - window.innerHeight + 60);
+            if (by) { window.scrollBy(0, by / 6); place(); }
+            frame = requestAnimationFrame(scroll);
+        }
+        function move(e) {
+            if (!frame) {
+                if (Math.abs(e.clientY - y) < 4) { return; }
+                row.classList.add('nwi-drag');
+                frame = requestAnimationFrame(scroll);
+            }
+            y = e.clientY;
+            place();
+        }
+        function key(e) {
+            if (e.key !== 'Escape' || !frame) { return; }
+            e.preventDefault();
+            e.stopPropagation();
+            while (order(tbody) !== before) { swap(row, before.split(',').indexOf(row.dataset.id) < $(row).prevAll('[data-id]').length); }
+            end();
+        }
+        function end() {
+            handle.removeEventListener('pointermove', move);
+            handle.removeEventListener('lostpointercapture', end);
+            window.removeEventListener('keydown', key, true);
+            cancelAnimationFrame(frame);
+            row.classList.remove('nwi-drag');
+            row.style.transform = '';
+            if (frame) { saveOrder(tbody); }
+        }
+        handle.setPointerCapture(e.pointerId);
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('lostpointercapture', end);
+        window.addEventListener('keydown', key, true);
+    });
+    $root.on('focusout', '.nwi-handle', function() { saveOrder($(this).closest('tbody')[0]); });
+
+    start(document);
     // clean up what is replaced; the colour picker's panel is at the end of <body>
     document.addEventListener('htmx:beforeCleanupElement', function(e) {
         if (!e.target.matches) { return; }

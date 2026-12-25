@@ -94,6 +94,10 @@ echo mod_nwi_render('modify_settings.twig', array(
     'convert_formats' => $convert_formats,
     'convert_to'      => $convert_to,
     'views'           => $views,
+    'editor_fields'   => mod_nwi_editor_fields(),
+    'editors'         => WysiwygEditor::choices(),
+    'editor_default'  => WysiwygEditor::defaultLabel(),
+    'editor_chosen'   => array_map(array('WysiwygEditor', 'resolveChoice'), mod_nwi_editor_choices($settings)),
 ));
 
 // Print admin footer

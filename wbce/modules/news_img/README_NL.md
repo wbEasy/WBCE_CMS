@@ -91,7 +91,7 @@ De schakelaar werkt meteen. Andere wijzigingen in de instellingen blijven in de 
 ### Overzichtspagina
 
 - **Volgorde**: volgorde van de berichten in het overzicht in de frontend, in de berichtenlijst in de backend en bij de links naar het vorige en volgende bericht.
-  - *Eigen volgorde*: zoals in de berichtenlijst. Alleen dan kunt u de berichten daar sorteren door ze te slepen.
+  - *Eigen volgorde*: zoals in de berichtenlijst. Alleen dan kunt u de berichten daar sorteren: sleep aan de greep links of druk op de greep op de pijltjestoetsen omhoog en omlaag.
   - *Startdatum*: nieuwste of oudste eerst. Berichten zonder startdatum staan achteraan.
   - *Einddatum*: vroegste of laatste eerst. Berichten zonder einddatum staan achteraan.
   - *Laatst bewerkt*: het laatst opgeslagen bericht eerst.
@@ -192,6 +192,19 @@ De schakelaar werkt meteen. Andere wijzigingen in de instellingen blijven in de 
 | `[IMAGE_URL]` | URL van de voorbeeldafbeelding, bijv. `https://example.com/media/.news_img/foto.jpg` |
 | `[TAGS]` | tags van het bericht als opgemaakte links |
 | `[TAGLIST]` | tags van het bericht als tekst, gescheiden door komma's |
+
+### Teksteditors van een bericht
+
+*Kort*, *Lang* en, indien ingeschakeld, *Blok 2* kunnen elk een eigen editor hebben. U kunt kiezen uit de standaardeditor van de website, alle modi van TinyMCE en de overige geïnstalleerde editors, bijv. TipTap.
+
+| Veld | Standaard |
+|---|---|
+| Kort | modus *Minimaal* van de standaardeditor, als die er is: een inleiding heeft weinig knoppen nodig |
+| Lang, Blok 2 | standaardeditor van de website |
+
+Met een grotere modus wordt het veld voor de korte tekst hoger. Wordt een editor verwijderd, dan verschijnt weer de standaardeditor.
+
+> **Let op:** Alleen wisselen van editor verandert geen teksten. Wordt een oudere tekst echter in de nieuwe editor bewerkt, dan verdwijnt alles wat die niet kent. TipTap behoudt bijvoorbeeld geen `<div>`, klassen en kleuren uit TinyMCE.
 
 ### Galerij en afbeeldingen
 

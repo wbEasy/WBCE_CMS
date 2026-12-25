@@ -107,6 +107,9 @@ if ($module_type == "news_img") {
     // Check if there is a db error
     mod_nwi_check_db(mod_nwi_overview_url($page_id));
 
+    $database->jsonSave('{TP}mod_news_img_settings', 'editors', 'section_id', (int) $section_id, mod_nwi_editor_choices($fetch_settings));
+    mod_nwi_check_db(mod_nwi_overview_url($page_id));
+
     // import groups
     $database->query(sprintf(
         "INSERT INTO `%smod_news_img_groups` " .

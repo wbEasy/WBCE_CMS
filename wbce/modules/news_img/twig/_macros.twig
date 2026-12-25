@@ -65,3 +65,8 @@
     <button type="submit" name="save" value="1" class="button ico-save pos-right">{{ L_('TEXT:SAVE') }}</button>
 </div>
 {% endmacro %}
+
+{# The handle that moves a row: drag it, or arrow keys on it; see backend_body.js #}
+{% macro handle(title) %}
+<button type="button" class="nwi-handle" title="{{ L_('MOD_NEWS_IMG:MOVE_ROW')|e }}" aria-label="{{ title|e }} – {{ L_('MOD_NEWS_IMG:MOVE_ROW')|e }}"></button>
+{%- endmacro %}

@@ -7,11 +7,8 @@
 {% import '_macros.twig' as nwi %}
 {% set post_ids = ids ~ '&amp;post_id=' ~ post.id_key %}
 {% set edit_url = mod_url ~ 'modify_post.php?' ~ post_ids %}
-{% set sortable = settings.view_order == 0 %}
-{% set up       = sortable and post.position != num_posts %}
-{% set down     = sortable and post.position != 1 %}
-<tr id="post_id:{{ post.id_key }}">
-    <td{{ sortable ? ' class="dragdrop_item"' }}></td>
+<tr data-id="{{ post.post_id }}">
+    <td>{% if settings.view_order == 0 %}{{ nwi.handle(post.title) }}{% endif %}</td>
     <td class="nwi-check"><input type="checkbox" name="manage_posts[]" value="{{ post.post_id }}" aria-label="{{ post.title|e }}"></td>
 {% if settings.list_thumbs != 'N' %}
 {% if post.thumb_url %}
@@ -44,13 +41,6 @@
 {% endif %}
     </td>
     <td>
-{# "up" in the list is "down" in the position: the list shows the highest position first #}
-{% if up %}
-        <a class="mod_news_img_arrow" href="{{ mod_url }}move_down.php?{{ post_ids }}" title="{{ L_('TEXT:MOVE_UP')|e }}"><i class="fa fa-fw fa-arrow-circle-up"></i></a>
-{% endif %}
-{% if down %}
-        <a class="mod_news_img_arrow" href="{{ mod_url }}move_up.php?{{ post_ids }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-fw fa-arrow-circle-down"></i></a>
-{% endif %}
         <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
         <a href="#" class="nwi-delete" hx-post="{{ mod_url }}delete_post.php" hx-vals='{"post_id": {{ post.post_id }}}' hx-confirm="{{ L_('MOD_NEWS_IMG:DELETE_POST_ASK')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
     </td>

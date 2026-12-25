@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS `{TP}mod_news_img_settings` (
     `imgmaxsize`       VARCHAR(50) NULL     DEFAULT NULL,
     `img_convert`      VARCHAR(10) NOT NULL DEFAULT '',
     `list_thumbs`      CHAR(1)     NOT NULL DEFAULT 'Y',
+    `editors`          JSON,
     `use_second_block` CHAR(1) NOT NULL     DEFAULT 'N',
     `view`             VARCHAR(50) NOT NULL DEFAULT 'default',
     `mode`             VARCHAR(50) NULL     DEFAULT 'default',

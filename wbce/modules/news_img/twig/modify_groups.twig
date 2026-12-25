@@ -1,4 +1,5 @@
 {# news_img/twig/modify_groups.twig — tab "groups" of modify.twig #}
+{% import '_macros.twig' as nwi %}
 <form name="modify" action="{{ mod_url }}add_group.php" method="post" hx-post="{{ mod_url }}add_group.php">
     {{ FTAN|raw }}
     <input type="hidden" name="section_id" value="{{ section_id }}">
@@ -11,7 +12,7 @@
 <div id="nwi_{{ section_id }}_g_msg" data-nwi-msg></div>
 
 {% if groups %}
-<table class="cp-table table-hover dragdrop_form nwi-list" hx-vals="{{ post_vars|e }}">
+<table class="cp-table table-hover nwi-list" hx-vals="{{ post_vars|e }}">
     <thead>
         <tr>
             <th></th>
@@ -20,12 +21,12 @@
             <th><span class="sr-only">{{ L_('TEXT:ACTIONS') }}</span></th>
         </tr>
     </thead>
-    <tbody>
+    <tbody data-nwi-sort="group">
 {% for group in groups %}
 {% set group_ids = ids ~ '&amp;group_id=' ~ group.id_key %}
 {% set edit_url  = mod_url ~ 'modify_group.php?' ~ group_ids %}
-        <tr id="group_id:{{ group.id_key }}">
-            <td class="dragdrop_item"></td>
+        <tr data-id="{{ group.group_id }}">
+            <td>{{ nwi.handle(group.title) }}</td>
             <td class="edit-link-name"><a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}">{{ group.title|e }}</a> <span class="cp-label">ID {{ group.group_id }}</span></td>
             <td>
 {% if group.image %}
@@ -34,12 +35,6 @@
 {% endif %}
             </td>
             <td>
-{% if group.position != 1 %}
-                <a class="mod_news_img_arrow" href="{{ mod_url }}move_up.php?{{ group_ids }}" title="{{ L_('TEXT:MOVE_UP')|e }}"><i class="fa fa-fw fa-arrow-circle-up"></i></a>
-{% endif %}
-{% if group.position != num_groups %}
-                <a class="mod_news_img_arrow" href="{{ mod_url }}move_down.php?{{ group_ids }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-fw fa-arrow-circle-down"></i></a>
-{% endif %}
                 <a href="{{ edit_url }}" title="{{ L_('TEXT:MODIFY')|e }}"><i class="fa fa-fw fa-edit"></i></a>
                 <a href="#" class="nwi-delete" hx-post="{{ mod_url }}delete_group.php" hx-vals='{"group_id": {{ group.group_id }}}' hx-confirm="{{ L_('MOD_NEWS_IMG:DELETE_GROUP_ASK')|e }}" title="{{ L_('TEXT:DELETE')|e }}"><i class="fa fa-fw fa-trash"></i></a>
             </td>

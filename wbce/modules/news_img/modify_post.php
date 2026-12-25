@@ -43,20 +43,6 @@ $post_data['content_block2']= str_replace('{SYSVAR:MEDIA_REL}',WB_URL.MEDIA_DIRE
 
 $settings = mod_nwi_settings_get($section_id);
 
-// ----- make sure we have a WYSIWYG editor ------------------------------------
-if (!defined('WYSIWYG_EDITOR') or WYSIWYG_EDITOR=="none" or !file_exists(WB_PATH.'/modules/'.WYSIWYG_EDITOR.'/include.php')) {
-    function show_wysiwyg_editor($name, $id, $content, $width, $height)
-    {
-        echo '<textarea name="'.$name.'" id="'.$id.'" rows="10" cols="1" style="width: '.$width.'; height: '.$height.';">'.$content.'</textarea>';
-    }
-} else {
-    $id_list=array("short","long");
-    if ($settings['use_second_block']=='Y') {
-        $id_list[]="block2";
-    }
-    require(WB_PATH.'/modules/'.WYSIWYG_EDITOR.'/include.php');
-}
-
 $assigned = array();
 $tags = mod_nwi_get_tags($section_id);
 $tags = mod_nwi_tag_sort($tags, 'tag', 'asc', true);
@@ -72,29 +58,20 @@ while ($a=$assigned_tags->fetchRow()) {
 
 list($groups,$pages) = mod_nwi_get_all_groups($section_id, $page_id);
 
-if(!defined('CAT_PATH')) {
-    include __DIR__.'/config/wbce_config.php';
-} else {
-    include __DIR__.'/config/bc_config.php';
-}
+include __DIR__.'/config/wbce_config.php';
 
 // A new post starts now; one that was saved without a start stays without
 if ((string) $post_data['title'] === '' && $post_data['publish_start'] === '') {
     $post_data['publish_start'] = mod_nwi_picker_date(time());
 }
 
-// the editors print themselves
-$editor = function ($id, $content, $height) {
-    ob_start();
-    show_wysiwyg_editor($id, $id, htmlspecialchars((string) $content), '100%', $height);
-    return ob_get_clean();
-};
-$editors = array(
-    array('label' => $TEXT['SHORT'], 'html' => $editor('short', $post_data['content_short'], '150px')),
-    array('label' => $TEXT['LONG'],  'html' => $editor('long', $post_data['content_long'], '350px')),
-);
-if ($settings['use_second_block'] == 'Y') {
-    $editors[] = array('label' => $TEXT['BLOCK'].' 2', 'html' => $editor('block2', $post_data['content_block2'], '350px'));
+$editors = array();
+$choices = mod_nwi_editor_choices($settings);
+foreach (mod_nwi_editor_fields() as $id => $label) {
+    if ($id === 'block2' && $settings['use_second_block'] != 'Y') {
+        continue;
+    }
+    $editors[] = array('label' => $label, 'html' => mod_nwi_editor($id, (string) $post_data['content_'.$id], $choices[$id]));
 }
 
 echo mod_nwi_render('modify_post.twig', array(
