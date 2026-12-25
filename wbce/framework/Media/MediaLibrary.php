@@ -50,6 +50,9 @@ final class MediaLibrary
     /** The file that marks a module folder. */
     public const MARKER = '.dirinfo';
 
+    /** What the name of an image's original ends with, see originalPath(). */
+    public const ORIGINAL = '__original';
+
     public const RIGHTS = ['view', 'upload', 'rename', 'delete', 'create'];
 
     /**
@@ -219,6 +222,25 @@ final class MediaLibrary
             }
         }
         return null;
+    }
+
+    /**
+     * Where the original of an image is kept, if it is: foto.webp has
+     * foto__original.webp beside it. See MediaUploadArea, option "original".
+     */
+    public static function originalPath(string $path): string
+    {
+        $ext = pathinfo($path, PATHINFO_EXTENSION);
+        return $ext === ''
+            ? $path . self::ORIGINAL
+            : substr($path, 0, -strlen($ext) - 1) . self::ORIGINAL . '.' . $ext;
+    }
+
+    /** The image this file is the original of, null if there is none. */
+    public function originalOf(string $path): ?string
+    {
+        $image = preg_replace('/(?<=[^\/])' . self::ORIGINAL . '(?=\.[^.\/]+$)/', '', $path, 1, $found);
+        return $found ? $this->file((string) $image)['path'] ?? null : null;
     }
 
     // ── Rights and module folders ───────────────────────────────────────────
@@ -666,6 +688,47 @@ final class MediaLibrary
     }
 
     /**
+     * Put a file in the place of another one, which is lost. The path stays, so
+     * nothing that uses the file has to change.
+     *
+     * @param string $source absolute path of the new file; it is moved
+     * @throws DomainException
+     */
+    public function replaceFile(string $path, string $source): void
+    {
+        $full = $this->changeable('delete', $path);
+        $this->writable('upload', self::parentOf($this->relative($full)));
+        if (is_dir($full) || !@rename($source, $full)) {
+            throw new DomainException('ERR_WRITE');
+        }
+        change_mode($full);
+        clearstatcache(true, $full);
+    }
+
+    /**
+     * Keep a file as the original of an image, see originalPath(). One that is
+     * there already is replaced.
+     *
+     * @param string $source absolute path of the original; it is moved
+     * @throws DomainException
+     */
+    public function keepOriginal(string $path, string $source): void
+    {
+        $full = $this->absolute($path);
+        if ($full === null || is_dir($full)) {
+            throw new DomainException('ERR_GONE');
+        }
+        $this->writable('upload', self::parentOf($this->relative($full)));
+        $target = self::originalPath($full);
+        if (!@rename($source, $target)) {
+            throw new DomainException('ERR_WRITE');
+        }
+        change_mode($target);
+        @touch($target, (int) @filemtime($full));    // same time: the image was not edited yet
+        clearstatcache(true, $target);
+    }
+
+    /**
      * Whether a file of this name may be uploaded there; same errors as
      * addFile(), but before anything has been sent.
      *
@@ -757,6 +820,8 @@ final class MediaLibrary
      * Give a file or folder a new name and return its new path. A file keeps
      * its ending. Does not look for uses: ask MediaUsage first.
      *
+     * In a module's folder the original of an image (originalPath()) goes along.
+     *
      * @throws DomainException
      */
     public function rename(string $path, string $name): string
@@ -779,7 +844,22 @@ final class MediaLibrary
         if (file_exists($target) && strcasecmp($target, $full) !== 0) {
             throw new DomainException('ERR_EXISTS');
         }
+        $original = self::originalPath($full);
+        $renamed  = self::originalPath($target);
+        if ($dir || $this->moduleOf($this->relative($full)) === null) {
+            $original = '';
+        } elseif (file_exists($renamed) && strcasecmp($renamed, $original) !== 0) {
+            throw new DomainException('ERR_EXISTS');     // the image would get a foreign original
+        }
         $this->relocate($full, $target);
+        if ($original !== '' && is_file($original)) {
+            try {
+                $this->relocate($original, $renamed);
+            } catch (DomainException $e) {
+                $this->relocate($target, $full);
+                throw $e;
+            }
+        }
         return $this->relative($target);
     }
 

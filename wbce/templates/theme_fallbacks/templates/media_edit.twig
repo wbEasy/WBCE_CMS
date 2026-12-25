@@ -1,0 +1,93 @@
+{#
+    media_edit.twig — the dialog "Edit image": turn, mirror, crop, shrink, effects,
+    convert (media-edit.js, media-edit.css). Part of media.twig; an upload field
+    gets it from include/MediaUploader/edit.php.
+
+    formats: what the server can convert to
+    over:    the result takes the place of the image, so the format stays
+#}
+<dialog id="mt-edit" aria-labelledby="mt-edit-title">
+    <div class="mt-dh"><span id="mt-edit-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
+    <form class="mt-db" novalidate>
+        <div class="mt-ed">
+            <div class="mt-stage">
+                <div class="mt-canvas">
+                    <canvas></canvas>
+                    <div class="mt-crop" tabindex="0" role="group" aria-label="{{ L_('MEDIA_LIBRARY:CROP_KEYS') }}" title="{{ L_('MEDIA_LIBRARY:CROP_KEYS') }}" hidden>{% for h in ['nw', 'ne', 'sw', 'se'] %}<b data-h="{{ h }}"></b>{% endfor %}</div>
+                </div>
+            </div>
+            <div class="mt-tools">
+                <fieldset><legend>{{ L_('MEDIA_LIBRARY:TURN_FLIP') }}</legend>
+                    {% for do, icon in {'left': 'rotate', 'right': 'rotate-clockwise', 'flip_x': 'flip-horizontal', 'flip_y': 'flip-vertical'} %}
+                    <button type="button" class="b icon" data-do="{{ do }}" title="{{ L_('MEDIA_LIBRARY:TURN_' ~ do|upper) }}" aria-label="{{ L_('MEDIA_LIBRARY:TURN_' ~ do|upper) }}"><i class="mi mi-{{ icon }}"></i></button>
+                    {% endfor %}
+                </fieldset>
+                <fieldset><legend>{{ L_('MEDIA_LIBRARY:CROP') }}</legend>
+                    <button type="button" class="b" data-ratio="0">{{ L_('MEDIA_LIBRARY:CROP_FREE') }}</button>
+                    {% for r in ['1:1', '4:3', '3:2', '16:9'] %}<button type="button" class="b" data-ratio="{{ r }}">{{ r }}</button>{% endfor %}
+                    {% if over|default(false) %}<button type="button" class="b mt-own" data-ratio="" hidden></button>{% endif %}
+                    <button type="button" class="b icon" data-do="turn" aria-pressed="false" title="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}" aria-label="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}"><i class="mi mi-rotate-rectangle"></i></button>
+                    <div class="mt-cropbar"><button type="button" class="b" data-do="crop">{{ L_('MEDIA_LIBRARY:CROP_APPLY') }}</button><button type="button" class="b" data-do="no_crop">{{ L_('MEDIA_LIBRARY:CROP_DROP') }}</button></div>
+                </fieldset>
+                <fieldset><legend>{{ L_('MEDIA_LIBRARY:SHRINK') }}</legend>
+                    <input type="number" id="mt-edit-w" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:WIDTH_PX') }}"> × <input type="number" id="mt-edit-h" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:HEIGHT_PX') }}"> px
+                </fieldset>
+                {# icons: Tabler Icons (MIT) #}
+                {% set fx_icons = {
+                    'wand': '<path d="M6 21l15 -15l-3 -3l-15 15l3 3"/><path d="M15 6l3 3"/><path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/><path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/>',
+                    'brighten': '<path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656"/><path d="M6.343 17.657l-1.414 1.414"/><path d="M6.343 6.343l-1.414 -1.414"/><path d="M17.657 6.343l1.414 -1.414"/><path d="M17.657 17.657l1.414 1.414"/><path d="M4 12h-2"/><path d="M12 4v-2"/><path d="M20 12h2"/><path d="M12 20v2"/>',
+                    'darken': '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/>',
+                    'contrast': '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 17a5 5 0 0 0 0 -10v10"/>',
+                    'blur': '<path d="M12 21a9.01 9.01 0 0 0 2.32 -.302a9 9 0 0 0 1.74 -16.733a9 9 0 1 0 -4.06 17.035"/><path d="M12 3v17"/><path d="M12 12h9"/><path d="M12 9h8"/><path d="M12 6h6"/><path d="M12 18h6"/><path d="M12 15h8"/>',
+                    'sharpen': '<path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/>',
+                    'sketch': '<path d="M3 15c2 3 4 4 7 4s7 -3 7 -7s-3 -7 -6 -7s-5 1.5 -5 4s2 5 6 5s8.408 -2.453 10 -5"/>',
+                    'sepia': '<path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M4 16l16 0"/><path d="M4 12l3 -3c.928 -.893 2.072 -.893 3 0l4 4"/><path d="M13 12l2 -2c.928 -.893 2.072 -.893 3 0l2 2"/><path d="M14 7l.01 0"/>',
+                    'desaturate': '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 3v18"/><path d="M12 14l7 -7"/><path d="M12 19l8.5 -8.5"/><path d="M12 9l4.5 -4.5"/>',
+                    'dim': '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M4 12h.01"/><path d="M12 4v.01"/><path d="M20 12h.01"/><path d="M12 20v.01"/><path d="M6.31 6.31l-.01 -.01"/><path d="M17.71 6.31l-.01 -.01"/><path d="M17.7 17.7l.01 .01"/><path d="M6.3 17.7l.01 .01"/>',
+                    'flat': '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>',
+                    'drop': '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546"/>',
+                } %}
+                {% macro icon(paths) %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ paths }}</svg>{% endmacro %}
+                {# effect: smallest, largest and first value of its slider, the icons beside it #}
+                {% set effects = {
+                    'brighten':   [1, 100, 20, 'dim', 'brighten'],
+                    'darken':     [1, 100, 20, 'dim', 'darken'],
+                    'contrast':   [-100, 100, 25, 'flat', 'contrast'],
+                    'blur':       [1, 20, 6, 'drop', 'blur'],
+                    'sharpen':    [1, 90, 50, 'flat', 'sharpen'],
+                    'sketch':     [], 'sepia': [], 'desaturate': [],
+                } %}
+                <fieldset class="mt-fx"><legend>{{ L_('MEDIA_LIBRARY:EFFECT') }}</legend>
+                    <select id="mt-fx" aria-label="{{ L_('MEDIA_LIBRARY:EFFECT') }}">
+                        <option value="" data-svg='{{ _self.icon(fx_icons.wand) }}'>{{ L_('MEDIA_LIBRARY:FX_NONE') }}</option>
+                        {% for fx, s in effects %}<option value="{{ fx }}" data-svg='{{ _self.icon(fx_icons[fx]) }}'{% if s %} data-min="{{ s[0] }}" data-max="{{ s[1] }}" data-start="{{ s[2] }}"{% endif %}>{{ L_('MEDIA_LIBRARY:FX_' ~ fx|upper) }}</option>{% endfor %}
+                    </select>
+                    <div class="mt-sizer mt-fxs">
+                        {% for fx, s in effects|filter(s => s) %}<span data-fx="{{ fx }}">{{ _self.icon(fx_icons[s[3]]) }}</span>{% endfor %}
+                        <input type="range" id="mt-fx-n" step="1" aria-label="{{ L_('MEDIA_LIBRARY:FX_STRENGTH') }}">
+                        {% for fx, s in effects|filter(s => s) %}<span data-fx="{{ fx }}">{{ _self.icon(fx_icons[s[4]]) }}</span>{% endfor %}
+                        <output for="mt-fx-n"></output>
+                    </div>
+                    <div class="mt-cropbar"><button type="button" class="b" data-do="fx">{{ L_('MEDIA_LIBRARY:CROP_APPLY') }}</button><button type="button" class="b" data-do="no_fx">{{ L_('MEDIA_LIBRARY:CROP_DROP') }}</button></div>
+                </fieldset>
+                <p class="mt-out" aria-live="polite"><span></span><small></small></p>
+                <button type="button" class="b" data-do="undo"><i class="mi mi-arrow-back-up"></i>{{ L_('MEDIA_LIBRARY:STEP_BACK') }}</button>
+                {% if not over|default(false) %}<fieldset class="mt-formats"><legend>{{ L_('MEDIA_LIBRARY:CONVERT') }}</legend>
+                    {% for f in formats %}<button type="button" class="b" data-format="{{ f }}" aria-pressed="false">{{ {'webp': 'WebP', 'avif': 'AVIF', 'png': 'PNG', 'jpg': 'JPG'}[f] }}</button>{% endfor %}
+                    <p class="mt-alpha" role="status"></p>
+                </fieldset>{% endif %}
+            </div>
+        </div>
+        <div class="mt-df">
+            <span class="mt-say" role="status" data-text="{{ L_('MEDIA_LIBRARY:ORIGINAL_STAYS')|e }}"></span>
+            <span class="mt-sizer mt-zoom" title="{{ L_('MEDIA_LIBRARY:ZOOM_KEYS') }}">
+                <output for="mt-zoom"><button type="button" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_FIT') }}" title="{{ L_('MEDIA_LIBRARY:ZOOM_FIT') }}"></button></output>
+                <button type="button" data-zoom=".8" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_OUT') }}"><i class="mi mi-zoom-out"></i></button>
+                <input type="range" id="mt-zoom" min="0" max="100" step="any" value="0" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM') }}">
+                <button type="button" data-zoom="1.25" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_IN') }}"><i class="mi mi-zoom-in"></i></button>
+            </span>
+            <button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button>
+            <button type="submit" class="b primary">{{ over|default(false) ? L_('TEXT:SAVE') : L_('MEDIA_LIBRARY:SAVE_COPY') }}</button>
+        </div>
+    </form>
+</dialog>

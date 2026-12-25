@@ -2,7 +2,7 @@
 /**
  * framework/Media/MediaEditor.php — class MediaEditor
  *
- * Turns, crops, shrinks and converts images, with effects; always saves a copy.
+ * Turns, crops, shrinks and converts images, with effects; the original stays.
  * For modules: optional.
  *
  * @package    WBCE\Media
@@ -36,6 +36,9 @@ defined('WB_PATH') or die('No direct access');
  *       ['sepia'],                        // or desaturate (black and white), sketch
  *   ]);
  *   $editor->saveCopy('bilder/foto.png', [4000, 3000], [], 'webp');   // foto.webp
+ *
+ * saveOver() is for images that have to keep their name: it does the steps with
+ * foto__original.jpg and saves the result as foto.jpg.
  *
  * Every step counts in pixels of what the steps before it have left. The first
  * size is that of the image as the browser shows it (MediaLibrary::dimensions()).
@@ -151,23 +154,10 @@ final class MediaEditor
         $name = ($steps ? $stem . '-' . $width . 'x' . $height : $entry['stem']) . '.' . $ext;
 
         require_once WB_PATH . '/include/claviska/SimpleImage.php';
-        $part = WB_PATH . '/temp/media_edit_' . bin2hex(random_bytes(8)) . '.part';
+        $part = self::partFile();
         try {
             $image = (new \claviska\SimpleImage())->fromFile($source)->autoOrient();
-            foreach ($steps as $step) {
-                match ($step[0]) {
-                    'turn' => $image->rotate($step[1]),
-                    'flip' => $image->flip($step[1]),
-                    'crop' => $image->crop($step[1], $step[2], $step[1] + $step[3], $step[2] + $step[4]),
-                    'size' => $image->resize($step[1], self::follow($step[1], [$image->getWidth(), $image->getHeight()])),
-                    // @: SimpleImage hands GD a fraction, which PHP 8.1 and later report
-                    'brighten', 'darken' => @$image->{$step[0]}($step[1]),
-                    'contrast' => $image->contrast(-$step[1]),      // GD counts the other way round
-                    'sharpen' => $image->sharpen($step[1]),
-                    'blur' => self::blur($image, $step[1]),
-                    'sketch', 'sepia', 'desaturate' => $image->{$step[0]}(),
-                };
-            }
+            self::apply($image, $steps);
             $type = $format === null ? $image->getMimeType() : self::FORMATS[$format];
             if (!self::write($image, $part, $type) && ($format !== null || !is_file($part))) {
                 throw new DomainException($format !== null ? 'ERR_FORMAT' : 'ERR_EDIT');
@@ -180,6 +170,76 @@ final class MediaEditor
         } finally {
             if (is_file($part)) {
                 @unlink($part);
+            }
+        }
+    }
+
+    /**
+     * What saveOver() works with: the original of an image, or the image itself
+     * as long as it has none.
+     *
+     * @param array $entry an entry of MediaLibrary
+     * @return array an entry, too
+     */
+    public function source(array $entry): array
+    {
+        return $this->library->file(MediaLibrary::originalPath($entry['path'])) ?? $entry;
+    }
+
+    /**
+     * Do the steps with the original of an image and save the result in the
+     * image's place, so every edit starts from the original. An image without an
+     * original becomes its own one first. No steps: the original again.
+     *
+     * @param array{0: int, 1: int} $size as with saveCopy(), of source()
+     * @param int  $width   as with fit(), like $height, $quality and $crop
+     * @throws DomainException message = key of MEDIA_LIBRARY
+     */
+    public function saveOver(string $path, array $size, array $steps, int $width = 0, int $height = 0, int $quality = 0, bool $crop = false): void
+    {
+        $entry = $this->library->file($path);
+        if ($entry === null) {
+            throw new DomainException('ERR_GONE');
+        }
+        $source = $this->source($entry);
+        if (!$this->canEdit($entry) || !$this->canEdit($source) || $this->library->dimensions($source) !== $size) {
+            throw new DomainException('ERR_EDIT');
+        }
+        $own = $source['path'] === $entry['path'];
+        if ($steps === [] && $own) {
+            return;
+        }
+        [$w, $h] = $steps === [] ? $size : self::measure($size, $steps);
+        $file = (string) $this->library->absolute($source['path']);
+        if (!self::makeRoom($file)) {
+            throw new DomainException('ERR_TOO_LARGE');
+        }
+
+        require_once WB_PATH . '/include/claviska/SimpleImage.php';
+        $part = self::partFile();
+        $copy = self::partFile();
+        try {
+            $image = (new \claviska\SimpleImage())->fromFile($file)->autoOrient();
+            self::apply($image, [...$steps, ...self::fitting($w, $h, $width, $height, $crop)]);
+            if (!self::write($image, $part, $image->getMimeType(), $quality)) {
+                throw new DomainException('ERR_EDIT');
+            }
+            if ($own) {
+                if (!@copy($file, $copy)) {
+                    throw new DomainException('ERR_WRITE');
+                }
+                $this->library->keepOriginal($entry['path'], $copy);
+            }
+            $this->library->replaceFile($entry['path'], $part);
+        } catch (DomainException $e) {
+            throw $e;
+        } catch (Throwable) {
+            throw new DomainException('ERR_EDIT');
+        } finally {
+            foreach ([$part, $copy] as $rest) {
+                if (is_file($rest)) {
+                    @unlink($rest);
+                }
             }
         }
     }
@@ -232,18 +292,7 @@ final class MediaEditor
         $part = $file . '.new';
         try {
             $image = (new \claviska\SimpleImage())->fromFile($file)->autoOrient();
-            if ($large) {
-                $crop = $crop && $width && $height;
-                $k    = $crop
-                    ? min(1, max($width / $w, $height / $h))
-                    : min(1, $width ? $width / $w : 1, $height ? $height / $h : 1);
-                [$w, $h] = [max(1, (int) round($w * $k)), max(1, (int) round($h * $k))];
-                $image->resize($w, $h);
-                if ($crop && ($w > $width || $h > $height)) {
-                    $left = intdiv(max(0, $w - $width), 2);
-                    $image->crop($left, 0, $left + min($w, $width), min($h, $height));
-                }
-            }
+            self::apply($image, self::fitting($w, $h, $width, $height, $crop));
             // if the server cannot write the wanted format, at least shrink
             foreach (array_unique([$wanted, $type]) as $to) {
                 if ($to === $type && !$large && $turn <= 1) {
@@ -264,6 +313,53 @@ final class MediaEditor
             }
         }
         return ['name' => $name, 'ok' => false];
+    }
+
+    /**
+     * The steps that make an image of $w × $h fit, see fit(); none if it does.
+     *
+     * @return list<array> "size" has the height as well, so it is met exactly
+     */
+    private static function fitting(int $w, int $h, int $width, int $height, bool $crop): array
+    {
+        if (!$w || !$h || !(($width && $w > $width) || ($height && $h > $height))) {
+            return [];
+        }
+        $crop  = $crop && $width && $height;
+        $k     = $crop
+            ? min(1, max($width / $w, $height / $h))
+            : min(1, $width ? $width / $w : 1, $height ? $height / $h : 1);
+        [$w, $h] = [max(1, (int) round($w * $k)), max(1, (int) round($h * $k))];
+        $steps = [['size', $w, $h]];
+        if ($crop && ($w > $width || $h > $height)) {
+            $steps[] = ['crop', intdiv(max(0, $w - $width), 2), 0, min($w, $width), min($h, $height)];
+        }
+        return $steps;
+    }
+
+    /** Do the steps; those of a request have to be checked by measure() before. */
+    private static function apply(\claviska\SimpleImage $image, array $steps): void
+    {
+        foreach ($steps as $step) {
+            match ($step[0]) {
+                'turn' => $image->rotate($step[1]),
+                'flip' => $image->flip($step[1]),
+                'crop' => $image->crop($step[1], $step[2], $step[1] + $step[3], $step[2] + $step[4]),
+                'size' => $image->resize($step[1], $step[2] ?? self::follow($step[1], [$image->getWidth(), $image->getHeight()])),
+                // @: SimpleImage hands GD a fraction, which PHP 8.1 and later report
+                'brighten', 'darken' => @$image->{$step[0]}($step[1]),
+                'contrast' => $image->contrast(-$step[1]),      // GD counts the other way round
+                'sharpen' => $image->sharpen($step[1]),
+                'blur' => self::blur($image, $step[1]),
+                'sketch', 'sepia', 'desaturate' => $image->{$step[0]}(),
+            };
+        }
+    }
+
+    /** Where a result is written before it goes into the media directory. */
+    private static function partFile(): string
+    {
+        return WB_PATH . '/temp/media_edit_' . bin2hex(random_bytes(8)) . '.part';
     }
 
     /** Blur; a large image at a smaller size, see BLUR_SIDE. */

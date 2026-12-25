@@ -206,6 +206,7 @@ foreach ($saved as $path) {
 | `captions`                | `false`                       | a text for each image, at most 255 characters                                           |
 | `rename`                  | `false`                       | the names of the files can be changed in the field                                      |
 | `preview`                 | `false`                       | the image is shown larger at the mouse pointer                                          |
+| `original`                | `0` = no                      | keep the original too, so that the image can be edited. Its longest side in pixels at most; `true` = 2560. See below |
 | `format`                  | `''` = keep                   | `webp`, `avif`, `png` or `jpg`. As JPG, transparent parts become white                  |
 | `quality`                 | `0` = 88, AVIF 75             | 1–100 for JPG, WebP and AVIF                                                            |
 | `types`                   | `jpg, png, gif, webp, avif`   | what may be uploaded, as a list or a text; `bmp` and `svg` are possible too              |
@@ -220,6 +221,7 @@ A wrong option throws an `InvalidArgumentException`, so mistakes show at once.
 | `items($_POST, $name)`           | instead of `paths()` with `captions` or `rename`, see below                                |
 | `removeUnused($paths)`           | deletes the other images in the folder that are older than a day; returns how many         |
 | `mayUpload($admin)`              | whether this user may upload here                                                          |
+| `MediaUploadArea::version($path)` | `?t=…` for an edited image, else `''`; belongs behind its address, see below              |
 
 **Descriptions and file names.** With `captions` or `rename`, `items()` takes the place of
 `paths()`. It renames the files and returns a list of `['path' => …, 'text' => …, 'from' => …]`:
@@ -235,10 +237,29 @@ echo $area->render('images', $images);           // modify.php takes the same li
   or the path in a second table, change those too: `from` tells which.
 - The field needs a plain name, without `[ ]`.
 
+**Editing images.** With `original`, images have a pencil. It opens the image editor of
+the media library: turn, mirror, crop, shrink, effects.
+
+- `star.webp` gets the original `star__original.webp` beside it: upright, in the same format, not
+  larger than `original` says (never smaller than `max_width` and `max_height`).
+- Every edit starts from the original. The result is made to fit like an upload and takes the place
+  of `star.webp` **at once**, not only when the form is saved. Name and path stay.
+- Saving without a change brings the original back, made to fit.
+- An image without an original (older ones) becomes its own original with the first edit.
+- `items()`, `removeUnused()` and renaming in the media library take the original along. If your
+  module deletes, moves or copies images itself, `MediaLibrary::originalPath($path)` tells where it is.
+- `paths()` does not take originals, and uploads lose the ending `__original`.
+- The address stays the same, so browsers may show the old image for a while. In `view.php`:
+  `MediaLibrary::url($path) . MediaUploadArea::version($path)`. Thumbnails your module has made
+  itself have to be made anew when the image is newer.
+- Originals are in the public media directory. Who guesses the name can open them, with all that
+  was cropped away.
+- No editing for SVG and animated images, nor for AVIF before PHP 8.2.
+
 Good to know:
 
-- With `max_files` 1 the field is a single row: name, thumbnail, a button to change the
-  image and one to remove it. With more it shows tiles, across the whole width of its container.
+- With `max_files` 1 the field is a single row: name, thumbnail, icons to edit (with
+  `original`) and to remove the image. To change it, remove it or drop a new one on the row. With more it shows tiles, across the whole width of its container.
 - A click on an image opens it in the [litebox](../../include/litebox/README.md), which the
   field loads itself.
 - Several images are sorted by dragging, or with the arrow keys on the grip. The paths
@@ -255,7 +276,7 @@ Good to know:
   media right is needed. Without it, the right `media_upload`. Others see the images only.
 - The options stay on the server. The browser gets a key, so folder, size and format cannot
   be changed there.
-- **The original is not kept.** An image that fits already is saved as it came, with its
+- **The original is not kept**, unless you set `original`. An image that fits already is saved as it came, with its
   EXIF data. SVG and animated images are never changed.
 - If something cannot be converted, the image is saved as it came, and the user is told.
 - Images are uploaded before the form is saved. `removeUnused()` clears away what was
@@ -475,6 +496,10 @@ ready before it is saved; the upload area uses it.
 `$lib->file()`. `MediaEditor::formats()` lists what this server can write. As JPG, transparent parts become
 white.
 
+`saveOver($path, $size, $steps, $width, $height, $quality, $crop)` edits an image that has to keep
+its name: it does the steps with the original (`source($entry)`, `team__original.jpg`) and puts the
+result, made to fit, in the place of `team.jpg`. The upload area uses it.
+
 ### MediaArchive
 
 ```php
@@ -639,12 +664,13 @@ to a user. `UserManager::homeFolderOwners()` returns the list.
 | `zip.php`                           | hands out a ZIP packed for download, once                            |
 | `MediaView.php`                     | values for the templates                                             |
 | `media.js`, `media-edit.js`         | selection, keyboard, uploads, dialogs; the image editor              |
-| `media.css`                         | styles; every class starts with `mt-`                                |
+| `media-edit.css`                    | styles of the image editor, and of all dialogs and buttons; also used by the upload area |
+| `media.css`                         | the other styles; every class starts with `mt-`                      |
 | `media-icons.css`                   | the icons, `<i class="mi mi-upload"></i>`: Tabler Icons (MIT); file types: Font Awesome |
 | `languages.php`                     | texts in English and German, group `MEDIA_LIBRARY`                   |
 | `framework/Media/`                  | the classes that do the work                                         |
 | `include/MediaPicker/`              | the picker for fields and editors                                    |
-| `include/MediaUploader/`            | script, styles, texts and endpoint of the upload area                |
+| `include/MediaUploader/`            | script, styles, texts and endpoints of the upload area               |
 | `templates/theme_fallbacks/templates/media*.twig` | the markup                                             |
 
 ### What is kept where

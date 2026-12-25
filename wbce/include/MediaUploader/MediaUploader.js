@@ -4,10 +4,13 @@
  *
  * Shows the images as tiles with a hidden input each, so the form posts their
  * paths, in the order of the tiles: drag them, or use the arrow keys on the grip.
- * A single image (max 1) is a row instead: name, thumbnail, change, remove.
+ * A single image (max 1) is a row instead: name, thumbnail, edit, remove. Once it is
+ * removed, the button to choose one is back; a file dropped on the row replaces it.
  * A click on an image opens it in the litebox; with the option "preview" it is
  * shown larger at the mouse pointer, too.
  * New images are sent in pieces to upload.php, two at a time.
+ * If the area keeps originals, an image can be edited: the media library's editor
+ * (media-edit.js) opens with the original, edit.php saves the result as the image.
  *
  *   WbceMediaUploader.scan(container)   areas that came into the page later
  *
@@ -18,6 +21,18 @@ window.WbceMediaUploader ??= (() => {
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const busy = new Set();                       // areas that are uploading
+let editor = null, editing = null;            // one dialog for all areas; who gets what it saves
+
+/** Put the dialog into the page, outside of any form: it has one itself. */
+function makeEditor({ html, cfg }) {
+    const box = document.createElement('div');
+    box.className = 'mt';
+    box.innerHTML = html;
+    document.body.append(box);
+    const dialog = box.querySelector('dialog');
+    dialog.addEventListener('click', e => { if (e.target.closest('[data-act=close]')) dialog.close(); });
+    editor = window.WbceMediaEditor(dialog, cfg, (path, data) => editing(path, data));
+}
 
 function start(root) {
     if (root.wmu) return;
@@ -121,17 +136,13 @@ function start(root) {
             if (single) li.prepend(row); else li.append(row);
         }
         const x = button('wmu-x', cfg.text.remove, name);
-        x.textContent = '×';
-        if (single) {
-            const other = document.createElement('button');
-            Object.assign(other, { type: 'button', className: 'btn btn-sm wmu-change', textContent: cfg.text.change });
-            other.addEventListener('click', () => pick.click());
-            x.classList.add('btn', 'btn-sm');
-            li.append(other, x);
-        } else {
-            pic.append(x);
-            sortable(li, link, pic);
+        let tool = null;                      // the icons are in the stylesheet
+        if (file.edit && cfg.editor && window.WbceMediaEditor) {
+            tool = button('wmu-edit', cfg.text.edit, name);
+            tool.addEventListener('click', () => edit(file, tool, url => { img.src = link.href = url; }));
         }
+        (single ? li : pic).append(...tool ? [tool] : [], x);
+        if (!single) sortable(li, link, pic);
         if (cfg.texts) {
             const text = field(cfg.texts, file.text ?? '', cfg.text.caption);
             text.placeholder = cfg.text.caption;
@@ -144,6 +155,27 @@ function start(root) {
             changed();
             (next?.querySelector('.wmu-x') ?? pick).focus();
         });
+    }
+
+    /** Open the original in the editor; what it saves is the image, under its old name. */
+    async function edit(file, tool, saved) {
+        const name = file.path.split('/').pop();
+        const ask = data => post({ key: cfg.key, path: file.path, ...data }, null, cfg.editor)
+            .catch(() => ({ ok: false, message: cfg.text.noEdit }));
+        tool.disabled = true;
+        const answer = await ask({ do: 'open', dialog: editor ? '' : 1 });
+        tool.disabled = false;
+        if (window.WbceSession?.isDenied(answer)) return;
+        say.replaceChildren();
+        if (!answer.ok) { tell(answer.message, name); return; }
+        if (!editor) makeEditor(answer);
+        editing = async (path, data) => {
+            const done = await ask({ do: 'save', width: data.width, height: data.height, steps: data.steps });
+            if (window.WbceSession?.isDenied(done)) return { ok: false, message: cfg.text.noEdit };
+            if (done.ok) saved(done.url);
+            return done;
+        };
+        editor(file.path, answer.url, answer);
     }
 
     /**
@@ -276,7 +308,7 @@ function start(root) {
         sync();
     }
 
-    /** Resolves to {path, url, converted}; rejects with a text for the user, '' if the backend's notice is showing. */
+    /** Resolves to {path, url, converted, edit}; rejects with a text for the user, '' if the backend's notice is showing. */
     async function send(file, bar) {
         const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
         let offset = 0, tries = 0;
@@ -298,18 +330,18 @@ function start(root) {
             offset = answer.offset;
         }
     }
-    function post(data, progress) {
+    function post(data, progress, url = cfg.url) {
         const body = new FormData(), at = cfg.token.indexOf('=');
         body.append(cfg.token.slice(0, at), cfg.token.slice(at + 1));
         for (const [k, v] of Object.entries(data)) body.append(k, v);
         return new Promise((resolve, reject) => {
             const x = new XMLHttpRequest();   // fetch() cannot report upload progress
-            x.open('POST', cfg.url);
+            x.open('POST', url);
             x.setRequestHeader('X-Requested-With', 'fetch');
             x.responseType = 'json';
             x.onload = () => x.response ? resolve(x.response) : reject(new Error('answer'));
             x.onerror = () => reject(new Error('network'));
-            x.upload.onprogress = e => progress(e.loaded);
+            if (progress) x.upload.onprogress = e => progress(e.loaded);
             x.send(body);
         });
     }

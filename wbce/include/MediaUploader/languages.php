@@ -14,7 +14,8 @@ return [
         'MEDIA_UPLOADER' => [
             'CHOOSE_ONE'    => 'Choose image',
             'CHOOSE_MANY'   => 'Choose images',
-            'CHANGE'        => 'Change image',
+            'EDIT'          => 'Edit “%s”',
+            'EDIT_FAILED'   => 'The image could not be edited.',
             'OR_DROP'       => 'or drop here',
             'UP_TO'         => 'up to %d images',
             'REMOVE'        => 'Remove “%s”',
@@ -34,7 +35,8 @@ return [
         'MEDIA_UPLOADER' => [
             'CHOOSE_ONE'    => 'Bild auswählen',
             'CHOOSE_MANY'   => 'Bilder auswählen',
-            'CHANGE'        => 'Bild wechseln',
+            'EDIT'          => '„%s“ bearbeiten',
+            'EDIT_FAILED'   => 'Das Bild ließ sich nicht bearbeiten.',
             'OR_DROP'       => 'oder hier ablegen',
             'UP_TO'         => 'höchstens %d Bilder',
             'REMOVE'        => '„%s“ entfernen',

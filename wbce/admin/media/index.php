@@ -40,6 +40,7 @@ $admin = $pick ? new Admin('Media', 'media_view', false) : new Admin('Media', 'm
 $media = MediaView::forUser($admin);
 
 Alerts::ensureToastAssets();
+I::insertCssFile(ADMIN_URL . '/media/media-edit.css', 'head_late');
 I::insertCssFile(ADMIN_URL . '/media/media.css', 'head_late');
 I::insertCssFile(ADMIN_URL . '/media/media-icons.css', 'head_late');
 I::loadPlugin('include/wbeSelect');

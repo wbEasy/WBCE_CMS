@@ -1,5 +1,5 @@
 /**
- * media-edit.js — the dialog "Edit image" of the media library.
+ * media-edit.js — the dialog "Edit image" of the media library (media_edit.twig).
  *
  * Collects steps (turn, mirror, crop, shrink, effects) and a format, and shows them on a
  * canvas. The server does them again with the original and saves a copy: MediaEditor.php,
@@ -8,6 +8,10 @@
  *
  *   const open = WbceMediaEditor(dialog, cfg, save);
  *   open('bilder/foto.jpg', url);
+ *
+ * With cfg.over the result takes the place of the image instead (upload field,
+ * include/MediaUploader): name and format stay, and url is that of the original. What the
+ * field makes of the image comes as the third argument, {width, height, crop}; 0 = any.
  */
 window.WbceMediaEditor = (dialog, cfg, save) => {
 'use strict';
@@ -27,6 +31,7 @@ const fxList = window.WbeSelect?.init(inFx, { useSearch: false });
 
 // crop and fx: shown, but not a step yet; at most one of them at a time
 let file, image = null, steps = [], format = '', crop = null, fx = null, ratio = 0, busy = false;
+let area = {};                                // with cfg.over: {width, height, crop}
 let zoom = 0, detail = PREVIEW, sharper = 0, pinch = null, shown = '';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -141,10 +146,18 @@ function show() {
     canvas.width = c.width; canvas.height = c.height;
     if (alpha) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }     // as it will be saved
     g.drawImage(c, 0, 0);
-    $('.mt-alpha').textContent = alpha ? cfg.noAlpha : '';
+    warn(alpha ? cfg.noAlpha : '');
     if (shown !== (shown = String(measure()))) zoom = 0;      // turned, cropped or shrunk: show all of it
     fit();
     info();
+}
+const warn = text => { const p = $('.mt-alpha'); if (p) p.textContent = text; };
+/** What the field makes of an image of this size, as MediaEditor::fitting() does. */
+function fitted([w, h]) {
+    const W = area.width || Infinity, H = area.height || Infinity;
+    if (w <= W && h <= H) return [w, h];
+    const k = Math.min(1, area.crop ? Math.max(W / w, H / h) : Math.min(W / w, H / h));
+    return [Math.min(W, Math.max(1, Math.round(w * k))), Math.min(H, Math.max(1, Math.round(h * k)))];
 }
 function hasAlpha(c) {
     if (/^\.(jpe?g|bmp)$/.test(file.ext)) return false;
@@ -159,7 +172,8 @@ const LARGEST = 4;
 /** What fits into the stage; small images are not blown up. */
 function fitting() {
     const css = getComputedStyle(stage), [w, h] = measure();
-    return Math.min(1, (stage.offsetWidth - 2 * parseFloat(css.paddingLeft)) / w, (stage.offsetHeight - 2 * parseFloat(css.paddingTop)) / h);
+    // - 1: offsetWidth may be rounded up, and then there would be a scrollbar
+    return Math.min(1, (stage.offsetWidth - 1 - 2 * parseFloat(css.paddingLeft)) / w, (stage.offsetHeight - 1 - 2 * parseFloat(css.paddingTop)) / h);
 }
 function fit() {
     const [w, h] = measure(), least = fitting(), k = zoom || least;
@@ -240,10 +254,11 @@ function info() {
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     });
     const ext = format ? '.' + format : file.ext;
-    out.children[0].textContent = changed ? `${file.stem}-${ow}x${oh}${ext}` : format ? file.name + ext : cfg.noChange;
-    out.children[1].textContent = `${ow} × ${oh} px`;
+    out.children[0].textContent = changed && !cfg.over ? `${file.stem}-${ow}x${oh}${ext}` : changed || format ? file.name + ext : cfg.noChange;
+    const [fw, fh] = fitted([ow, oh]);
+    out.children[1].textContent = `${ow} × ${oh} px` + (fw !== ow || fh !== oh ? ` → ${fw} × ${fh} px` : '');
     $('[data-do=undo]').disabled = !(changed || fx);
-    ok.disabled = busy || !(changed || format);
+    ok.disabled = busy || !(changed || format || cfg.over);      // unchanged: the original again
 }
 /** The list and the slider as fx says. */
 function showFx() {
@@ -302,7 +317,7 @@ function startCrop(text) {
 /** 4:3 becomes 3:4 and back; a frame that is already there turns with it. */
 function turnRatios() {
     const active = crop && ratio && [...dialog.querySelectorAll('[data-ratio]')].find(b => toRatio(b.dataset.ratio) === ratio);
-    dialog.querySelectorAll('[data-ratio*=":"]').forEach(b => { b.textContent = b.dataset.ratio = b.dataset.ratio.split(':').reverse().join(':'); });
+    dialog.querySelectorAll('[data-ratio*=":"]:not(.mt-own)').forEach(b => { b.textContent = b.dataset.ratio = b.dataset.ratio.split(':').reverse().join(':'); });
     const on = $('[data-do=turn]').getAttribute('aria-pressed') !== 'true';
     $('[data-do=turn]').setAttribute('aria-pressed', on);
     $('[data-do=turn]').classList.toggle('on', on);
@@ -416,11 +431,18 @@ $('form').addEventListener('submit', async e => {
 dialog.addEventListener('close', () => { file = image = crop = fx = null; steps = []; format = ''; canvas.width = canvas.height = 0; });
 addEventListener('resize', () => { if (dialog.open && image) fit(); });
 
-return async (path, url) => {
+return async (path, url, wanted = {}) => {
     const name = path.split('/').pop(), dot = name.lastIndexOf('.');
     const mine = file = { path, name: name.slice(0, dot), stem: name.slice(0, dot), ext: name.slice(dot).toLowerCase() };
     image = crop = fx = null; steps = []; format = ''; busy = false; zoom = 0; detail = PREVIEW; shown = '';
-    $('.mt-alpha').textContent = '';
+    warn('');
+    area = wanted;
+    const own = $('.mt-own');                 // the shape the field cuts to
+    if (own) {
+        own.hidden = !area.crop;
+        own.dataset.ratio = area.crop ? `${area.width}:${area.height}` : '';
+        own.textContent = `${area.width} × ${area.height}`;
+    }
     $('#mt-edit-title').textContent = cfg.editing.replace('%s', () => name);
     showFx();
     frame.hidden = true; ok.disabled = true;

@@ -57,6 +57,7 @@ final class MediaUploadArea
         'captions'   => false,   // a text for each image
         'rename'     => false,   // the names of the files can be changed
         'preview'    => false,   // larger at the mouse pointer (include/litebox)
+        'original'   => 0,       // keep the original for editing, its longest side in px at most; true = 2560
         'full_access' => '',     // superadmin, admin: who may change the folder in the media library
     ];
 
@@ -66,6 +67,10 @@ final class MediaUploadArea
     /** Where the session keeps the settings, and of how many areas. */
     private const SESSION = 'MEDIA_UPLOAD_AREAS';
     private const KEPT    = 100;
+
+    /** "original" => true, and the quality it is saved with if it has to be changed. */
+    private const ORIGINAL_SIDE    = 2560;
+    private const ORIGINAL_QUALITY = ['avif' => 85, '' => 92];
 
     /** Characters of a caption: a VARCHAR(255) holds it. */
     private const CAPTION = 255;
@@ -83,6 +88,9 @@ final class MediaUploadArea
             throw new InvalidArgumentException('MediaUploadArea: unknown option ' . implode(', ', array_keys($unknown)));
         }
         $s = array_replace(self::DEFAULTS, $settings);
+        if ($s['original'] === true) {
+            $s['original'] = self::ORIGINAL_SIDE;
+        }
         foreach (self::DEFAULTS as $key => $default) {
             if (is_int($default)) {
                 $s[$key] = max(0, (int) $s[$key]);
@@ -91,6 +99,9 @@ final class MediaUploadArea
             }
         }
         $s['max_files'] = max(1, $s['max_files']);
+        if ($s['original']) {                        // never smaller than the image made of it
+            $s['original'] = max($s['original'], $s['max_width'], $s['max_height']);
+        }
         $s['folder']    = trim(str_replace('\\', '/', (string) $s['folder']), '/');
         $s['format']    = strtr(strtolower((string) $s['format']), ['jpeg' => 'jpg']);
         $types          = is_array($s['types']) ? $s['types'] : explode(',', (string) $s['types']);
@@ -148,8 +159,15 @@ final class MediaUploadArea
                 $texts[(string) ($saved['path'] ?? '')] = (string) ($saved['text'] ?? '');
             }
         }
+        $edit  = $may && $s['original'];
+        if ($edit) {
+            I::insertCssFile([ADMIN_URL . '/media/media-edit.css', ADMIN_URL . '/media/media-icons.css'], 'head_late');
+            I::loadPlugin('include/wbeSelect');
+            I::insertJsFile(ADMIN_URL . '/media/media-edit.js', 'body_late');
+        }
         $files = array_map(
-            static fn (string $path): array => ['path' => $path, 'url' => MediaLibrary::url($path), 'text' => $texts[$path] ?? ''],
+            fn (string $path): array => ['path' => $path, 'url' => MediaLibrary::url($path) . self::version($path, $this->mediaDir), 'text' => $texts[$path] ?? '']
+                + ($edit && $this->canEdit($path) ? ['edit' => true] : []),
             $this->paths(array_map(static fn ($saved) => is_array($saved) ? $saved['path'] ?? '' : $saved, (array) $paths))
         );
         $list  = $s['max_files'] > 1 ? '[]' : '';
@@ -173,10 +191,11 @@ final class MediaUploadArea
             'chunk' => MediaUpload::chunkSize(),
             'size'  => $s['max_size'],
             'text'  => array_combine(
-                ['remove', 'full', 'type', 'failed', 'wait', 'changed', 'move', 'caption', 'rename', 'change'],
-                array_map($text, ['REMOVE', 'FULL', 'TYPE', 'FAILED', 'WAIT', 'NOT_CONVERTED', 'MOVE', 'CAPTION', 'RENAME', 'CHANGE'])
-            ) + ['size' => sprintf($text('SIZE'), round($s['max_size'] / 1048576, 1))],
-        ] : []);
+                ['remove', 'full', 'type', 'failed', 'wait', 'changed', 'move', 'caption', 'rename'],
+                array_map($text, ['REMOVE', 'FULL', 'TYPE', 'FAILED', 'WAIT', 'NOT_CONVERTED', 'MOVE', 'CAPTION', 'RENAME'])
+            ) + ['size' => sprintf($text('SIZE'), round($s['max_size'] / 1048576, 1))]
+              + ($edit ? ['edit' => $text('EDIT'), 'noEdit' => $text('EDIT_FAILED')] : []),
+        ] + ($edit ? ['editor' => $dir . '/edit.php'] : []) : []);
         $accept = implode(',', array_map(static fn (string $t): string => $t === 'jpg' ? '.jpg,.jpeg' : '.' . $t, $s['types']));
 
         return '<div class="wmu" role="group"' . ($label !== '' ? ' aria-label="' . h($label) . '"' : '')
@@ -213,7 +232,7 @@ final class MediaUploadArea
         $paths   = [];
         foreach ($library ? $wanted : [] as $path) {
             $file = $library->file($path);
-            if ($file !== null && $file['kind'] === 'image') {
+            if ($file !== null && $file['kind'] === 'image' && !($this->settings['original'] && $library->originalOf($file['path']) !== null)) {
                 $paths[] = $file['path'];
             }
         }
@@ -259,6 +278,7 @@ final class MediaUploadArea
     /** Rename an image; the new path, or the old one if it does not work. */
     private function renamed(string $path, string $name): string
     {
+        $name = $this->plainName($name);
         if ($name === pathinfo($path, PATHINFO_FILENAME)) {
             return $path;
         }
@@ -278,7 +298,7 @@ final class MediaUploadArea
      * Delete the images in the folder that are not in $keep. Only for an area
      * with a folder of its own: everything else in there counts as unused. Not
      * in subfolders, and nothing of the last 24 hours, which may belong to a
-     * form that is still open.
+     * form that is still open. The original of an image goes with the image.
      *
      * @param list<string> $keep what was saved, from paths()
      * @return int number of deleted files
@@ -288,10 +308,16 @@ final class MediaUploadArea
         $library = $this->library();
         $count   = 0;
         foreach ($library?->browse($this->settings['folder'])['files'] ?? [] as $file) {
-            if ($file['kind'] === 'image' && $file['mtime'] < time() - 86400 && !in_array($file['path'], $keep, true)) {
+            if ($file['kind'] === 'image' && $file['mtime'] < time() - 86400 && !in_array($file['path'], $keep, true)
+                && $library->originalOf($file['path']) === null) {
                 try {
                     $library->delete($file['path']);
                     $count++;
+                    $original = $library->file(MediaLibrary::originalPath($file['path']))['path'] ?? null;
+                    if ($original !== null && !in_array($original, $keep, true)) {
+                        $library->delete($original);
+                        $count++;
+                    }
                 } catch (DomainException) {
                     // stays until next time
                 }
@@ -334,16 +360,17 @@ final class MediaUploadArea
 
     /**
      * Take one piece of an image, see MediaUpload::receive(). When it is
-     * complete it is made to fit and saved; an original is not kept.
+     * complete it is made to fit and saved. With the option "original" the image
+     * as it was sent is kept beside it, in the same format.
      *
      * @param string $owner whose upload it is: session_id()
-     * @return array{offset: int, path: ?string, url?: string, converted?: bool}
+     * @return array{offset: int, path: ?string, url?: string, converted?: bool, edit?: bool}
      * @throws DomainException message = key of MEDIA_LIBRARY
      */
     public function receive(string $owner, string $id, string $name, int $offset, int $total, array $piece): array
     {
         $s    = $this->settings;
-        $name = MediaLibrary::cleanName($name);
+        $name = $this->plainName(MediaLibrary::cleanName($name));
         if (!in_array(strtr(pathinfo($name, PATHINFO_EXTENSION), ['jpeg' => 'jpg']), $s['types'], true)) {
             throw new DomainException('ERR_TYPE');
         }
@@ -354,20 +381,129 @@ final class MediaUploadArea
         if ($library === null) {
             throw new DomainException('ERR_WRITE');
         }
-        $ok     = true;
-        $answer = (new MediaUpload($library, $owner))->receive(
-            $id, $s['folder'], $name, $offset, $total, $piece,
-            static function (string $file) use ($s, $name, &$ok): string {
-                ['name' => $new, 'ok' => $ok] = MediaEditor::fit($file, $name, $s['max_width'], $s['max_height'], $s['format'], $s['quality'], $s['crop']);
-                return $new;
+        $ok       = true;
+        $original = $kept = '';
+        try {
+            $answer = (new MediaUpload($library, $owner))->receive(
+                $id, $s['folder'], $name, $offset, $total, $piece,
+                static function (string $file) use ($s, $name, &$ok, &$original, &$kept): string {
+                    if ($s['original'] && @copy($file, $file . '.part')) {      // this ending is swept away, too
+                        $original = $file . '.part';
+                        $quality  = max($s['quality'], self::ORIGINAL_QUALITY[$s['format']] ?? self::ORIGINAL_QUALITY['']);
+                        $kept     = MediaEditor::fit($original, $name, $s['original'], $s['original'], $s['format'], $quality)['name'];
+                    }
+                    ['name' => $new, 'ok' => $ok] = MediaEditor::fit($file, $name, $s['max_width'], $s['max_height'], $s['format'], $s['quality'], $s['crop']);
+                    return $new;
+                }
+            );
+            if ($answer['path'] === null) {
+                return $answer;
             }
-        );
-        return $answer['path'] === null
-            ? $answer
-            : $answer + ['url' => MediaLibrary::url($answer['path']), 'converted' => $ok];
+            $edit = $s['original'] && $this->canEdit($answer['path']);
+            if ($edit && pathinfo($kept, PATHINFO_EXTENSION) === pathinfo($answer['path'], PATHINFO_EXTENSION)) {
+                try {
+                    $library->keepOriginal($answer['path'], $original);
+                } catch (DomainException) {
+                    // the image is there; the first edit makes an original of it
+                }
+            }
+        } finally {
+            if ($original !== '' && is_file($original)) {
+                @unlink($original);
+            }
+        }
+        return $answer + ['url' => MediaLibrary::url($answer['path']), 'converted' => $ok] + ($edit ? ['edit' => true] : []);
+    }
+
+    /**
+     * What the editor has to load for an image: its original, or the image itself
+     * as long as it has none.
+     *
+     * @return array{url: string, width: int, height: int, crop: bool} its address,
+     *         and what the area makes of it
+     * @throws DomainException message = key of MEDIA_LIBRARY
+     */
+    public function source(string $path): array
+    {
+        [$library, $image] = $this->editable($path);
+        $source = (new MediaEditor($library))->source($image);
+        $s      = $this->settings;
+        return [
+            'url'    => MediaLibrary::url($source['path']) . '?t=' . $source['mtime'],
+            'width'  => $s['max_width'],
+            'height' => $s['max_height'],
+            'crop'   => $s['crop'] && $s['max_width'] && $s['max_height'],
+        ];
+    }
+
+    /**
+     * Do the steps with the original and save the result as the image, made to
+     * fit like an upload. Path and name stay.
+     *
+     * @param array{0: int, 1: int} $size  of the image source() has given
+     * @param list<array>           $steps see MediaEditor; none: the original again
+     * @return string the address of the image, another one than before
+     * @throws DomainException message = key of MEDIA_LIBRARY
+     */
+    public function edit(string $path, array $size, array $steps): string
+    {
+        [$library, $image] = $this->editable($path);
+        $s = $this->settings;
+        (new MediaEditor($library))->saveOver($image['path'], $size, $steps, $s['max_width'], $s['max_height'], $s['quality'], $s['crop']);
+        return MediaLibrary::url($image['path']) . '?t=' . $library->file($image['path'])['mtime'];
+    }
+
+    /**
+     * "?t=…" for an image that was edited under its name, else ''. Browsers would
+     * show the old one for a while. For view.php:
+     *
+     *   MediaLibrary::url($path) . MediaUploadArea::version($path)
+     */
+    public static function version(string $path, ?string $mediaDir = null): string
+    {
+        $dir      = ($mediaDir ?? WB_PATH . MEDIA_DIRECTORY) . '/';
+        $original = $dir . MediaLibrary::originalPath($path);
+        if (!is_file($original) || !is_file($dir . $path)) {
+            return '';
+        }
+        $time = (int) filemtime($dir . $path);
+        return $time > (int) filemtime($original) ? '?t=' . $time : '';
     }
 
     // ── Internals ───────────────────────────────────────────────────────────
+
+    private function canEdit(string $path): bool
+    {
+        $library = $this->library();
+        $entry   = $library?->file($path);
+        // without a size (AVIF before PHP 8.2) the editor's steps cannot be checked
+        return $entry !== null && $library->dimensions($entry) !== null && (new MediaEditor($library))->canEdit($entry);
+    }
+
+    /**
+     * @return array{0: MediaLibrary, 1: array} the image as an entry
+     * @throws DomainException
+     */
+    private function editable(string $path): array
+    {
+        $library = $this->library();
+        $image   = $library?->file($this->paths($path)[0] ?? '');
+        if ($image === null) {
+            throw new DomainException('ERR_GONE');
+        }
+        if (!$this->settings['original'] || !$this->canEdit($image['path'])) {
+            throw new DomainException('ERR_EDIT');
+        }
+        return [$library, $image];
+    }
+
+    /** foto__original.jpg becomes foto.jpg: here only originals may be called so. */
+    private function plainName(string $name): string
+    {
+        return $this->settings['original']
+            ? (string) preg_replace('/(?<=.)(' . MediaLibrary::ORIGINAL . ')+(?=\.[^.]*$|$)/i', '', $name)
+            : $name;
+    }
 
     private function library(): ?MediaLibrary
     {
