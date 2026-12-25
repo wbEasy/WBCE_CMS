@@ -25,7 +25,7 @@
  *   query()            fetchValue()     fetchAll()
  *   insertRow()        upsertRow()      deleteRow()
  *   modifyField()      removeField()    addField()
- *   fieldExists()      tableExists()    lastInsertId()
+ *   fieldExists()      tableExists()    indexExists()    lastInsertId()
  *   hasError()         getError()       setError()
  *   getDriver()        getPDO()         importSql()
  *
@@ -81,53 +81,127 @@ class Database
     private string $error    = '';
     private array  $prefixes = [];
     
-    // ── Legacy method mapping ──────────────────────────────────────────────────────────
-    /**
-     * WBCE_LEGACY ALIASES
+    // ── Legacy methods (WBCE 1.6 and older) ────────────────────────────────────────────
+    /*
+     * The old names, each passing on to the canonical method. With
+     * PDO_CANONICAL_DEBUG enabled every call raises a deprecation warning.
      *
-     * This array defines which old method names are mapped to the new 
-     * canonical methods. When PDO_CANONICAL_DEBUG is enabled, a deprecation 
-     * warning will be triggered for each legacy method call.
+     * Real methods, not __call(): modules that run on several WBCE versions ask
+     * method_exists($database, 'is_error') what they may use, and
+     * method_exists() does not see __call().
      *
-     * Note regarding SqlImport():
-     * The SqlImport() method is NOT handled through this array. 
-     * It is implemented as a separate legacy method further below.
-     * Reason: It has a different signature and return behavior 
-     * (boolean instead of a detailed result array) compared to the new importSql().
+     * trigger_error() stays in the method itself: the error log takes the
+     * calling module from the frame right above it (errorlogger/preinit.php).
+     *
+     * SqlImport() is further below — its return value differs from importSql().
      */
-    private const WBCE_LEGACY = [
-        'get_one'         => 'fetchValue',
-        'get_array'       => 'fetchAll',
-        'updateRow'       => 'upsertRow',
-        'delRow'          => 'deleteRow',
-        'field_exists'    => 'fieldExists',
-        'field_add'       => 'addField',
-        'field_modify'    => 'modifyField',
-        'field_remove'    => 'removeField',
-        'is_error'        => 'hasError',
-        'get_error'       => 'getError',
-        'set_error'       => 'setError',
-        'getLastInsertId' => 'lastInsertId',
-        'pdo'             => 'getPDO',
-        'index_remove'    => 'removeIndex',
-        'index_add'       => 'addIndex'
-    ];
-
-    public function __call(string $name, array $args): mixed
+    private static function canonicalDebug(): bool
     {
-        if (isset(self::WBCE_LEGACY[$name])) {
-            $canonical = self::WBCE_LEGACY[$name];
-            if (defined('PDO_CANONICAL_DEBUG') && PDO_CANONICAL_DEBUG) {
-                trigger_error(
-                    "Database::$name() is deprecated — use $canonical()",
-                    E_USER_DEPRECATED
-                );
-            }
-            return $this->$canonical(...$args);
-        }
-        throw new BadMethodCallException("Database::$name() does not exist.");
+        return defined('PDO_CANONICAL_DEBUG') && PDO_CANONICAL_DEBUG;
     }
-    
+
+    private static function legacyHint(string $old, string $canonical): string
+    {
+        return "Database::$old() is deprecated — use $canonical()";
+    }
+
+    public function get_one(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'fetchValue'), E_USER_DEPRECATED);
+        return $this->fetchValue(...$a);
+    }
+
+    public function get_array(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'fetchAll'), E_USER_DEPRECATED);
+        return $this->fetchAll(...$a);
+    }
+
+    public function updateRow(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'upsertRow'), E_USER_DEPRECATED);
+        return $this->upsertRow(...$a);
+    }
+
+    public function delRow(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'deleteRow'), E_USER_DEPRECATED);
+        return $this->deleteRow(...$a);
+    }
+
+    public function field_exists(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'fieldExists'), E_USER_DEPRECATED);
+        return $this->fieldExists(...$a);
+    }
+
+    public function field_add(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'addField'), E_USER_DEPRECATED);
+        return $this->addField(...$a);
+    }
+
+    public function field_modify(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'modifyField'), E_USER_DEPRECATED);
+        return $this->modifyField(...$a);
+    }
+
+    public function field_remove(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'removeField'), E_USER_DEPRECATED);
+        return $this->removeField(...$a);
+    }
+
+    public function index_add(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'addIndex'), E_USER_DEPRECATED);
+        return $this->addIndex(...$a);
+    }
+
+    public function index_remove(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'removeIndex'), E_USER_DEPRECATED);
+        return $this->removeIndex(...$a);
+    }
+
+    public function is_error(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'hasError'), E_USER_DEPRECATED);
+        return $this->hasError(...$a);
+    }
+
+    public function get_error(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'getError'), E_USER_DEPRECATED);
+        return $this->getError(...$a);
+    }
+
+    public function getLastInsertId(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'lastInsertId'), E_USER_DEPRECATED);
+        return $this->lastInsertId(...$a);
+    }
+
+    public function pdo(mixed ...$a): mixed
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'getPDO'), E_USER_DEPRECATED);
+        return $this->getPDO(...$a);
+    }
+
+    /** Without a value (or with null) it clears the error, as in 1.6. */
+    public function set_error(mixed $message = null): void
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'setError'), E_USER_DEPRECATED);
+        $this->setError((string) $message);
+    }
+
+    public function index_exists(mixed $table, mixed $indexName, mixed $numberFields = 0): bool
+    {
+        self::canonicalDebug() && trigger_error(self::legacyHint(__FUNCTION__, 'indexExists'), E_USER_DEPRECATED);
+        return $this->indexExists((string) $table, (string) $indexName, (int) $numberFields);
+    }
+
     /**
      * Magic getter for backward compatibility with old modules.
      * Some modules directly access $database->db_handle.
@@ -340,7 +414,7 @@ class Database
                               ' | SQL: ' . preg_replace('/\s+/', ' ', $sql), E_USER_WARNING);
             }
             $this->rethrowIfInTransaction($e);
-            return new DatabaseResult(null);
+            return new DatabaseResult(null, $this->error);
         }
     }
 
@@ -1026,6 +1100,35 @@ class Database
            $this->error = $e->getMessage();
            return false;
        }
+    }
+
+    /**
+     * Does the table have this index?
+     *
+     * @param string $table         Table name (supports {TP} placeholder)
+     * @param string $indexName     Index name
+     * @param int    $numberFields  > 0: only if the index covers exactly this many fields
+     * @return bool
+     */
+    public function indexExists(string $table, string $indexName, int $numberFields = 0): bool
+    {
+        $table = $this->prep($table);
+        try {
+            if ($this->driver === 'sqlite') {
+                $names = array_column($this->pdo->query("PRAGMA index_list(`$table`)")->fetchAll(), 'name');
+                $count = in_array($indexName, $names, true)
+                    ? count($this->pdo->query("PRAGMA index_info(`$indexName`)")->fetchAll())
+                    : 0;
+            } else {
+                // one row per field of the index
+                $stmt = $this->pdo->prepare("SHOW INDEX FROM `$table` WHERE Key_name = ?");
+                $stmt->execute([$indexName]);
+                $count = count($stmt->fetchAll());
+            }
+        } catch (PDOException) {
+            return false;
+        }
+        return $numberFields > 0 ? $count === $numberFields : $count > 0;
     }
 
     /**
@@ -1774,7 +1877,8 @@ class DatabaseResult
     private array $rows    = [];
     private int   $pointer = 0;
 
-    public function __construct(?PDOStatement $stmt)
+    /** $error: message of the failed query, read by error() */
+    public function __construct(?PDOStatement $stmt, private string $error = '')
     {
         if ($stmt !== null) {
             $this->rows = $stmt->fetchAll(PDO::FETCH_BOTH);
@@ -1808,7 +1912,7 @@ class DatabaseResult
     public function numRows(): int  { return count($this->rows); }
     public function seekRow(int $p = 0): void { $this->pointer = max(0, min($p, count($this->rows) - 1)); }
     public function rewind(): void  { $this->pointer = 0; }
-    public function error(): string { return ''; }
+    public function error(): string { return $this->error; }
 }
 
 // MYSQLI constants
