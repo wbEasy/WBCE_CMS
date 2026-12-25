@@ -232,6 +232,9 @@
             // provide data-svg="<svg>...</svg>" directly. See data.color / data.svg
             // handling in the default render.option / render.selected_item below.
             svgIcons: [],
+            // Icon font: data-icon="fa fa-trash" on an option puts
+            // <i class="fa fa-trash"> in front of its text, in the list and in
+            // the closed field. No option for it, and independent of render.
 
             render: {
                 selected_item: function (_item, escape) {
@@ -899,6 +902,7 @@
                     addClasses(item, data.class);
                 }
 
+                if (data.icon) item.insertAdjacentHTML('beforeend', '<i class="ws-tag-icon ' + escapeHtml(data.icon) + '" aria-hidden="true"></i>');
                 item.insertAdjacentHTML('beforeend', this.options.render.selected_item(data, escapeHtml));
 
                 if (this.#badgeMinWidth > 0) {
@@ -975,7 +979,7 @@
             this.#resolveSvgIcon(data);
 
             if (this.#isMultiple && optionEl.selected) li.style.display = 'none';
-            if (data.icon) li.insertAdjacentHTML('beforeend', '<i class="' + data.icon + '"></i>');
+            if (data.icon) li.insertAdjacentHTML('beforeend', '<i class="ws-opt-icon ' + escapeHtml(data.icon) + '" aria-hidden="true"></i>');
             if (data.class) addClasses(li, data.class);
 
             li.insertAdjacentHTML('beforeend', this.options.render.option(data, escapeHtml));

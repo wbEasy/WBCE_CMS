@@ -184,6 +184,15 @@
     flex-shrink: 0;
 }
 
+/* Font icon on the selected tag (data-icon) — same contract as .ws-opt-icon */
+.ws-tags .ws-tag > .ws-tag-icon {
+    float: left;
+    width: 1.3em;
+    margin-right: 6px;
+    line-height: 1.3; /* as .ws-tag-ttl */
+    text-align: center;
+}
+
 /* Custom SVG icon on the selected tag — same contract as .ws-opt-svg */
 .ws-tags .ws-tag .ws-tag-svg {
     float: left;
@@ -512,6 +521,21 @@
     border-radius: 50%;
     border: 1px solid rgba(0, 0, 0, 0.15);
     flex-shrink: 0;
+}
+
+/* Font icon (data-icon="fa fa-trash"); one width for all, so that the
+   texts line up. The colour is that of the text, or a class of its own. */
+.ws-opts .ws-opt > .ws-opt-icon {
+    float: left;
+    width: 1.3em;
+    margin: 3px 0 0 2px; /* top as .ws-opt-ttl */
+    line-height: inherit;
+    text-align: center;
+}
+
+.ws-opts .ws-opt > .ws-opt-icon ~ .ws-opt-ttl,
+.ws-opts .ws-opt > .ws-opt-icon ~ .ws-opt-sub {
+    margin-left: calc(1.3em + 8px);
 }
 
 /* Custom SVG icon (data-svg / data-svgref, resolved to registry).
