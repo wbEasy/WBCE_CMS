@@ -270,6 +270,14 @@ if (!function_exists('tinymce_wbce_preset_defaults')) {
         return ['minimal', 'standard', 'full', 'custom'];
     }
 
+    /** Translated label for a built-in preset, else the stored label. */
+    function tinymce_wbce_preset_label(string $id, array $preset): string
+    {
+        $map = ['minimal' => 'TXT:MINIMAL', 'standard' => 'TXT:STANDARD', 'full' => 'TXT:FULL', 'custom' => 'TXT:CUSTOM'];
+        if (isset($map[$id])) return L_($map[$id]);
+        return ($preset['label'] ?? '') !== '' ? (string) $preset['label'] : $id;
+    }
+
     /**
      * Normalize one raw preset array against the defaults (fills missing keys,
      * drops unknown ones, casts label to string).

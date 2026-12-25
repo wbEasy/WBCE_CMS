@@ -2,6 +2,11 @@
 
 *Changelog entries from v0.2.53 onward are written in English.*
 
+## v0.4.6 — 2026-12-25
+
+### Added
+- **Other modules can offer the presets as a choice** (`wysiwyg_modes.php`, for `WysiwygEditor::choices()` of the core): News with Images has a setting which editor and which preset each text field of a post gets.
+
 ## v0.4.5 — 2026-12-23
 
 ### Changed

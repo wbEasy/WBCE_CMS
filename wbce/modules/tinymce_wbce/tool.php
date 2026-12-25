@@ -40,9 +40,7 @@ function tmce_pid(string $raw): string {
 
 /** Translated label for a built-in preset, else the stored label. */
 function tmce_preset_label(string $id, array $preset): string {
-    $map = ['minimal' => 'TXT:MINIMAL', 'standard' => 'TXT:STANDARD', 'full' => 'TXT:FULL', 'custom' => 'TXT:CUSTOM'];
-    if (isset($map[$id])) return L_($map[$id]);
-    return ($preset['label'] ?? '') !== '' ? $preset['label'] : $id;
+    return tinymce_wbce_preset_label($id, $preset);
 }
 
 /** Split a "Name=value;Name=value" TinyMCE format string into entries. */

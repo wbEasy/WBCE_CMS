@@ -85,6 +85,20 @@
  * that was already true before this dispatcher existed — but a single legacy
  * editor now degrades gracefully instead of vanishing.)
  *
+ * LETTING THE USER CHOOSE  (a setting "which editor for this field")
+ * -----------------------------------------------------------------
+ * choices() lists the installed editors and their modes for a <select>. The value
+ * is "<dir>" or "<dir>:<mode>", '' is the site's default editor. Give the saved
+ * value to choiceOptions() and the result to render():
+ *
+ *     echo WysiwygEditor::render($id, $html, WysiwygEditor::choiceOptions($saved) + ['height' => 350]);
+ *
+ * An editor with several modes names them in modules/<dir>/wysiwyg_modes.php, with
+ * a function <dir>_wysiwyg_modes() that returns
+ * ['default' => 'full', 'modes' => ['small' => 'Small', 'full' => 'Full']]. It is a
+ * file of its own because include.php of an old editor may print something or
+ * claim show_wysiwyg_editor(). Without the file the editor is one entry.
+ *
  * If nothing usable is found at all, render() falls back to a plain <textarea>
  * — so a caller never has to guard with function_exists() the way old code did.
  *
@@ -127,6 +141,9 @@ class WysiwygEditor
 {
     /** @var string[]|null Cached list of installed editor module directories. */
     private static $installed = null;
+
+    /** @var array<string, string> Names of the installed editors by directory. */
+    private static $names = [];
 
     // ── Public API ──────────────────────────────────────────────────────────
 
@@ -209,18 +226,117 @@ class WysiwygEditor
         global $database;
         if (isset($database) && is_object($database)) {
             $rows = $database->fetchAll(
-                "SELECT `directory` FROM `{TP}addons`
+                "SELECT `directory`, `name` FROM `{TP}addons`
                   WHERE `type` = 'module' AND `function` LIKE '%wysiwyg%'"
             );
             foreach (($rows ?: []) as $row) {
                 $dir = self::sanitizeDir((string) ($row['directory'] ?? ''));
-                if ($dir !== '') { self::$installed[] = $dir; }
+                if ($dir === '') { continue; }
+                self::$installed[] = $dir;
+                self::$names[$dir] = trim(strip_tags((string) ($row['name'] ?? ''))) ?: $dir;
             }
         }
         return self::$installed;
     }
 
+    /**
+     * The installed editors and their modes, for a <select>; the site's default
+     * editor comes first. Labels are plain text, escape them.
+     *
+     * @return list<array{dir: string, name: string, default: string, modes: array<string, string>}>
+     *         modes: value to save => label; an editor without modes has one entry,
+     *         its directory. default: the value of its default mode
+     */
+    public static function choices(): array
+    {
+        $dirs = array_filter(self::installedEditors(), static fn (string $dir): bool => is_dir(WB_PATH . '/modules/' . $dir));
+        usort($dirs, static fn (string $a, string $b): int => ($b === self::defaultEditor()) <=> ($a === self::defaultEditor()));
+
+        $choices = [];
+        foreach ($dirs as $dir) {
+            $modes = [];
+            $own   = self::modes($dir);
+            foreach ($own['modes'] as $mode => $label) {
+                $modes[$dir . ':' . $mode] = (string) $label;
+            }
+            $choices[] = [
+                'dir'     => $dir,
+                'name'    => self::$names[$dir] ?? $dir,
+                'default' => $modes ? $dir . ':' . $own['default'] : $dir,
+                'modes'   => $modes ?: [$dir => self::$names[$dir] ?? $dir],
+            ];
+        }
+        return $choices;
+    }
+
+    /**
+     * What a saved choice means now: a value of choices(), or '' for the site's
+     * default editor — also when the editor or the mode is gone.
+     *
+     * "default:<mode>" is this mode of the default editor, if it has one of that
+     * name. Meant for the default of a setting; choices() does not list it.
+     */
+    public static function resolveChoice(string $choice): string
+    {
+        if (strncmp($choice, 'default:', 8) === 0) {
+            $choice = self::defaultEditor() . substr($choice, 7);
+        }
+        foreach (self::choices() as $editor) {
+            if (isset($editor['modes'][$choice])) { return $choice; }
+        }
+        return '';
+    }
+
+    /**
+     * The options for render() that belong to a saved choice.
+     *
+     * @return array{editor: string, config: string}
+     */
+    public static function choiceOptions(string $choice): array
+    {
+        $parts = explode(':', self::resolveChoice($choice), 2);
+        return ['editor' => $parts[0], 'config' => $parts[1] ?? ''];
+    }
+
+    /** Name of the default editor and its mode, "TinyMCE Editor: Standard"; '' if there is none. */
+    public static function defaultLabel(): string
+    {
+        // the first one: the default editor, or what render() uses if that is gone
+        $editor = self::defaultEditor() === 'none' ? null : (self::choices()[0] ?? null);
+        if ($editor === null) { return ''; }
+        $mode = $editor['default'] === $editor['dir'] ? '' : ($editor['modes'][$editor['default']] ?? '');
+        return $editor['name'] . ($mode !== '' ? ': ' . $mode : '');
+    }
+
     // ── Internals ───────────────────────────────────────────────────────────
+
+    /** The site's default editor (Settings), 'none' for a plain textarea. */
+    private static function defaultEditor(): string
+    {
+        return defined('WYSIWYG_EDITOR') ? self::sanitizeDir((string) WYSIWYG_EDITOR) : '';
+    }
+
+    /**
+     * The modes an editor module names in wysiwyg_modes.php, see class doc.
+     *
+     * @return array{default: string, modes: array<string, string>}
+     */
+    private static function modes(string $dir): array
+    {
+        $none = ['default' => '', 'modes' => []];
+        $file = WB_PATH . '/modules/' . $dir . '/wysiwyg_modes.php';
+        if (!is_file($file)) { return $none; }
+        try {
+            include_once $file;
+            $fn    = $dir . '_wysiwyg_modes';
+            $modes = function_exists($fn) ? $fn() : [];
+            return is_array($modes['modes'] ?? null) ? ['default' => (string) ($modes['default'] ?? ''), 'modes' => $modes['modes']] : $none;
+        } catch (\Throwable $e) {
+            // a broken editor module must not take the page down
+            error_log('WysiwygEditor::modes (' . $dir . '): ' . $e->getMessage());
+            return $none;
+        }
+    }
 
     /**
      * Ordered list of installed editor directories to try for a chain.
@@ -234,7 +350,7 @@ class WysiwygEditor
     private static function editorCandidates(string $chain): array
     {
         $installed = self::installedEditors();
-        $default   = defined('WYSIWYG_EDITOR') ? self::sanitizeDir((string) WYSIWYG_EDITOR) : '';
+        $default   = self::defaultEditor();
         $out       = [];
 
         $add = function (string $dir) use (&$out, $installed) {
