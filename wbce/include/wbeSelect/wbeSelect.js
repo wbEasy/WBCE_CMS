@@ -235,6 +235,8 @@
             // Icon font: data-icon="fa fa-trash" on an option puts
             // <i class="fa fa-trash"> in front of its text, in the list and in
             // the closed field. No option for it, and independent of render.
+            // data-tagtext="Fruit: Apple" on an option: its text in the closed
+            // field, where the name of its <optgroup> is not to be seen.
 
             render: {
                 selected_item: function (_item, escape) {
@@ -894,6 +896,7 @@
                         data[name] = attr.value;
                     }
                 }
+                if (data.tagtext) data.text = data.tagtext;
                 Object.assign(data, WbeSelect.getItemData(optionEl));
                 this.#resolveSvgIcon(data);
 
