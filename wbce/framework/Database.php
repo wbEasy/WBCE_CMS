@@ -1092,8 +1092,7 @@ class Database
                $this->error = 'SQLite does not support adding PRIMARY KEY after table creation';
                return false;
            }
-           $unique = (strtoupper($indexType) === 'UNIQUE') ? 'UNIQUE ' : '';
-           $sql = "CREATE {$unique}INDEX IF NOT EXISTS `$indexName` ON `$table` ($cols)";
+           $sql = $this->sqliteCreateIndex($table, $indexName, $cols, strtoupper($indexType) === 'UNIQUE');
        } else {
            if ($isPrimary) {
                $sql = "ALTER TABLE `$table` ADD PRIMARY KEY ($cols)";
@@ -1125,10 +1124,10 @@ class Database
         $table = $this->prep($table);
         try {
             if ($this->driver === 'sqlite') {
-                $names = array_column($this->pdo->query("PRAGMA index_list(`$table`)")->fetchAll(), 'name');
-                $count = in_array($indexName, $names, true)
-                    ? count($this->pdo->query("PRAGMA index_info(`$indexName`)")->fetchAll())
-                    : 0;
+                $name  = $this->sqliteIndexName($table, $indexName);
+                $count = $name === null
+                    ? 0
+                    : count($this->pdo->query("PRAGMA index_info(`$name`)")->fetchAll());
             } else {
                 // one row per field of the index
                 $stmt = $this->pdo->prepare("SHOW INDEX FROM `$table` WHERE Key_name = ?");
@@ -1154,7 +1153,10 @@ class Database
        $table = $this->prep($table);
 
        if ($this->driver === 'sqlite') {
-           $sql = "DROP INDEX IF EXISTS `$indexName`";
+           // only this table's index: DROP INDEX alone would hit any table's
+           $name = $this->sqliteIndexName($table, $indexName);
+           if ($name === null) return true; // already absent — not an error
+           $sql = "DROP INDEX `$name`";
        } else {
            // Check existence first — DROP INDEX on missing index is an error in MySQL
            $stmt = $this->pdo->prepare("SHOW INDEX FROM `$table` WHERE Key_name = ?");
@@ -1226,9 +1228,12 @@ class Database
      *      display-width suffixes like (11) are consumed by the pattern
      *   6. Rewrite AUTO_INCREMENT: promote to inline INTEGER PRIMARY KEY AUTOINCREMENT
      *      and remove the now-redundant table-level PRIMARY KEY clause
-     *   7. Rewrite date/time types to TEXT; backtick-quoted column names like
-     *      `timestamp` or `date_format` are protected from replacement
-     *   8. Clean up stray trailing commas left after option removal
+     *   7. Clean up stray trailing commas left after option removal
+     *
+     * KEY / INDEX / UNIQUE KEY clauses of a CREATE TABLE become CREATE INDEX
+     * statements on SQLite, run right after a table that was newly created.
+     * The index is called `table__name`; indexExists() and removeIndex() take
+     * the plain name. FULLTEXT and SPATIAL keys are not translated.
      *
      * Placeholder substitution ({TABLE_PREFIX}, {TP}, {TABLE_ENGINE},
      * {TABLE_COLLATION}, and any custom prefixes) is applied per-statement
@@ -1345,6 +1350,17 @@ class Database
                 continue;
             }
 
+            // SQLite takes KEY / INDEX only as statements of their own
+            $indexes = [];
+            if ($this->driver === 'sqlite') {
+                [$sql, $table, $indexes] = $this->splitSqliteKeys($sql);
+                // CREATE TABLE IF NOT EXISTS on an existing table does nothing
+                // on MySQL, its keys included — same here
+                if ($indexes !== [] && $this->pdo->query("PRAGMA table_info(`$table`)")->fetch()) {
+                    $indexes = [];
+                }
+            }
+
             // Build a short human-readable label for the result entry
             preg_match(
                 '/(?:CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+["`]?(\w+)["`]?'
@@ -1364,6 +1380,10 @@ class Database
                 if ($affected === false) {
                     $info      = $this->pdo->errorInfo();
                     $execError = $info[2] ?? 'Execution failed (SQLSTATE ' . ($info[0] ?? '?') . ')';
+                }
+
+                foreach ($indexes as [$name, $columns, $unique]) {
+                    $this->pdo->exec($this->sqliteCreateIndex($table, $name, $columns, $unique));
                 }
             } catch (PDOException $e) {
                 $affected  = false;
@@ -1505,28 +1525,11 @@ class Database
         // Resolve the boolean placeholder
         $content = str_replace('__DD_BOOL__', 'INTEGER', $content);
 
-        // FIX 4: Date/time type replacement — protect backtick-quoted column names.
-        // (?<!`) prevents replacing names like `timestamp`, `date_format`, `time_format`.
-        $content = preg_replace('/(?<!`)DATETIME(?!`)/i',  'TEXT', $content);
-        $content = preg_replace('/(?<!`)TIMESTAMP(?!`)/i', 'TEXT', $content);
-        $content = preg_replace('/(?<!`)DATE(?!`)/i',      'TEXT', $content);
-        $content = preg_replace('/(?<!`)TIME(?!`)/i',      'TEXT', $content);
+        // Date/time types stay as written: SQLite takes any type name, and
+        // backup_plus turns DATETIME back into DATETIME on the way to MySQL.
 
-        // Strip inline INDEX/KEY declarations (not supported in SQLite CREATE TABLE).
-        // The index name is optional — MySQL allows the unnamed short form
-        // `INDEX (col)` in addition to `INDEX name (col)`. The name pattern
-        // uses [^`\s(]+ rather than \w+ because constraint/index names often
-        // embed the {TP}/{TABLE_PREFIX} placeholder (e.g. `FK_{TP}posts_img_
-        // {TP}img`) — normalizeSql() runs BEFORE importSql() substitutes that
-        // placeholder, and \w+ can't span the literal "{"/"}" characters, so
-        // the whole alternation failed to match and left the KEY clause (and
-        // everything after it, including real FOREIGN KEY constraints) in
-        // the output verbatim — a syntax error on SQLite.
-        $content = preg_replace(
-            '/,\s*(?:UNIQUE\s+)?(?:INDEX|KEY)\s*(?:`?[^`\s(]+`?\s*)?\([^)]+\)/i',
-            '',
-            $content
-        );
+        // KEY / INDEX clauses stay in: importSql() turns them into CREATE INDEX
+        // per statement, see splitSqliteKeys().
 
         // Strip MySQL GENERATED/VIRTUAL columns (SQLite does not support them).
         // The expression `\([^()]*(?:\([^()]*\)[^()]*)*\)` allows one level of
@@ -1535,7 +1538,7 @@ class Database
         // ` VIRTUAL`/`STORED` keyword that SQLite rejected as an unknown
         // table option.
         $content = preg_replace(
-            '/,\s*`\w+`[^,]+(?:GENERATED\s+ALWAYS\s+AS|AS)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?:STORED|VIRTUAL)?/i',
+            '/,\s*`\w+`[^,]+(?:GENERATED\s+ALWAYS\s+AS|\bAS)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?:STORED|VIRTUAL)?/i',
             '',
             $content
         );
@@ -1547,6 +1550,127 @@ class Database
         $content = trim(preg_replace('/[ \t]+/', ' ', $content));
 
         return $content;
+    }
+
+    /**
+     * Splits the KEY / INDEX clauses off one CREATE TABLE statement, which
+     * SQLite does not know inside a table definition. Any other statement
+     * comes back unchanged.
+     *
+     * Prefix lengths (`col`(30)) are dropped: SQLite indexes the whole value.
+     * A plain `UNIQUE (…)` stays, SQLite understands it.
+     *
+     * @param  string $sql  One statement, placeholders already substituted
+     * @return array{0: string, 1: string, 2: list<array{0: string, 1: string, 2: bool}>}
+     *                      [statement, table, [[index name, column list, unique], …]]
+     */
+    private function splitSqliteKeys(string $sql): array
+    {
+        $header = '~^CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"]?)([^`"\s(]+)\1\s*\(~i';
+        if (!preg_match($header, $sql, $head)) {
+            return [$sql, '', []];
+        }
+
+        // The table body, cut at its top-level commas. Quoted text is one token,
+        // so a comma or parenthesis inside it does not count.
+        $body  = substr($sql, strlen($head[0]));
+        $token = '~\'[^\'\\\\]*+(?:(?:\\\\.|\'\')[^\'\\\\]*+)*+\'|"[^"]*+"|`[^`]*+`|[(),]|[^\'"`(),]++~s';
+        preg_match_all($token, $body, $tokens);
+
+        $items  = [];
+        $item   = '';
+        $depth  = 0;
+        $length = 0;
+        $tail   = null;
+        foreach ($tokens[0] as $t) {
+            $length += strlen($t);
+            if ($depth === 0 && ($t === ',' || $t === ')')) {
+                $items[] = $item;
+                $item    = '';
+                if ($t === ')') {
+                    $tail = substr($body, $length);
+                    break;
+                }
+                continue;
+            }
+            $depth += $t === '(' ? 1 : ($t === ')' ? -1 : 0);
+            $item  .= $t;
+        }
+        if ($tail === null) {
+            return [$sql, '', []]; // unbalanced — SQLite reports it
+        }
+
+        $ident = '(?:`[^`]*+`|"[^"]*+"|[^\s(`"]++)';
+        $key   = '~^\s*(?:CONSTRAINT\s+(?:(?!UNIQUE\b)' . $ident . '\s+)?(?=UNIQUE\s+(?:KEY|INDEX)\b))?'
+               . '(?<type>UNIQUE(?:\s+(?:KEY|INDEX))?|KEY|INDEX)\b\s*(?<name>' . $ident . ')?\s*'
+               . '(?<list>\((?:[^()`]++|`[^`]*+`|(?&list))*+\))~i';
+
+        $keep    = [];
+        $indexes = [];
+        $used    = [];
+        foreach ($items as $item) {
+            if (!preg_match($key, $item, $m)
+                || ($m['name'] === '' && strcasecmp($m['type'], 'UNIQUE') === 0)) {
+                $keep[] = $item;
+                continue;
+            }
+
+            $columns = [];
+            foreach (preg_split('~,(?![^()]*\))~', substr($m['list'], 1, -1)) as $part) {
+                $columns[] = preg_match('~^\s*(' . $ident . ')\s*(?:\(\s*\d+\s*\))?\s*(ASC|DESC)?\s*$~i', $part, $c)
+                    ? trim($c[1] . ' ' . ($c[2] ?? ''))
+                    : trim($part);
+            }
+
+            $name = trim($m['name'], '`"');
+            if ($name === '') {
+                // MySQL names an unnamed key after its first column: col, col_2 …
+                $base = trim(strtok($columns[0], ' '), '`"');
+                for ($name = $base, $n = 2; isset($used[strtolower($name)]); $n++) {
+                    $name = $base . '_' . $n;
+                }
+            }
+            $used[strtolower($name)] = true;
+
+            $indexes[] = [$name, implode(', ', $columns), stripos($m['type'], 'UNIQUE') === 0];
+        }
+
+        if ($indexes === []) {
+            return [$sql, '', []];
+        }
+        return [$head[0] . rtrim(implode(',', $keep)) . "\n)" . $tail, $head[2], $indexes];
+    }
+
+    /**
+     * CREATE INDEX for SQLite. Index names are unique per table on MySQL but
+     * per database on SQLite — and IF NOT EXISTS would silently skip the
+     * second `section_id` — so the table goes in front: `table__name`.
+     * Two underscores: with one, table `x_topics` and its key `read` would take
+     * the name of table `x_topics_read`.
+     */
+    private function sqliteCreateIndex(string $table, string $name, string $columns, bool $unique): string
+    {
+        $unique = $unique ? 'UNIQUE ' : '';
+        return "CREATE {$unique}INDEX IF NOT EXISTS `{$table}__$name` ON `$table` ($columns)";
+    }
+
+    /**
+     * The name an index of this table really has on SQLite, null if it has none
+     * by that name. Looks for `table__name` (importSql(), addIndex()), the plain
+     * name (hand-written CREATE INDEX) and `table_name` (a database converted
+     * from MySQL by backup_plus).
+     */
+    private function sqliteIndexName(string $table, string $indexName): ?string
+    {
+        $rows = $this->pdo->query("PRAGMA index_list(`$table`)")->fetchAll(PDO::FETCH_ASSOC);
+        foreach (["{$table}__$indexName", $indexName, "{$table}_$indexName"] as $candidate) {
+            foreach ($rows as $row) {
+                if (strcasecmp($row['name'], $candidate) === 0) {
+                    return $row['name'];
+                }
+            }
+        }
+        return null;
     }
 
 

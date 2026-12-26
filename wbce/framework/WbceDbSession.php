@@ -111,7 +111,7 @@ class WbceDbSession implements SessionHandlerInterface, SessionIdInterface, Sess
      * last_accessed is INTEGER (Unix timestamp) — portable across MySQL and SQLite.
      * last_accessed_human is a MySQL VIRTUAL column for human-readable display
      * in database admin tools. normalizeSql strips it for SQLite automatically.
-     * Inline INDEX declarations are also stripped for SQLite by normalizeSql.
+     * For SQLite, importSql() creates the inline INDEX declarations separately.
      */
     private function createSessionTable(): void
     {
