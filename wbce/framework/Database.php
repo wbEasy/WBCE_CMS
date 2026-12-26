@@ -252,9 +252,16 @@ class Database
                 $this->pdo->exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
                 $this->registerSQLiteCompatFunctions();
             } elseif (str_starts_with($dsn, 'mysql')) {
-                $this->pdo    = new PDO($dsn, DB_USER, DB_PASS, $options);
+                // One statement per call, as with mysqli in WBCE 1.6: an injection
+                // in a module cannot append statements of its own.
+                // (PDO::MYSQL_ATTR_* is deprecated as of PHP 8.5)
+                $multi = class_exists('Pdo\Mysql')
+                    ? \Pdo\Mysql::ATTR_MULTI_STATEMENTS
+                    : PDO::MYSQL_ATTR_MULTI_STATEMENTS;
+                $this->pdo    = new PDO($dsn, DB_USER, DB_PASS, $options + [$multi => false]);
                 $this->driver = 'mysql';
-                $this->pdo->exec("SET NAMES utf8mb4; SET @@sql_mode=''");
+                $this->pdo->exec('SET NAMES utf8mb4');
+                $this->pdo->exec("SET @@sql_mode=''");
             } else {
                 throw new RuntimeException('Unsupported DB driver in DSN. Only mysql and sqlite are supported.');
             }
@@ -376,6 +383,7 @@ class Database
      */
     private function bindParams(PDOStatement $stmt, array $params): void
     {
+        $params = self::unescapeLegacy($params);
         $i = 0;
         foreach (array_values($params) as $value) {
             $i++;
@@ -681,6 +689,7 @@ class Database
     public function insertRow(string $table, array $data): bool|string
     {
         $this->error = '';
+        $data  = self::unescapeLegacy($data);
         $table = $this->prep($table);
         $cols  = array_keys($data);
         $colStr = '`' . implode('`, `', $cols) . '`';
@@ -703,6 +712,7 @@ class Database
     public function upsertRow(string $table, string|array $refKey, array $data): bool|string
     {
         $this->error = '';
+        $data  = self::unescapeLegacy($data);
         $table = $this->prep($table);
 
         if (is_string($refKey) && str_contains($refKey, ',')) {
@@ -827,7 +837,7 @@ class Database
     {
         $this->error = '';
         $table  = $this->prep($table);
-        $values = (array)$values;
+        $values = self::unescapeLegacy((array)$values);
         $ph     = implode(', ', array_fill(0, count($values), '?'));
 
         try {
@@ -1607,6 +1617,51 @@ class Database
     }
     
     
+    // ── Values escaped by modules from WBCE 1.6 ──────────────────────────────────────────
+
+    /** @var array<string, string> escaped value => original, for this request */
+    private static array $legacyEscaped = [];
+
+    /**
+     * Escapes a value for a quoted SQL string and remembers the original.
+     *
+     * Modules from 1.6 write get_post_escaped() / add_slashes() values straight
+     * into the SQL string, where the escaping is their only protection. Others
+     * hand the same value to updateRow(), insertRow() or a ? placeholder, which
+     * bind it — there the backslashes would be stored. unescapeLegacy() gives
+     * those the original back.
+     *
+     * @internal For Wbce::add_slashes() only. New code uses ? placeholders.
+     */
+    public function legacyEscape(string $value): string
+    {
+        // SQLite knows no backslash escapes, only the doubled quote
+        $escaped = $this->driver === 'sqlite'
+            ? str_replace("'", "''", $value)
+            : addslashes($value);
+
+        if ($escaped !== $value) {
+            self::$legacyEscaped[$escaped] = $value;
+        }
+        return $escaped;
+    }
+
+    /**
+     * Replaces values made by legacyEscape() with their original before they
+     * are bound. A value the module changed in between (trim() etc.) is not
+     * recognised and stays escaped.
+     */
+    private static function unescapeLegacy(array $values): array
+    {
+        if (self::$legacyEscaped === []) {
+            return $values;
+        }
+        return array_map(
+            static fn($v) => is_string($v) ? (self::$legacyEscaped[$v] ?? $v) : $v,
+            $values
+        );
+    }
+
     /**
      * @deprecated Use PDO parameter binding instead
      */

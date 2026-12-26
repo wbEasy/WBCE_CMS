@@ -661,15 +661,19 @@ class Wbce extends SecureForm
     {
         return $this->pageLink($linkId);
     }
+
     /**
-     * Get a POST value (HTML-escaped).
+     * Get a POST value, escaped for a quoted SQL string. Not HTML-escaped.
+     *
+     * @deprecated Use $_POST with ? placeholders. Kept for older modules, which
+     *             rely on it as their only protection against SQL injection.
      *
      * @param  string $field
-     * @return string|null
+     * @return mixed         null if the field was not sent; arrays unchanged
      */
     public function get_post_escaped(string $field): mixed
     {
-        return $this->get_post($field);
+        return $this->add_slashes($this->get_post($field));
     }
 
     /**
@@ -1554,22 +1558,26 @@ class Wbce extends SecureForm
     }
 
     /**
-     * @deprecated No-op — PDO handles escaping automatically.
-     *             Kept for backward compatibility with older modules.
+     * Escape a value for a quoted SQL string.
      *
-     * @param  string $input
-     * @return string  unchanged
+     * If the value is bound instead (? placeholder, updateRow(), insertRow()),
+     * Database stores the original, see Database::legacyEscape().
+     *
+     * @deprecated Use ? placeholders. Kept for backward compatibility with
+     *             older modules that write the value into the SQL string.
+     *
+     * @param  mixed $input
+     * @return mixed  escaped string; anything but a string unchanged
      */
     public function add_slashes(mixed $input): mixed
     {
         if (defined('SQL_DEBUG') && SQL_DEBUG) {
             trigger_error(
-                'add_slashes() was called but ignored because the PDO database class is active. ' .
-                'PDO handles escaping automatically.',
+                'add_slashes() / get_post_escaped() is deprecated — use ? placeholders.',
                 E_USER_NOTICE
             );
         }
-        return $input;
+        return is_string($input) ? $this->db->legacyEscape($input) : $input;
     }
 
     /**
