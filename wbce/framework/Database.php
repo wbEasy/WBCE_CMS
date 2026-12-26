@@ -1755,6 +1755,9 @@ class Database
      * bind it — there the backslashes would be stored. unescapeLegacy() gives
      * those the original back.
      *
+     * Known limit: if a request escapes O'Brien and also binds a value that was
+     * literally typed as O\'Brien, the latter is stored as O'Brien too.
+     *
      * @internal For Wbce::add_slashes() only. New code uses ? placeholders.
      */
     public function legacyEscape(string $value): string

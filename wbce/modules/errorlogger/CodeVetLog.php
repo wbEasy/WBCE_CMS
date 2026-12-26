@@ -43,6 +43,7 @@ final class CodeVetLog
         'filter_id'  => 'Filter',
         'section_id' => 'Section',
         'page_id'    => 'Page',
+        'addon'      => 'Add-on',
         'zip'        => 'ZIP',
         'name'       => 'Name',
         'user'       => 'User',

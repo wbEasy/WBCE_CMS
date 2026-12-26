@@ -209,8 +209,10 @@ class AddonService
             // copied into var/addons/ — staging still lets an admin review
             // it, so a blocked ZIP must never even reach that stage.
             $findings = CodeVet::scanDirectory($tempUnzip, CodeVetProfile::Addon);
+            // $deleteZip: an upload or download under a temporary name that says nothing
+            $logContext = ['addon' => $info['_directory']] + ($deleteZip ? [] : ['zip' => basename($zipPath)]);
             if (CodeVet::hasBlocking($findings)) {
-                CodeVet::logEvent('addon_zip_blocked', CodeVetProfile::Addon, $findings, ['zip' => basename($zipPath)]);
+                CodeVet::logEvent('addon_zip_blocked', CodeVetProfile::Addon, $findings, $logContext);
                 $first = current(array_filter($findings, static fn ($f) => $f->severity === 'block')) ?: $findings[0];
                 $where = $first->file !== '' ? "{$first->file}: " : '';
                 return $this->addSignal('ADDON_SECURITY_BLOCKED', $where . $first->message);
@@ -219,7 +221,7 @@ class AddonService
             if ($warnings !== []) {
                 // Not a hard block — staged/installed anyway, admin is informed.
                 // Staging never executes the code, so this is safe to proceed with.
-                CodeVet::logEvent('addon_zip_warned', CodeVetProfile::Addon, $warnings, ['zip' => basename($zipPath)]);
+                CodeVet::logEvent('addon_zip_warned', CodeVetProfile::Addon, $warnings, $logContext);
                 $first = $warnings[0];
                 $where = $first->file !== '' ? "{$first->file}: " : '';
                 $suffix = count($warnings) > 1 ? ' (+' . (count($warnings) - 1) . ' more)' : '';
@@ -229,7 +231,7 @@ class AddonService
             if ($infos !== []) {
                 // Outdated but working calls: a note for the module's author.
                 // Log only, the admin installing it could do nothing about it.
-                CodeVet::logEvent('addon_zip_noted', CodeVetProfile::Addon, $infos, ['zip' => basename($zipPath)]);
+                CodeVet::logEvent('addon_zip_noted', CodeVetProfile::Addon, $infos, $logContext);
             }
 
             $type     = $info['_type'];

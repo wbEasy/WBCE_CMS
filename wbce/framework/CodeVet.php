@@ -202,15 +202,20 @@ final class CodeVet
     // ── Content scan ─────────────────────────────────────────────────────────
 
     /**
+     * @param bool $wholeFile $code is a complete file with its own <?php tags;
+     *                        HTML and JavaScript outside of them is not PHP.
      * @return CodeVetFinding[] Empty array means the code is clean for this profile.
      */
-    public static function scan(string $code, CodeVetProfile $profile): array
+    public static function scan(string $code, CodeVetProfile $profile, bool $wholeFile = false): array
     {
         $rules    = self::rules($profile);
         $findings = [];
         // Same line so reported line numbers still match the original,
-        // tag-less source the caller passed in.
-        $tokens   = @token_get_all('<?php ' . $code);
+        // tag-less source the caller passed in. In a file, short open tags are
+        // read as PHP whatever short_open_tag says here: the target may differ.
+        $tokens   = @token_get_all($wholeFile
+            ? (string) preg_replace('/<\?(?!php\s|=|xml\s+version)/i', '<?php ', $code)
+            : '<?php ' . $code);
 
         foreach ($tokens as $i => $token) {
             if (!is_array($token)) {
@@ -363,7 +368,19 @@ final class CodeVet
             if ($code === false) {
                 continue;
             }
-            foreach (self::scan($code, $profile) as $finding) {
+            $fileFindings = self::scan($code, $profile, true);
+            // After a syntax error the tokens are unreliable (a quote left open
+            // turns SQL backticks into shell calls). The file stays blocked, but
+            // the real cause comes first. A broken file alone does not block:
+            // older add-ons carry unused files from PHP 5.
+            if (self::hasBlocking($fileFindings)) {
+                try {
+                    token_get_all($code, TOKEN_PARSE);
+                } catch (\ParseError $e) {
+                    array_unshift($fileFindings, new CodeVetFinding('syntax', $e->getMessage() . ' (line ' . $e->getLine() . ')', $e->getLine()));
+                }
+            }
+            foreach ($fileFindings as $finding) {
                 $findings[] = new CodeVetFinding($finding->rule, $finding->message, $finding->line, $relative, $finding->severity);
             }
         }
