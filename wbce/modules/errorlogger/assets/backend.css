@@ -296,6 +296,7 @@
 /* Severity marker: coloured bar on the row + a small pill in the Type cell */
 .errorlogger-tool .cv-table tr.cv-block td { box-shadow: inset 3px 0 0 var(--danger); }
 .errorlogger-tool .cv-table tr.cv-warn  td { box-shadow: inset 3px 0 0 var(--warning); }
+.errorlogger-tool .cv-table tr.cv-info  td { box-shadow: inset 3px 0 0 var(--info); }
 .errorlogger-tool .cv-table tr.el-new td   { box-shadow: inset 3px 0 0 var(--warning); }
 
 .errorlogger-tool .cv-sev {
@@ -310,6 +311,7 @@
 }
 .errorlogger-tool .cv-sev--block { background: var(--danger-bg);  color: var(--danger); }
 .errorlogger-tool .cv-sev--warn  { background: var(--warning-bg); color: var(--warning); }
+.errorlogger-tool .cv-sev--info  { background: var(--info-bg);    color: var(--info); }
 
 .errorlogger-tool .cv-action { font-weight: 500; }
 

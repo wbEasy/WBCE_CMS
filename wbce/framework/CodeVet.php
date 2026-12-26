@@ -32,8 +32,9 @@ enum CodeVetProfile: string
 final class CodeVetFinding
 {
     /**
-     * @param string $severity 'block' (never persisted/staged) or 'warn'
-     *                         (admin is informed but the action proceeds).
+     * @param string $severity 'block' (never persisted/staged), 'warn'
+     *                         (admin is informed but the action proceeds)
+     *                         or 'info' (log only, for the code's author).
      */
     public function __construct(
         public readonly string $rule,
@@ -93,6 +94,7 @@ final class CodeVet
      *     evalSeverity: string|false, blockBackticks: bool, blockIncludeRequire: bool,
      *     dynamicCallSeverity: string|false, blockVariableFunctionCalls: bool,
      *     blockSuperglobals: string[], blockFunctions: string[], warnFunctions: string[],
+     *     infoMethods: string[],
      *     dangerousExtensions: string[], dangerousExtensionSeverity: string
      * }
      */
@@ -110,6 +112,7 @@ final class CodeVet
                     'blockSuperglobals'           => self::SUPERGLOBALS,
                     'blockFunctions'              => array_merge(self::SYSTEM_FUNCTIONS, self::OBFUSCATION_FUNCTIONS, self::FILE_FUNCTIONS),
                     'warnFunctions'               => [],
+                    'infoMethods'                 => [],
                     'dangerousExtensions'         => [],
                     'dangerousExtensionSeverity'  => 'block',
                 ],
@@ -123,6 +126,7 @@ final class CodeVet
                     'blockSuperglobals'           => self::SUPERGLOBALS,
                     'blockFunctions'              => array_merge(self::SYSTEM_FUNCTIONS, self::OBFUSCATION_FUNCTIONS, self::FILE_FUNCTIONS),
                     'warnFunctions'               => [],
+                    'infoMethods'                 => [],
                     'dangerousExtensions'         => [],
                     'dangerousExtensionSeverity'  => 'block',
                 ],
@@ -138,6 +142,7 @@ final class CodeVet
                     'blockSuperglobals'           => [],
                     'blockFunctions'              => array_merge(self::SYSTEM_FUNCTIONS, self::OBFUSCATION_FUNCTIONS),
                     'warnFunctions'               => [],
+                    'infoMethods'                 => [],
                     'dangerousExtensions'         => [],
                     'dangerousExtensionSeverity'  => 'block',
                 ],
@@ -157,6 +162,8 @@ final class CodeVet
                     'blockSuperglobals'           => [],
                     'blockFunctions'              => self::HARD_SYSTEM_FUNCTIONS,
                     'warnFunctions'               => array_merge(['create_function'], self::OBFUSCATION_FUNCTIONS),
+                    // outdated but still working: a note for the module's author, log only
+                    'infoMethods'                 => ['get_post_escaped', 'add_slashes'],
                     'dangerousExtensions'         => ['phtml', 'pht', 'php3', 'php4', 'php5', 'php7', 'phar', 'inc.php~'],
                     'dangerousExtensionSeverity'  => 'warn',
                 ],
@@ -247,6 +254,12 @@ final class CodeVet
             if ($id === T_STRING) {
                 $lower = strtolower($content);
 
+                if (in_array($lower, $rules['infoMethods'], true)
+                    && self::isFollowedByCallParens($tokens, $i) && self::isMethodCall($tokens, $i)) {
+                    $findings[] = new CodeVetFinding('legacy_escaping', "{$content}() is deprecated, use ? placeholders", $line, '', 'info');
+                    continue;
+                }
+
                 if (!self::isFollowedByCallParens($tokens, $i) || self::isMemberAccess($tokens, $i)) {
                     continue;
                 }
@@ -296,6 +309,17 @@ final class CodeVet
     public static function onlyWarnings(array $findings): array
     {
         return array_values(array_filter($findings, static fn (CodeVetFinding $f) => $f->severity === 'warn'));
+    }
+
+    /**
+     * Notes for the author of the code: logged, never shown to the admin.
+     *
+     * @param CodeVetFinding[] $findings
+     * @return CodeVetFinding[]
+     */
+    public static function onlyInfos(array $findings): array
+    {
+        return array_values(array_filter($findings, static fn (CodeVetFinding $f) => $f->severity === 'info'));
     }
 
     // ── Directory / ZIP scan ─────────────────────────────────────────────────
@@ -446,7 +470,12 @@ final class CodeVet
             'time'     => date('c'),
             'action'   => $action,
             'profile'  => $profile->value,
-            'status'   => $findings === [] ? 'passed' : (self::hasBlocking($findings) ? 'blocked' : 'warned'),
+            'status'   => match (true) {
+                $findings === []                  => 'passed',
+                self::hasBlocking($findings)      => 'blocked',
+                self::onlyWarnings($findings) !== [] => 'warned',
+                default                           => 'noted',
+            },
             'findings' => array_map(
                 static fn (CodeVetFinding $f) => ['rule' => $f->rule, 'message' => $f->message, 'line' => $f->line, 'file' => $f->file],
                 $findings
@@ -508,6 +537,14 @@ final class CodeVet
         }
         $token = $tokens[$prev];
         return is_array($token) && in_array($token[0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION], true);
+    }
+
+    /** $obj->name(), $obj?->name() or Class::name() — unlike isMemberAccess() not the declaration. */
+    private static function isMethodCall(array $tokens, int $i): bool
+    {
+        $prev = self::prevSignificant($tokens, $i);
+        return $prev !== null && is_array($tokens[$prev])
+            && in_array($tokens[$prev][0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON], true);
     }
 
     private static function nextSignificant(array $tokens, int $i): ?int

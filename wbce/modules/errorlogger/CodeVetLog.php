@@ -15,14 +15,14 @@ declare(strict_types=1);
  * Log line shape written by CodeVet::logEvent():
  *   {time, action, profile, status, findings:[{rule,message,line,file}], context}
  * logEvent() only fires when there ARE findings, so every line is a
- * block-or-warn event ("passed" never actually occurs).
+ * block, warn or info event ("passed" never actually occurs).
  *
  * Decorated row (one per collapsed group):
  *   ts        string  ISO timestamp of the most recent occurrence
  *   unix      int
  *   exact     string  'Y-m-d H:i:s'
  *   profile   string  droplet|outputfilter|code2|addon  (badge modifier + CV_ACT_ key)
- *   severity  string  'block' | 'warn'   (warn = an *_warned action)
+ *   severity  string  'block' | 'warn' | 'info'   (from the *_warned / *_noted action)
  *   count     int     consecutive identical occurrences folded together
  *   is_new    bool    newer than the viewer's last visit
  *   findings  list<array{rule:string,message:string,line:int,file:string}>
@@ -119,7 +119,11 @@ final class CodeVetLog
                 'unix'     => $unix,
                 'exact'    => $unix ? date('Y-m-d H:i:s', $unix) : '',
                 'profile'  => in_array($profile, ['droplet', 'outputfilter', 'code2', 'addon'], true) ? $profile : 'other',
-                'severity' => str_ends_with($action, '_warned') ? 'warn' : 'block',
+                'severity' => match (true) {
+                    str_ends_with($action, '_warned') => 'warn',
+                    str_ends_with($action, '_noted')  => 'info',
+                    default                           => 'block',
+                },
                 'stored'   => str_starts_with($action, 'stored_scan'),   // Update / "Check stored code" run, not a save
                 'count'    => 1,
                 'is_new'   => $unix > $since,

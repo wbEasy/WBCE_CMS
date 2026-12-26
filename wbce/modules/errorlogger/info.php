@@ -17,7 +17,7 @@ if (defined('WB_PATH') == false) {
 
 $module_directory   = 'errorlogger';
 $module_name        = 'Errorlog viewer';
-$module_version     = '2.0.1';
+$module_version     = '2.0.2';
 $module_function    = 'tool, preinit, initialize';
 $module_platform    = '1.7.0';
 $module_author      = 'Ruud Eisinga - Dev4me, Christian M. Stefan';
@@ -29,6 +29,11 @@ $module_level       = 'core';
 
 /**
  * DEVELOPMENT HISTORY (Change Log):
+ *
+ * v.2.0.2 2026-12-26 Christian M. Stefan
+ *         [+] CodeVet tab: new level "Note" for outdated but working calls in
+ *             uploaded add-ons (get_post_escaped(), add_slashes()). Log only,
+ *             not shown during the installation.
  *
  * v.2.0.1 2026-11-29 Christian M. Stefan
  *         [!] CLI runs (PHPUnit, dev-tools/headless.php, cron) no longer log

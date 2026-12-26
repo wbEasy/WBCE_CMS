@@ -225,6 +225,12 @@ class AddonService
                 $suffix = count($warnings) > 1 ? ' (+' . (count($warnings) - 1) . ' more)' : '';
                 $this->addSignal('ADDON_SECURITY_WARNING', $where . $first->message . $suffix);
             }
+            $infos = CodeVet::onlyInfos($findings);
+            if ($infos !== []) {
+                // Outdated but working calls: a note for the module's author.
+                // Log only, the admin installing it could do nothing about it.
+                CodeVet::logEvent('addon_zip_noted', CodeVetProfile::Addon, $infos, ['zip' => basename($zipPath)]);
+            }
 
             $type     = $info['_type'];
             $dir      = $info['_directory'];
