@@ -193,16 +193,20 @@ final class MediaEditor
      *
      * @param array{0: int, 1: int} $size as with saveCopy(), of source()
      * @param int  $width   as with fit(), like $height, $quality and $crop
+     * @param ?string $of   the image whose original is used, if $path is a preview
+     *                      of it; both of the same format
      * @throws DomainException message = key of MEDIA_LIBRARY
      */
-    public function saveOver(string $path, array $size, array $steps, int $width = 0, int $height = 0, int $quality = 0, bool $crop = false): void
+    public function saveOver(string $path, array $size, array $steps, int $width = 0, int $height = 0, int $quality = 0, bool $crop = false, ?string $of = null): void
     {
         $entry = $this->library->file($path);
-        if ($entry === null) {
+        $image = $of === null ? $entry : $this->library->file($of);
+        if ($entry === null || $image === null) {
             throw new DomainException('ERR_GONE');
         }
-        $source = $this->source($entry);
-        if (!$this->canEdit($entry) || !$this->canEdit($source) || $this->library->dimensions($source) !== $size) {
+        $source = $this->source($image);
+        if (!$this->canEdit($entry) || !$this->canEdit($source) || $this->library->dimensions($source) !== $size
+            || ($of !== null && $source['ext'] !== $entry['ext'])) {
             throw new DomainException('ERR_EDIT');
         }
         $own = $source['path'] === $entry['path'];
@@ -483,8 +487,12 @@ final class MediaEditor
         return max(1, (int) round($width * $size[1] / $size[0]));
     }
 
-    /** GD reads only the first picture of an animation: the copy would stand still. */
-    private static function isAnimated(string $file, string $ext): bool
+    /**
+     * GD reads only the first picture of an animation: the copy would stand still.
+     *
+     * @param string $ext what the file is: gif, png, webp, …
+     */
+    public static function isAnimated(string $file, string $ext): bool
     {
         if (!in_array($ext, ['gif', 'png', 'webp'], true)) {
             return false;

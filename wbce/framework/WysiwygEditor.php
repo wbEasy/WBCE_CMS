@@ -124,6 +124,8 @@
  *   config  string  preset fallback chain         (default: '' → editor's default)
  *   width   string  CSS width, e.g. '100%'        (default: '100%')
  *   height  string  '350' | '350px' | '' (auto)   (default: '')
+ *   section_id int  section the field belongs to, for editors that keep files
+ *                   per section; 0 = none          (default: $GLOBALS['section_id'])
  *   (reserved for later: save, mode, readonly, placeholder …)
  *
  * LEGACY
