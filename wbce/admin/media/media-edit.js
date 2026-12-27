@@ -40,11 +40,14 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 /** The height that belongs to a new width, rounded like MediaEditor::follow(). */
 const follow = (w, size) => Math.max(1, Math.round(w * size[1] / size[0]));
 
+/** Size after a turn; upside down (180) it stays. */
+const turned = ([w, h], angle) => angle % 180 ? [h, w] : [w, h];
+
 /** Size of the image after the steps. */
 function measure(list = steps) {
     let size = [image.naturalWidth, image.naturalHeight];
     for (const [act, a, b, w, h] of list) {
-        if (act === 'turn') size = [size[1], size[0]];
+        if (act === 'turn') size = turned(size, a);
         else if (act === 'crop') size = [w, h];
         else if (act === 'size') size = sized([act, a, b], size);
     }
@@ -90,11 +93,11 @@ function build() {
             p.putImageData(data, 0, 0);
             continue;
         }
-        const [o, p] = act === 'turn' ? sheet(c.height, c.width) : act === 'crop' ? sheet(w * k, h * k) : sheet(c.width, c.height);
+        const [o, p] = act === 'turn' ? sheet(...turned([c.width, c.height], a)) : act === 'crop' ? sheet(w * k, h * k) : sheet(c.width, c.height);
         if (act === 'turn') {
             p.translate(o.width / 2, o.height / 2); p.rotate(a * Math.PI / 180);
             p.drawImage(c, -c.width / 2, -c.height / 2);
-            size = [size[1], size[0]];
+            size = turned(size, a);
         } else if (act === 'flip') {
             p.translate(a === 'x' ? o.width : 0, a === 'y' ? o.height : 0); p.scale(a === 'x' ? -1 : 1, a === 'y' ? -1 : 1);
             p.drawImage(c, 0, 0);
@@ -366,7 +369,7 @@ function unsized(list) {
     for (const step of list) {
         const [act, x, y, w, h] = step;
         if (act === 'size') { now = sized(step, now); continue; }
-        if (act === 'turn') { now = [now[1], now[0]]; own = [own[1], own[0]]; }
+        if (act === 'turn') { now = turned(now, x); own = turned(own, x); }
         if (act !== 'crop') { left.push(step); continue; }
         const kx = own[0] / now[0], ky = own[1] / now[1];
         const cw = clamp(Math.round(w * kx), 1, own[0]), ch = clamp(Math.round(h * ky), 1, own[1]);
