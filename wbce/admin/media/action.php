@@ -75,8 +75,14 @@ $usage = static function () use ($admin, $library, $items, $database): array {
     $locked = static fn (string $path): bool => in_array(MediaUsage::USED, array_column($places[$path] ?? [], 'level'), true);
     $free   = array_filter($items, static fn (string $item): bool => !array_filter($all[$item], $locked));
 
+    $modules = array_unique(array_map(static fn (string $item): string => $library->moduleOf($item)['label'] ?? '', $items));
+
     ob_start();
-    $admin->getThemeFile('media_usage.twig', MediaView::usage($places, count(array_merge([], ...array_values($all)))));
+    $admin->getThemeFile('media_usage.twig', MediaView::usage(
+        $places,
+        count(array_merge([], ...array_values($all))),
+        count($modules) === 1 ? reset($modules) : ''
+    ));
     return [
         'used'  => count($free) < count($items),
         'free'  => array_values($free),

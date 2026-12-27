@@ -306,7 +306,7 @@ final class MediaView
     {
         $file = $this->library->file($path);
         if ($file !== null) {
-            return ['file' => $this->present($file), 'folder' => null];
+            return ['file' => $this->present($file), 'folder' => null, 'module' => $this->library->moduleOf($path)];
         }
         $dir = $this->library->folder($path) ?? $this->library->home();
         $sum = $dir === null ? null : $this->library->summary($dir, $this->types());
@@ -347,9 +347,10 @@ final class MediaView
     /**
      * The result of a usage search (MediaUsage::find()).
      *
-     * @param int $searched number of files and folders searched for
+     * @param int    $searched number of files and folders searched for
+     * @param string $module   the module all of them belong to, if there is one
      */
-    public static function usage(array $places, int $searched): array
+    public static function usage(array $places, int $searched, string $module = ''): array
     {
         $icons = ['page' => 'file-text', 'module' => 'box', 'template' => 'code', 'user' => 'user', 'setting' => 'settings', 'intro' => 'home', 'table' => 'database'];
         $files = $maybe = $old = [];
@@ -380,7 +381,7 @@ final class MediaView
                 }
             }
         }
-        return ['files' => $files, 'maybe' => $maybe, 'old' => $old, 'single' => $searched === 1];
+        return ['files' => $files, 'maybe' => $maybe, 'old' => $old, 'single' => $searched === 1, 'module' => $module];
     }
 
     /** The calendar popover: files per month over the last two years. */
@@ -477,6 +478,7 @@ final class MediaView
             ['rename', 'delete'],
             fn (string $right): bool => $this->library->mayChange($right, $entry['path'])
         ));
+        $entry['owned'] = $this->library->moduleOf($entry['path']) !== null;
         if ($entry['kind'] === 'folder') {
             $entry['private'] = $this->privateOf($entry['path']);
             $entry['icon']    = $entry['marked'] ? 'box' : ($entry['private']['top'] ?? false ? 'folder-line' : 'folder');

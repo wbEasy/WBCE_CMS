@@ -456,7 +456,7 @@ root.addEventListener('contextmenu', e => {
         : shows(sel[0]) ? ['open', 'eye', cfg.show] : 'opens' in sel[0].dataset && ['open', 'external-link', cfg.newTab]);
     if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy], ['copy-url', 'link', cfg.copyUrl]);
     if (allowed('edit', sel)) entries.push(['edit', 'crop', cfg.edit]);
-    if (one) entries.push(['usage', 'search', cfg.usage]);
+    if (one && !('owned' in sel[0].dataset)) entries.push(['usage', 'search', cfg.usage]);
     if (allowed('download', sel)) entries.push(['download', 'download', cfg.zip && (!one || sel[0].dataset.dir) ? cfg.fetch : cfg.download]);
     const more = [['rename', 'rename', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['zip', 'file-zip'], ['unzip', 'package-export'], ['delete', 'trash', cfg.keyDel]]
         .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, (cfg.verbs[act] ?? cfg[act]).menu, key]);
@@ -511,7 +511,7 @@ function openMenu(entries, x, y) {
 
 document.addEventListener('keydown', e => {
     if ($('dialog[open]')) return;
-    const active = document.activeElement, inField = /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName);
+    const active = document.activeElement, inField = active.matches('input:not([type=range], [type=checkbox]), select, textarea');
     if (e.key === 'Escape') {
         if (!$('#mt-time').hidden) toggleTime(false);
         else if (!$('#mt-types').hidden) { toggleTypes(false); $('#mt-types-btn').focus(); }
@@ -524,12 +524,14 @@ document.addEventListener('keydown', e => {
     if (inField) return;
     if (e.key === '/') { e.preventDefault(); field.q.focus(); field.q.select(); return; }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
-    if (active !== document.body && active !== files()) return;      // a button or link has the focus
+    if (active !== document.body && !root.contains(active)) return;
 
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(true); return; }
+    // also while a folder of the tree or a button has the focus, as after a click on it
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(true); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'F2')     { e.preventDefault(); ACT.rename(); return; }
     if (e.key === 'Delete') { e.preventDefault(); ACT.delete(); return; }
+    if (active !== document.body && active !== files()) return;      // links, buttons and sliders need the other keys
     if (e.key === 'Enter' && selected().length === 1) { e.preventDefault(); openItem(selected()[0]); return; }
     if (e.key === 'Enter' && cfg.many) { e.preventDefault(); ACT.take(); return; }
     if (e.key === 'Backspace') {

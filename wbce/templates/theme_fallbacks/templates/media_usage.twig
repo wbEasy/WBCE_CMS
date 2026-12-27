@@ -19,8 +19,9 @@
     <header><i class="mi mi-lock"></i>{{ single ? Ln_('MEDIA_LIBRARY:USED_SINGLE', files|first|length) : Ln_('MEDIA_LIBRARY:USED_FILES', files|length) }}</header>
     {{ m.places(files, single, shown) }}
     {% else %}
-    <header><i class="mi mi-check"></i>{{ L_('MEDIA_LIBRARY:NO_USE') }}</header>
+    <header><i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:NO_USE') }}</header>
     {% endif %}
     {% if maybe %}<p>{{ L_('MEDIA_LIBRARY:USED_MAYBE') }}</p>{{ m.places(maybe, single, shown) }}{% endif %}
     {% if old %}<p>{{ L_('MEDIA_LIBRARY:USED_OLD') }}</p>{{ m.places(old, single, shown) }}{% endif %}
+    <p class="mt-limits">{% if module %}{{ L_('MEDIA_LIBRARY:OWNED_BY', module|e) }} {{ L_('MEDIA_LIBRARY:OWNED_USES') }}{% else %}{{ L_('MEDIA_LIBRARY:USES_LIMITS') }}{% endif %}</p>
 </div>

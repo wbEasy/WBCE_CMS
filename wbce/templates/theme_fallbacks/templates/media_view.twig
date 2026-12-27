@@ -41,7 +41,7 @@
             </tr></thead>
             <tbody>
                 {% for f in folders %}
-                <tr class="mt-item{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{% if f.private %} title="{{ f.private.text|e }}"{% endif %}>
+                <tr class="mt-item{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{{ f.owned ? ' data-owned' }}{% if f.private %} title="{{ f.private.text|e }}"{% endif %}>
                     <td class="nm"><div><span class="th dir"><i class="mi mi-{{ f.icon }}"></i></span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.name|e }}</span></span></div></td>
                     <td class="opt">{{ L_('MEDIA_LIBRARY:FOLDER') }}</td><td class="opt"></td><td class="r"></td><td class="r opt"></td>
                 </tr>
@@ -53,7 +53,7 @@
         {% if folders %}
         <div class="mt-dirs">
             {% for f in folders %}
-            <div class="mt-item mt-dir{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{% if f.private %} title="{{ f.private.text|e }}"{% endif %}><i class="mi mi-{{ f.icon }}"></i><span{% if not f.private %} title="{{ f.name|e }}"{% endif %}>{{ f.name|e }}</span><small>{{ f.count }}</small></div>
+            <div class="mt-item mt-dir{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{{ f.owned ? ' data-owned' }}{% if f.private %} title="{{ f.private.text|e }}"{% endif %}><i class="mi mi-{{ f.icon }}"></i><span{% if not f.private %} title="{{ f.name|e }}"{% endif %}>{{ f.name|e }}</span><small>{{ f.count }}</small></div>
             {% endfor %}
         </div>
         {% endif %}

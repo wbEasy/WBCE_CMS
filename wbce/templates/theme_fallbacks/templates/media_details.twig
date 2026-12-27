@@ -13,7 +13,7 @@
 {% if 'edit' in file.can|split(' ') %}<button type="button" class="b wide" data-act="edit" data-path="{{ file.path|e }}" data-url="{{ file.url|e }}"><i class="mi mi-crop"></i>{{ L_('MEDIA_LIBRARY:EDIT') }}</button>{% endif %}
 {% if 'unzip' in file.can|split(' ') %}<button type="button" class="b wide" data-act="unzip" data-path="{{ file.path|e }}"><i class="mi mi-package-export"></i>{{ L_('MEDIA_LIBRARY:UNZIP') }}</button>{% endif %}
 
-<button type="button" class="b wide" data-act="usage" data-path="{{ file.path|e }}"><i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>
+{% if module %}<p class="mt-dim mt-owned">{{ L_('MEDIA_LIBRARY:OWNED_BY', module.label|e) }} {{ L_('MEDIA_LIBRARY:OWNED_USES') }}</p>{% else %}<button type="button" class="b wide" data-act="usage" data-path="{{ file.path|e }}"><i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>{% endif %}
 {% elseif folder %}
 <div class="mt-big{{ folder.private and not folder.module ? ' own' : '' }}"><i class="mi mi-{{ folder.module ? 'box' : (folder.private ? 'folder-open' : 'folder-opened') }}"></i></div>
 <h3>{{ folder.name|e }}</h3>
@@ -23,7 +23,7 @@
     {% if folder.private.names|default('') %}<dt>{{ L_('MEDIA_LIBRARY:OWNER') }}</dt><dd>{{ folder.private.names|e }}</dd>{% endif %}
     <dt>{{ L_('MEDIA_LIBRARY:LATEST') }}</dt><dd>{{ folder.latest|e }}</dd>
 </dl>
-{% if folder.path %}<button type="button" class="b wide" data-act="usage" data-path="{{ folder.path|e }}"><i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>{% endif %}
+{% if folder.module %}<p class="mt-dim mt-owned">{{ L_('MEDIA_LIBRARY:OWNED_BY', folder.module.label|e) }} {{ L_('MEDIA_LIBRARY:OWNED_USES') }}</p>{% elseif folder.path %}<button type="button" class="b wide" data-act="usage" data-path="{{ folder.path|e }}"><i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>{% endif %}
 {% if folder.zip %}<button type="button" class="b wide" data-act="fetch" data-path="{{ folder.path|e }}"><i class="mi mi-download"></i>{{ L_('MEDIA_LIBRARY:DOWNLOAD_ZIP') }}</button>{% endif %}
 <p class="mt-dim">{{ L_('MEDIA_LIBRARY:PICK_ONE') }}</p>
 {% endif %}

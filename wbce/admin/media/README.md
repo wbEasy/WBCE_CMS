@@ -582,7 +582,9 @@ The five rights of a group (`media_view`, `media_upload`, `media_rename`, `media
 SuperAdmin may change a file that is in use, after a warning.
 
 Module folders are closed to everybody, unless the module lets administrators in
-([Module folders](#module-folders)). A notice in the folder says what applies.
+([Module folders](#module-folders)). A notice in the folder says what applies. "Find uses"
+is not offered there, since only the module knows which files it needs. Everywhere else
+the result says what the search cannot find: paths a module or script puts together.
 
 Blocked file types come from the setting `rename_files_on_upload`. Files a web server may
 run (`php`, `phtml`, `cgi`, `htaccess`, …) are refused whatever it says.
