@@ -8,7 +8,8 @@
     <dt>{{ L_('MEDIA_LIBRARY:MODIFIED') }}</dt><dd>{{ file.ago }}<small>{{ file.date_time|e }}</small></dd>
 </dl>
 <div class="mt-path"><input type="text" readonly value="{{ file.public|e }}" aria-label="{{ L_('MEDIA_LIBRARY:PATH') }}"><button type="button" class="b icon" data-act="copy-path" title="{{ L_('MEDIA_LIBRARY:COPY_PATH') }}" aria-label="{{ L_('MEDIA_LIBRARY:COPY_PATH') }}"><i class="mi mi-clipboard"></i></button><button type="button" class="b icon" data-act="copy-url" title="{{ L_('MEDIA_LIBRARY:COPY_URL') }}" aria-label="{{ L_('MEDIA_LIBRARY:COPY_URL') }}"><i class="mi mi-link"></i></button></div>
-<a class="b wide" href="{{ file.url|e }}" target="_blank" rel="noopener"{{ file.show ? ' data-act="open"' }}><i class="mi mi-{{ file.kind == 'image' ? 'zoom-in' : (file.show ? 'eye' : 'external-link') }}"></i>{{ L_('MEDIA_LIBRARY:' ~ (file.show and file.kind != 'image' ? 'SHOW' : 'OPEN_ORIGINAL')) }}</a>
+{% if file.opens %}<a class="b wide" href="{{ file.url|e }}" target="_blank" rel="noopener"{{ file.show ? ' data-act="open"' }}><i class="mi mi-{{ file.kind == 'image' ? 'zoom-in' : (file.show ? 'eye' : 'external-link') }}"></i>{{ L_('MEDIA_LIBRARY:' ~ (file.show and file.kind != 'image' ? 'SHOW' : 'OPEN_ORIGINAL')) }}</a>
+{% else %}<a class="b wide" href="{{ file.url|e }}" download="{{ file.name|e }}"><i class="mi mi-download"></i>{{ L_('MEDIA_LIBRARY:DOWNLOAD') }}</a>{% endif %}
 {% if 'edit' in file.can|split(' ') %}<button type="button" class="b wide" data-act="edit" data-path="{{ file.path|e }}" data-url="{{ file.url|e }}"><i class="mi mi-crop"></i>{{ L_('MEDIA_LIBRARY:EDIT') }}</button>{% endif %}
 {% if 'unzip' in file.can|split(' ') %}<button type="button" class="b wide" data-act="unzip" data-path="{{ file.path|e }}"><i class="mi mi-package-export"></i>{{ L_('MEDIA_LIBRARY:UNZIP') }}</button>{% endif %}
 

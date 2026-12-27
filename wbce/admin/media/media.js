@@ -257,7 +257,7 @@ function allowed(act, sel = selected()) {
     if (act === 'copy') return !!$('#mt-tree [data-upload]');
     if (act === 'take') return cfg.pick && (cfg.many ? sel.some(e => !e.dataset.dir) : sel.length === 1 && !sel[0].dataset.dir);
     if (act === 'edit' || act === 'unzip') return sel.length === 1 && sel[0].dataset.can.split(' ').includes(act);
-    if (act === 'zip') return !!cfg.zip && can('upload');
+    if (act === 'zip') return !!cfg.zip && can('upload') && !(sel.length === 1 && 'archive' in sel[0].dataset);
     if (act === 'download') return !!cfg.zip || !sel.some(e => e.dataset.dir);
     const right = act === 'delete' ? 'delete' : 'rename';
     return sel.every(e => e.dataset.can.split(' ').includes(right));
@@ -272,8 +272,9 @@ function openItem(el) {
 /** What the browser shows by itself; many phones have no viewer for PDF inside a page. */
 const shows = el => !!el.dataset.show && (el.dataset.show !== 'pdf' || navigator.pdfViewerEnabled !== false);
 
-/** Images, videos, sound and PDF in the lightbox, with the others of the list to page through; the rest in a new tab. */
+/** Images, videos, sound and PDF in the lightbox, with the others of the list to page through; the rest in a new tab, or as a download. */
 function showOriginal(el) {
+    if (!('opens' in el.dataset)) { save(el.dataset.url, baseName(el.dataset.p)); return; }
     if (!shows(el) || !window.litebox) { window.open(el.dataset.url, '_blank', 'noopener'); return; }
     // asked again on every step: scrolling to the file loads the next part of a long folder
     const list = () => items().filter(shows).map(e => ({
@@ -452,7 +453,7 @@ root.addEventListener('contextmenu', e => {
     if (allowed('take', sel)) entries.push(['take', 'check', cfg.take]);
     if (one) entries.push(sel[0].dataset.dir ? ['open', 'folder-open', cfg.open]
         : 'img' in sel[0].dataset ? ['open', 'zoom-in', cfg.newTab]
-        : shows(sel[0]) ? ['open', 'eye', cfg.show] : ['open', 'external-link', cfg.newTab]);
+        : shows(sel[0]) ? ['open', 'eye', cfg.show] : 'opens' in sel[0].dataset && ['open', 'external-link', cfg.newTab]);
     if (one && !sel[0].dataset.dir) entries.push(['copy-path', 'clipboard', cfg.copy], ['copy-url', 'link', cfg.copyUrl]);
     if (allowed('edit', sel)) entries.push(['edit', 'crop', cfg.edit]);
     if (one) entries.push(['usage', 'search', cfg.usage]);
@@ -466,7 +467,7 @@ root.addEventListener('contextmenu', e => {
         if (can('create')) entries.push(['create', 'folder-plus', cfg.create]);
         entries.push(['all', 'square-check', cfg.all]);
     }
-    openMenu(entries, e.clientX, e.clientY);
+    openMenu(entries.filter(entry => entry !== false), e.clientX, e.clientY);
 });
 
 /** The ways to upload; iPhones cannot choose folders. */

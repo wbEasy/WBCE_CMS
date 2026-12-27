@@ -34,7 +34,7 @@ final class MediaView
 
     /**
      * What the browser can show by itself, besides images: extension => how.
-     * Others (avi, mkv, docx) open in a new tab, where the browser saves them.
+     * Text opens in a new tab; the rest (avi, zip, docx) can only be downloaded.
      */
     private const SHOWS = [
         'mp4' => 'video', 'webm' => 'video', 'm4v' => 'video', 'mov' => 'video', 'ogv' => 'video',
@@ -490,10 +490,13 @@ final class MediaView
             $entry['can'] = ltrim($entry['can'] . ' unzip');
         }
         $folder = str_contains($entry['path'], '/') ? dirname($entry['path']) : '';
+        $show   = $entry['kind'] === 'image' ? 'image' : self::SHOWS[$entry['ext']] ?? '';
         return $entry + [
             'folder'     => $folder,
             'show_folder' => $withFolder,
-            'show'       => $entry['kind'] === 'image' ? 'image' : self::SHOWS[$entry['ext']] ?? '',
+            'show'       => $show,
+            // browsers only download these, so there is nothing to open
+            'opens'      => $show !== '' || !in_array($entry['kind'], ['archive', 'word', 'excel', 'powerpoint', 'video', 'audio'], true),
             'thumb'      => $this->thumbs->url($entry),
             'url'        => MediaLibrary::url($entry['path']),
             'public'     => MEDIA_DIRECTORY . '/' . $entry['path'],
