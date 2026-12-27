@@ -11,6 +11,7 @@ The classes behind the media library. They load themselves; never `require` them
 | `MediaArchive`    | packs into a ZIP, unpacks one safely                              | optional                          |
 | `MediaTrash`      | keeps deleted files, restores them; undoes a move                 | optional, instead of deleting     |
 | `MediaFetch`      | fetches a file from an internet address, safely                   | optional, for addresses of users  |
+| `MediaConfig`     | the settings of the media library                                 | optional, to read them            |
 | `MediaThumbs`     | preview images for the backend                                    | optional, backend only            |
 | `MediaUsage`      | finds where media files are used                                  | optional, before deleting files   |
 

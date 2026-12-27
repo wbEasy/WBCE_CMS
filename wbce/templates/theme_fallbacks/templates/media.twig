@@ -9,10 +9,12 @@
     The backend's Twig runs WITHOUT autoescape: file and folder names come from
     the file system, every one printed here needs |e.
 #}
+{% set settings = not pick and not denied and has_permission('settings_advanced') %}
 <section class="cp-main mt" id="mt" style="--tile: {{ tile }}px; --row: {{ row }}px" data-config="{{ js|json_encode|e('html_attr') }}">
     {% if not pick %}<nav class="cp-tabs tabs-right"><ul>
         <li class="area-title"><span><i class="mi mi-photo"></i> {{ L_('MENU:MEDIA') }}</span></li>
         <li><a class="tab button-tab" href="#" data-act="help"><i class="mi mi-keyboard"></i> {{ L_('MEDIA_LIBRARY:SHORTCUTS') }}</a></li>
+        {% if settings %}<li><a class="tab button-tab" href="#" data-act="config"><i class="mi mi-settings"></i> {{ L_('MEDIA_LIBRARY:CONFIG') }}</a></li>{% endif %}
     </ul></nav>{% endif %}
 
     {% if denied %}
@@ -141,6 +143,28 @@
             <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button><button type="submit" class="b primary">{{ L_('MEDIA_LIBRARY:CREATE') }}</button></div>
         </form>
     </dialog>
+
+    {# settings for all users (MediaConfig); action.php checks the right again #}
+    {% if settings %}<dialog id="mt-config" aria-label="{{ L_('MEDIA_LIBRARY:CONFIG_TITLE') }}">
+        {% macro switch(name, on, label, hint) %}<label class="mt-switch"><input type="checkbox" name="{{ name }}"{{ on ? ' checked' }}><span>{{ label }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span></label>{% endmacro %}
+        <div class="mt-dh"><span>{{ L_('MEDIA_LIBRARY:CONFIG_TITLE') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
+        <form class="mt-db" novalidate>
+            <fieldset><legend><i class="mi mi-trash"></i>{{ L_('MEDIA_LIBRARY:TRASH') }}</legend>
+                {{ _self.switch('trash', config.trash, L_('MEDIA_LIBRARY:CFG_TRASH'), L_('MEDIA_LIBRARY:CFG_TRASH_HINT')) }}
+                <label class="mt-days"><span>{{ L_('MEDIA_LIBRARY:CFG_DAYS') }}</span><input type="number" name="trash_days" min="0" max="3650" step="1" value="{{ config.trash_days }}"><small>{{ L_('MEDIA_LIBRARY:CFG_DAYS_HINT') }}</small></label>
+                <p class="mt-warn" id="mt-config-off" role="status" data-text="{{ L_('MEDIA_LIBRARY:CFG_TRASH_OFF')|e }}"></p>
+            </fieldset>
+            {% if can_fetch %}<fieldset><legend><i class="mi mi-upload"></i>{{ L_('MEDIA_LIBRARY:UPLOAD') }}</legend>
+                {{ _self.switch('fetch_url', config.fetch_url, L_('MEDIA_LIBRARY:CFG_FETCH'), L_('MEDIA_LIBRARY:CFG_FETCH_HINT')) }}
+            </fieldset>{% endif %}
+            {% if can_zip %}<fieldset><legend><i class="mi mi-file-zip"></i>{{ L_('MEDIA_LIBRARY:CFG_ZIP') }}</legend>
+                {{ _self.switch('zip_create', config.zip_create, L_('MEDIA_LIBRARY:CFG_ZIP_CREATE'), L_('MEDIA_LIBRARY:CFG_ZIP_CREATE_HINT')) }}
+                {{ _self.switch('zip_unpack', config.zip_unpack, L_('MEDIA_LIBRARY:CFG_ZIP_UNPACK'), L_('MEDIA_LIBRARY:CFG_ZIP_UNPACK_HINT')) }}
+            </fieldset>{% endif %}
+            <p id="mt-config-note" class="bad" role="status"></p>
+            <div class="mt-df"><small class="grow">{{ L_('MEDIA_LIBRARY:CFG_ALL_USERS') }}</small><button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button><button type="submit" class="b primary">{{ L_('TEXT:SAVE') }}</button></div>
+        </form>
+    </dialog>{% endif %}
 
     {# rename, move, copy, delete, find uses: media.js shows the parts it needs #}
     <dialog id="mt-do" aria-labelledby="mt-do-title">

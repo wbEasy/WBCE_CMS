@@ -121,9 +121,12 @@ final class MediaView
             'tree'     => $this->tree()['node'],
             'sorts'    => MediaLibrary::SORTS,
             'formats'  => MediaEditor::formats(),
-            'zip'      => MediaArchive::available(),
+            'zip'      => self::zips(),
             'trash'    => MediaTrash::enabled(),
             'fetch'    => MediaFetch::available(),
+            'config'   => MediaConfig::all(),
+            'can_fetch' => function_exists('curl_init'),
+            'can_zip'  => MediaArchive::available(),
             'panel'    => $prefs['panel'],
             'folders_open' => $prefs['tree'],
             'tile'     => $prefs['tile'],
@@ -137,7 +140,7 @@ final class MediaView
                 'page'     => ADMIN_URL . '/media/index.php',
                 'action'   => ADMIN_URL . '/media/action.php',
                 'chunk'    => MediaUpload::chunkSize(),
-                'zip'      => MediaArchive::available() ? ADMIN_URL . '/media/zip.php' : '',
+                'zip'      => self::zips() ? ADMIN_URL . '/media/zip.php' : '',
                 'fetch'    => L_('MEDIA_LIBRARY:DOWNLOAD_ZIP'),
                 'packing'  => L_('MEDIA_LIBRARY:ZIP_PACKING'),
                 'unpacking' => L_('MEDIA_LIBRARY:ZIP_UNPACKING'),
@@ -192,6 +195,8 @@ final class MediaView
                 'hidden'   => L_('MEDIA_LIBRARY:SKIP_HIDDEN'),
                 'badUrl'   => L_('MEDIA_LIBRARY:ERR_URL'),
                 'trash'    => MediaTrash::enabled(),
+                'configFailed' => L_('MEDIA_LIBRARY:ERR_CONFIG'),
+                'configSaved' => L_('MEDIA_LIBRARY:CONFIG_SAVED'),
                 'undo'     => L_('MEDIA_LIBRARY:UNDO'),
                 'undone'   => L_('MEDIA_LIBRARY:UNDONE'),
                 'undoAsk'  => L_('MEDIA_LIBRARY:UNDO_ASK'),
@@ -321,7 +326,7 @@ final class MediaView
             'latest' => $sum['latest'] ? DateTimeFormat::format($sum['latest'], 'date') : '–',
             'module' => $this->library->moduleOf($dir),
             'private' => $this->privateOf($dir),
-            'zip'    => MediaArchive::available() && $sum['files'] > 0,
+            'zip'    => self::zips() && $sum['files'] > 0,
         ]];
     }
 
@@ -440,6 +445,12 @@ final class MediaView
 
     // ── Values for the templates ────────────────────────────────────────────
 
+    /** Whether archives may be created here, to keep or to download. */
+    private static function zips(): bool
+    {
+        return MediaConfig::get('zip_create') && MediaArchive::available();
+    }
+
     /**
      * The home folder a folder is or lies in, the nearest one. Not the user's
      * own top folder: there everything would be marked.
@@ -488,7 +499,7 @@ final class MediaView
         if ($size && $this->editor->canEdit($entry)) {
             $entry['can'] = ltrim($entry['can'] . ' edit');
         }
-        if ($this->archive->mayUnpack($entry)) {
+        if (MediaConfig::get('zip_unpack') && $this->archive->mayUnpack($entry)) {
             $entry['can'] = ltrim($entry['can'] . ' unzip');
         }
         $folder = str_contains($entry['path'], '/') ? dirname($entry['path']) : '';

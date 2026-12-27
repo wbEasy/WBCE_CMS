@@ -331,6 +331,7 @@ async function copyPath(full = false) {
 
 const ACT = {
     help:  () => $('#mt-help').showModal(),
+    config: () => openConfig(),
     close: el => el.closest('dialog').close(),
     upload: () => can('upload') && $('#mt-pick').click(),
     'upload-folder': () => can('upload') && can('create') && $('#mt-pick-dir').click(),
@@ -717,6 +718,45 @@ $('#mt-new form').addEventListener('submit', async e => {
     toast(text, 'success', 3000, did(text, { made: [answer.path] }));
     refresh();
 });
+
+/* ── Settings, for administrators ─────────────────────────────────────────── */
+
+const config = $('#mt-config form');
+function openConfig() {
+    config.reset();
+    $('#mt-config-note').textContent = '';
+    drawConfig();
+    $('#mt-config').showModal();
+}
+/** The days only matter while the trash is on; without it, say what that means. */
+function drawConfig() {
+    const on = config.elements.trash.checked, off = $('#mt-config-off');
+    config.elements.trash_days.disabled = !on;
+    off.textContent = on ? '' : off.dataset.text;
+}
+config?.addEventListener('change', drawConfig);
+config?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const inputs = $$('input', config), button = $('[type=submit]', config), note = $('#mt-config-note');
+    if (inputs.every(i => i.type === 'checkbox' ? i.checked === i.defaultChecked : i.value === i.defaultValue)) return $('#mt-config').close();
+    const values = {};
+    for (const i of inputs) {
+        if (i.type === 'checkbox') values[i.name] = i.checked;
+        else if (i.value !== '') values[i.name] = Math.round(i.valueAsNumber);
+    }
+    button.disabled = true;
+    const answer = await post({ do: 'config', config: JSON.stringify(values) }).catch(() => ({ ok: false, message: cfg.configFailed }));
+    button.disabled = false;
+    if (!answer) return $('#mt-config').close();
+    if (!answer.ok) { note.textContent = answer.message; return; }
+    // buttons, menus and dialogs of the whole page depend on it; the address holds the folder
+    sessionStorage.setItem('mt-config', '1');
+    location.reload();
+});
+if (config && sessionStorage.getItem('mt-config')) {
+    sessionStorage.removeItem('mt-config');
+    addEventListener('load', () => toast(cfg.configSaved, 'success', 3000));
+}
 
 /* ── Rename, move, copy, delete, find uses ────────────────────────────────── */
 

@@ -261,6 +261,22 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt-use li small { grid-column: 2; color: var(--text-muted); }
 .mt .mt-use li a { color: var(--accent-h); text-decoration: underline; }
 .mt-use li.f { display: block; background: var(--surface3); font-size: 12px; font-weight: 600; }
+/* settings */
+#mt-config form { overflow: hidden auto; max-height: calc(100vh - 8rem); }
+#mt-config fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
+#mt-config legend { display: flex; align-items: center; gap: .5em; width: 100%; margin: 0 0 .4rem; padding: 0 0 .3rem; border: 0; border-bottom: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 600; }
+#mt-config legend i { color: var(--text-muted); }
+.mt #mt-config label { display: flex; align-items: baseline; gap: .6rem; margin: 0; padding: .3rem 0; font-weight: 400; }
+.mt #mt-config .mt-switch { cursor: pointer; }
+#mt-config small { color: var(--text-muted); font-size: 12px; }
+#mt-config .mt-switch small { display: block; }
+.mt #mt-config .mt-days { padding-left: 1.6rem; }
+.mt #mt-config input[type=number] { width: 5.5em; margin: 0; background: var(--surface); }
+.mt #mt-config input:disabled { opacity: .5; }
+#mt-config .mt-warn { margin: .3rem 0 0; padding: .5rem .7rem; border-radius: var(--r); background: var(--warning-bg); color: #7d4d04; }
+#mt-config .mt-df { align-items: center; }
+#mt-config .grow { flex: 1; }
+
 .mt-use p { margin: 0; padding: .4rem .7rem; border-top: 1px solid var(--border); font-size: 12px; }
 .mt-use .mt-limits { color: var(--text-dim); }
 

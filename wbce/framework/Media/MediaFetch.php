@@ -29,7 +29,7 @@ defined('WB_PATH') or die('No direct access');
  * for every redirect. No other protocols, ports, or names and passwords in the
  * address.
  *
- * The setting "media_fetch" (off) switches it off.
+ * The setting "fetch_url" (MediaConfig) switches it off.
  */
 final class MediaFetch
 {
@@ -84,7 +84,7 @@ final class MediaFetch
     /** Whether this server can and may do it. */
     public static function available(): bool
     {
-        return function_exists('curl_init') && (bool) Settings::get('media_fetch', true);
+        return function_exists('curl_init') && MediaConfig::get('fetch_url');
     }
 
     /**

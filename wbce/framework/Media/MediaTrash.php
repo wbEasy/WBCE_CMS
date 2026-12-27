@@ -32,13 +32,11 @@ defined('WB_PATH') or die('No direct access');
  * Who sees what is decided by MediaLibrary: an item is there for everyone who
  * may delete in the folder it came from.
  *
- * Settings: "media_trash" (off: files are deleted at once, and no step can be
- * undone) and "media_trash_days" (0: until someone empties the trash).
+ * Settings (MediaConfig): "trash" (off: files are deleted at once, and no step
+ * can be undone) and "trash_days" (0: until someone empties the trash).
  */
 final class MediaTrash
 {
-    private const DAYS = 30;
-
     /** Seconds a step can be undone, and an unfinished item is left alone. */
     private const STALE = 86400;
 
@@ -59,13 +57,13 @@ final class MediaTrash
     /** Whether deleted files go into the trash, and steps can be undone. */
     public static function enabled(): bool
     {
-        return (bool) Settings::get('media_trash', true);
+        return MediaConfig::get('trash');
     }
 
     /** Days until something is deleted for good, 0 = never. */
     public static function days(): int
     {
-        return max(0, (int) Settings::get('media_trash_days', self::DAYS));
+        return MediaConfig::get('trash_days');
     }
 
     /**

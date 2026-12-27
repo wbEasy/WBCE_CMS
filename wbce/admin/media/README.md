@@ -589,20 +589,34 @@ the result says what the search cannot find: paths a module or script puts toget
 Blocked file types come from the setting `rename_files_on_upload`. Files a web server may
 run (`php`, `phtml`, `cgi`, `htaccess`, …) are refused whatever it says.
 
+### Settings
+
+The button beside "Shortcuts", for users with the right `settings_advanced`; not in the
+picker. They apply to all users and are one JSON object in `{TP}settings`, `media_cfg`:
+
+| Name         | Default | Meaning                                                                    |
+|--------------|---------|----------------------------------------------------------------------------|
+| `trash`      | `true`  | `false`: files are deleted at once, **and nothing can be undone**          |
+| `trash_days` | `30`    | days until something is deleted for good; `0` = until the trash is emptied |
+| `fetch_url`  | `true`  | `false`: no files from internet addresses                                  |
+| `zip_create` | `true`  | `false`: no ZIP archives, neither to keep nor to download                  |
+| `zip_unpack` | `true`  | `false`: ZIP files are not unpacked, only stored                           |
+
+```php
+MediaConfig::get('trash');                    // what is missing in media_cfg has its default
+MediaConfig::save(['trash_days' => 14]);      // the others stay; check the rights yourself
+```
+
+The two for ZIP concern the media library only: modules may use `MediaArchive` in any case.
+
 ### Trash and undo
 
 Deleted files go to `var/media_trash/`, one folder per item with a random name, and are
 deleted for good after 30 days. Whoever may delete in a folder sees what was deleted there
 and can restore it. A missing folder is created again, a taken name gets a number.
 
-| Setting (`Settings::set()`) | Default | Meaning                                                              |
-|-----------------------------|---------|----------------------------------------------------------------------|
-| `media_trash`               | `true`  | `false`: files are deleted at once, **and nothing can be undone**    |
-| `media_trash_days`          | `30`    | days until something is deleted for good; `0` = until the trash is emptied |
-| `media_fetch`               | `true`  | `false`: no files from internet addresses                            |
-
-There is no page for these settings yet. After switching the trash off, what is in it stays
-on the disk, and nothing clears it away until the trash is on again.
+Both can be changed in the [settings](#settings). After switching the trash off, what is in it
+stays on the disk, and nothing clears it away until the trash is on again.
 
 Undo is a button in the notice, Ctrl+Z or the menu on the empty area; up to 20 steps, until
 the page is left:

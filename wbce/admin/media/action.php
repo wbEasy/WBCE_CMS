@@ -20,6 +20,8 @@
  *                                                          path, files, skipped, see MediaArchive::unpack()
  *   do=zip     items[], dir                                pack and save there
  *   do=fetch   items[]                                     pack for a download: key and name for zip.php
+ *   do=config  config (JSON object)                        change settings, see MediaConfig; only with the
+ *                                                          right "settings_advanced"
  *
  *   {"ok": true, "path": "bilder/foto.jpg"}      done
  *   {"ok": true, "offset": 4194304}              upload: send on from here
@@ -148,6 +150,9 @@ $fromTrash = static function (callable $do) use ($list, $report): array {
     return ['ok' => (bool) $paths, 'paths' => $paths, 'message' => $report($errors, 1)];
 };
 
+/** Go on only if a setting (MediaConfig) allows it. */
+$needs = static fn (string $setting): bool => MediaConfig::get($setting) ?: throw new DomainException('ERR_OFF');
+
 try {
     $answer = match ($text('do')) {
         'upload' => (new MediaUpload($library, $owner))->receive(
@@ -163,7 +168,7 @@ try {
             $text('dir'),
             array_filter((array) json_decode($text('paths'), true), 'is_string')
         )],
-        'url'    => ['path' => (new MediaFetch($library))->fetch($text('url'), $text('dir'))],
+        'url'    => $needs('fetch_url') ? ['path' => (new MediaFetch($library))->fetch($text('url'), $text('dir'))] : [],
         'rename' => $undoable(static fn (string $item): string => $library->rename($item, $text('name'))),
         'move'   => $undoable(static fn (string $item): string => $library->move($item, $text('dir'))),
         'copy'   => $change(static fn (string $item): string => $library->copy($item, $text('dir'))),
@@ -198,9 +203,14 @@ try {
             $text('format') ?: null
         )]],
         'usage'  => $usage(),
-        'unzip'  => $archive->unpack($items[0] ?? ''),
-        'zip'    => ['paths' => [$archive->create($items, $text('dir'))]],
-        'fetch'  => ['key' => $archive->offer($items), 'name' => $archive->nameFor($items, $text('dir'))],
+        'unzip'  => $needs('zip_unpack') ? $archive->unpack($items[0] ?? '') : [],
+        'zip'    => $needs('zip_create') ? ['paths' => [$archive->create($items, $text('dir'))]] : [],
+        'fetch'  => !$needs('zip_create') ? [] : ['key' => $archive->offer($items), 'name' => $archive->nameFor($items, $text('dir'))],
+        'config' => match (true) {
+            !$admin->get_permission('settings_advanced')                      => throw new DomainException('ERR_CONFIG_RIGHT'),
+            !MediaConfig::save((array) json_decode($text('config'), true))    => throw new DomainException('ERR_CONFIG'),
+            default                                                           => [],
+        },
         default  => throw new DomainException('ERR_UPLOAD'),
     };
     $answer += ['ok' => true];
