@@ -29,8 +29,12 @@ const inW = $('#mt-edit-w'), inH = $('#mt-edit-h'), out = $('.mt-out'), say = $(
 const inFx = $('#mt-fx'), inN = $('#mt-fx-n'), fxs = $('.mt-fxs');
 const zoomN = $('#mt-zoom'), zoomFit = $('.mt-zoom output button');
 const fxList = window.WbeSelect?.init(inFx, { useSearch: false });
+const inCut = $('#mt-cut');                   // fixed sizes to crop to, if there are any
+const cutList = inCut && window.WbeSelect?.init(inCut, { useSearch: false });
+const joined = new WeakSet();                 // "size" steps that belong to the crop before them
 
-// crop and fx: shown, but not a step yet; at most one of them at a time
+// crop and fx: shown, but not a step yet; at most one of them at a time.
+// crop.to: {w, h, value}, the fixed size it will get
 let file, image = null, steps = [], format = '', crop = null, fx = null, ratio = 0, busy = false;
 let locked = false, shape = null, most = '';   // proportions kept; those of a distorted image; the limit that was hit
 let area = {};                                // with cfg.over: {width, height, crop}
@@ -55,7 +59,15 @@ function measure(list = steps) {
 }
 /** What a "size" step makes of an image of this size; without a height in proportion. */
 const sized = ([, w, h], size) => [w, h ?? follow(w, size)];
-const all = () => crop ? [...steps, ['crop', crop.x, crop.y, crop.w, crop.h]] : fx && fx[1] !== 0 ? [...steps, fx] : steps;
+const all = () => crop ? [...steps, ['crop', crop.x, crop.y, crop.w, crop.h], ...resized(crop)] : fx && fx[1] !== 0 ? [...steps, fx] : steps;
+
+/** The step from a crop frame to its fixed size, if it needs one. */
+function resized({ w, h, to }) {
+    if (!to || w === to.w && h === to.h) return [];
+    const step = to.h === follow(to.w, [w, h]) ? ['size', to.w] : ['size', to.w, to.h];
+    joined.add(step);
+    return [step];
+}
 
 function sheet(w, h) {
     const c = document.createElement('canvas');
@@ -265,7 +277,8 @@ function info() {
     frame.hidden = !crop;
     if (crop) Object.assign(frame.style, { left: crop.x / w * 100 + '%', top: crop.y / h * 100 + '%', width: crop.w / w * 100 + '%', height: crop.h / h * 100 + '%' });
     dialog.querySelectorAll('.mt-cropbar button').forEach(b => { b.disabled = b.dataset.do.endsWith('fx') ? !fx : !crop; });   // hidden they would shift what is below
-    dialog.querySelectorAll('[data-ratio]').forEach(b => b.classList.toggle('on', !!crop && toRatio(b.dataset.ratio) === ratio));
+    dialog.querySelectorAll('[data-ratio]').forEach(b => b.classList.toggle('on', !!crop && !crop.to && toRatio(b.dataset.ratio) === ratio));
+    showCuts([w, h]);
     inW.value = ow; inH.value = oh;
     showSize([ow, oh]);
     dialog.querySelectorAll('[data-format]').forEach(b => {
@@ -278,6 +291,26 @@ function info() {
     out.children[1].textContent = `${ow} × ${oh} px` + (fw !== ow || fh !== oh ? ` → ${fw} × ${fh} px` : '');
     $('[data-do=undo]').disabled = !(changed || fx);
     ok.disabled = busy || !(changed || format || cfg.over);      // unchanged: the original again
+}
+/** The fixed sizes; those that would need more than twice the pixels cannot be chosen. */
+function showCuts(size) {
+    if (!inCut) return;
+    const value = crop?.to?.value ?? '', key = [value, size].join();
+    if (inCut.dataset.key === key) return;    // info() runs while the frame is pulled
+    inCut.dataset.key = key;
+    for (const o of inCut.options) o.disabled = o.value !== '' && !reaches(size, cutOf(o));
+    inCut.value = value;
+    cutList?.rebuildOptions();
+}
+const cutOf = o => ({ w: +o.dataset.w, h: +o.dataset.h, value: o.value });
+/** The largest frame with these proportions. */
+function widest([W, H], { w, h }) {
+    const k = Math.min(W / w, H / h);
+    return [clamp(Math.round(w * k), 1, W), clamp(Math.round(h * k), 1, H)];
+}
+function reaches(size, to) {
+    const [w, h] = widest(size, to);
+    return to.w <= w && to.h <= h || to.w <= LARGER * w && to.h <= LARGER * h && to.w * to.h <= PIXELS;
 }
 /** Lock, reset, limits of the fields and the hint below them. */
 function showSize([w, h]) {
@@ -334,7 +367,7 @@ const DO = {
     no_fx:   () => { fx = null; },
     lock:    () => { locked = !locked; shape = null; },
     unsize:  () => { keep(); steps = unsized(steps); },
-    undo:    () => { if (crop || fx) crop = fx = null; else steps.pop(); },
+    undo:    () => { if (crop || fx) crop = fx = null; else if (joined.has(steps.pop())) steps.pop(); },
 };
 /** Start with 80 % of the image, in the middle. */
 function startCrop(text) {
@@ -346,9 +379,16 @@ function startCrop(text) {
     cw = Math.max(1, Math.round(cw)); ch = Math.max(1, Math.round(ch));
     crop = { x: Math.floor((w - cw) / 2), y: Math.floor((h - ch) / 2), w: cw, h: ch };
 }
+/** A frame for a fixed size, as large as the image allows. */
+function startCut(to) {
+    if (fx || crop && !crop.to) keep();
+    const size = measure(), [w, h] = widest(size, to);
+    ratio = to.w / to.h;
+    crop = { x: Math.floor((size[0] - w) / 2), y: Math.floor((size[1] - h) / 2), w, h, to };
+}
 /** 4:3 becomes 3:4 and back; a frame that is already there turns with it. */
 function turnRatios() {
-    const active = crop && ratio && [...dialog.querySelectorAll('[data-ratio]')].find(b => toRatio(b.dataset.ratio) === ratio);
+    const active = crop && !crop.to && ratio && [...dialog.querySelectorAll('[data-ratio]')].find(b => toRatio(b.dataset.ratio) === ratio);
     dialog.querySelectorAll('[data-ratio*=":"]:not(.mt-own)').forEach(b => { b.textContent = b.dataset.ratio = b.dataset.ratio.split(':').reverse().join(':'); });
     const on = $('[data-do=turn]').getAttribute('aria-pressed') !== 'true';
     $('[data-do=turn]').setAttribute('aria-pressed', on);
@@ -425,6 +465,11 @@ inFx.addEventListener('change', () => {
     fx = !name ? null : start ? [name, +start] : [name];
     tell(); show();
 });
+inCut?.addEventListener('change', () => {
+    if (!image || busy) return;
+    if (inCut.value) startCut(cutOf(inCut.selectedOptions[0])); else if (crop?.to) crop = null;
+    tell(); show();
+});
 let due = 0;
 inN.addEventListener('input', () => {
     if (!fx || busy) return;
@@ -477,14 +522,15 @@ function drag(from, corner, dx, dy) {
     }
     const west = corner[1] === 'w', north = corner[0] === 'n';
     const maxW = west ? from.x + from.w : W - from.x, maxH = north ? from.y + from.h : H - from.y;
-    const min = Math.min(16, W, H);
-    let w = clamp(from.w + (west ? -dx : dx), Math.min(min, maxW), maxW), h = clamp(from.h + (north ? -dy : dy), Math.min(min, maxH), maxH);
+    // a fixed size may be at most twice as large as the frame
+    const { to } = from, min = Math.min(16, W, H), minW = to ? Math.max(min, Math.min(from.w, Math.ceil(to.w / LARGER))) : min;
+    let w = clamp(from.w + (west ? -dx : dx), Math.min(minW, maxW), maxW), h = clamp(from.h + (north ? -dy : dy), Math.min(min, maxH), maxH);
     if (ratio) {
         w = Math.min(w, maxH * ratio);
         h = w / ratio;
     }
     w = Math.max(1, Math.round(w)); h = clamp(Math.round(h), 1, maxH);
-    crop = { x: west ? from.x + from.w - w : from.x, y: north ? from.y + from.h - h : from.y, w, h };
+    crop = { x: west ? from.x + from.w - w : from.x, y: north ? from.y + from.h - h : from.y, w, h, to };
     info();
 }
 frame.addEventListener('pointerdown', e => {

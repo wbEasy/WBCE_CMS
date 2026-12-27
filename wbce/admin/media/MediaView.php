@@ -121,12 +121,13 @@ final class MediaView
             'tree'     => $this->tree()['node'],
             'sorts'    => MediaLibrary::SORTS,
             'formats'  => MediaEditor::formats(),
-            'zip'      => self::zips(),
+            'zip'      => $this->zips(),
             'trash'    => MediaTrash::enabled(),
-            'fetch'    => MediaFetch::available(),
+            'fetch'    => $this->fetches(),
             'config'   => MediaConfig::all(),
-            'can_fetch' => function_exists('curl_init'),
+            'can_fetch' => MediaFetch::available(),
             'can_zip'  => MediaArchive::available(),
+            'crop_sizes' => MediaConfig::cropSizes(),
             'panel'    => $prefs['panel'],
             'folders_open' => $prefs['tree'],
             'tile'     => $prefs['tile'],
@@ -140,7 +141,7 @@ final class MediaView
                 'page'     => ADMIN_URL . '/media/index.php',
                 'action'   => ADMIN_URL . '/media/action.php',
                 'chunk'    => MediaUpload::chunkSize(),
-                'zip'      => self::zips() ? ADMIN_URL . '/media/zip.php' : '',
+                'zip'      => $this->zips() ? ADMIN_URL . '/media/zip.php' : '',
                 'fetch'    => L_('MEDIA_LIBRARY:DOWNLOAD_ZIP'),
                 'packing'  => L_('MEDIA_LIBRARY:ZIP_PACKING'),
                 'unpacking' => L_('MEDIA_LIBRARY:ZIP_UNPACKING'),
@@ -189,7 +190,7 @@ final class MediaView
                 'failed'   => L_('MEDIA_LIBRARY:ERR_UPLOAD'),
                 'files'    => L_('MEDIA_LIBRARY:UPLOAD_FILES'),
                 'folder'   => L_('MEDIA_LIBRARY:UPLOAD_FOLDER'),
-                'url'      => MediaFetch::available() ? L_('MEDIA_LIBRARY:FETCH_URL') : '',
+                'url'      => $this->fetches() ? L_('MEDIA_LIBRARY:FETCH_URL') : '',
                 'fetching' => L_('MEDIA_LIBRARY:FETCHING'),
                 'reading'  => L_('MEDIA_LIBRARY:READING_FOLDERS'),
                 'hidden'   => L_('MEDIA_LIBRARY:SKIP_HIDDEN'),
@@ -326,7 +327,7 @@ final class MediaView
             'latest' => $sum['latest'] ? DateTimeFormat::format($sum['latest'], 'date') : '–',
             'module' => $this->library->moduleOf($dir),
             'private' => $this->privateOf($dir),
-            'zip'    => self::zips() && $sum['files'] > 0,
+            'zip'    => $this->zips() && $sum['files'] > 0,
         ]];
     }
 
@@ -445,10 +446,16 @@ final class MediaView
 
     // ── Values for the templates ────────────────────────────────────────────
 
-    /** Whether archives may be created here, to keep or to download. */
-    private static function zips(): bool
+    /** Whether this user may create archives here, to keep or to download. */
+    private function zips(): bool
     {
-        return MediaConfig::get('zip_create') && MediaArchive::available();
+        return MediaArchive::available() && MediaConfig::allows('zip_create', $this->library->isAdmin());
+    }
+
+    /** Whether this user may let the server fetch files from the internet. */
+    private function fetches(): bool
+    {
+        return MediaFetch::available() && MediaConfig::allows('fetch_url', $this->library->isAdmin());
     }
 
     /**
@@ -499,7 +506,7 @@ final class MediaView
         if ($size && $this->editor->canEdit($entry)) {
             $entry['can'] = ltrim($entry['can'] . ' edit');
         }
-        if (MediaConfig::get('zip_unpack') && $this->archive->mayUnpack($entry)) {
+        if (MediaConfig::allows('zip_unpack', $this->library->isAdmin()) && $this->archive->mayUnpack($entry)) {
             $entry['can'] = ltrim($entry['can'] . ' unzip');
         }
         $folder = str_contains($entry['path'], '/') ? dirname($entry['path']) : '';

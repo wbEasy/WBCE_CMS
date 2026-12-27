@@ -112,7 +112,7 @@
 .mt .mt-tools .b:not(.icon) { padding: 0 .5rem; }
 .mt .mt-tools .b[data-ratio] { padding: 0 .33rem; }     /* so that all fit into one row */
 .mt-cropbar { display: flex; gap: .3rem; width: 100%; }
-.mt .mt-fx .ws-el { width: 100% !important; }
+.mt :is(.mt-fx, .mt-tools) .ws-el { width: 100% !important; }
 .mt .mt-fx .ws-el .ws-opts.ws-opts { max-height: 400px; }
 /* always takes its room, so nothing jumps when an effect has no slider */
 .mt-fxs { width: 100%; min-height: 28px; }

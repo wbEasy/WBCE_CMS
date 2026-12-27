@@ -137,6 +137,12 @@ final class MediaLibrary
         return new self((string) $admin->get_home_folder(), $rights, null, $role);
     }
 
+    /** Whether the user is an administrator. */
+    public function isAdmin(): bool
+    {
+        return $this->role !== '';
+    }
+
     /**
      * The library for a module at work in its own folder, which is created and
      * marked if needed (moduleFolder()). No access outside of it; the rights of

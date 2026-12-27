@@ -150,8 +150,8 @@ $fromTrash = static function (callable $do) use ($list, $report): array {
     return ['ok' => (bool) $paths, 'paths' => $paths, 'message' => $report($errors, 1)];
 };
 
-/** Go on only if a setting (MediaConfig) allows it. */
-$needs = static fn (string $setting): bool => MediaConfig::get($setting) ?: throw new DomainException('ERR_OFF');
+/** Go on only if a setting (MediaConfig) allows it to this user. */
+$needs = static fn (string $setting): bool => MediaConfig::allows($setting, $library->isAdmin()) ?: throw new DomainException('ERR_OFF');
 
 try {
     $answer = match ($text('do')) {

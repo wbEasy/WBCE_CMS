@@ -154,15 +154,29 @@
                 <label class="mt-days"><span>{{ L_('MEDIA_LIBRARY:CFG_DAYS') }}</span><input type="number" name="trash_days" min="0" max="3650" step="1" value="{{ config.trash_days }}"><small>{{ L_('MEDIA_LIBRARY:CFG_DAYS_HINT') }}</small></label>
                 <p class="mt-warn" id="mt-config-off" role="status" data-text="{{ L_('MEDIA_LIBRARY:CFG_TRASH_OFF')|e }}"></p>
             </fieldset>
-            {% if can_fetch %}<fieldset><legend><i class="mi mi-upload"></i>{{ L_('MEDIA_LIBRARY:UPLOAD') }}</legend>
-                {{ _self.switch('fetch_url', config.fetch_url, L_('MEDIA_LIBRARY:CFG_FETCH'), L_('MEDIA_LIBRARY:CFG_FETCH_HINT')) }}
-            </fieldset>{% endif %}
-            {% if can_zip %}<fieldset><legend><i class="mi mi-file-zip"></i>{{ L_('MEDIA_LIBRARY:CFG_ZIP') }}</legend>
-                {{ _self.switch('zip_create', config.zip_create, L_('MEDIA_LIBRARY:CFG_ZIP_CREATE'), L_('MEDIA_LIBRARY:CFG_ZIP_CREATE_HINT')) }}
-                {{ _self.switch('zip_unpack', config.zip_unpack, L_('MEDIA_LIBRARY:CFG_ZIP_UNPACK'), L_('MEDIA_LIBRARY:CFG_ZIP_UNPACK_HINT')) }}
-            </fieldset>{% endif %}
+            {% set rights = (can_fetch ? {'fetch_url': 'CFG_FETCH'} : {})|merge(can_zip ? {'zip_create': 'CFG_ZIP_CREATE', 'zip_unpack': 'CFG_ZIP_UNPACK'} : {}) %}
+            {% if rights %}<table class="mt-allow">
+                <tr><th scope="col"><i class="mi mi-lock-open"></i>{{ L_('MEDIA_LIBRARY:CFG_ALLOW') }}</th><th scope="col">{{ L_('MEDIA_LIBRARY:CFG_ADMINS') }}</th><th scope="col">{{ L_('MEDIA_LIBRARY:CFG_OTHERS') }}</th></tr>
+                {% for name, key in rights %}<tr><th scope="row">{{ L_('MEDIA_LIBRARY:' ~ key) }}<small>{{ L_('MEDIA_LIBRARY:' ~ key ~ '_HINT') }}</small></th>
+                    {% for who, title in {'admins': 'CFG_ADMINS', 'others': 'CFG_OTHERS'} %}<td><label><input type="checkbox" name="{{ name }}.{{ who }}" aria-label="{{ L_('MEDIA_LIBRARY:' ~ key) }}: {{ L_('MEDIA_LIBRARY:' ~ title) }}"{{ config[name][who] ? ' checked' }}></label></td>{% endfor %}
+                </tr>{% endfor %}
+                <tr><td colspan="3"><small>{{ L_('MEDIA_LIBRARY:CFG_ALLOW_HINT') }}</small></td></tr>
+            </table>{% endif %}
+            <fieldset><legend><i class="mi mi-crop"></i>{{ L_('MEDIA_LIBRARY:CFG_CROP') }}</legend>
+                {{ _self.switch('crop_sizes_on', config.crop_sizes_on, L_('MEDIA_LIBRARY:CFG_CROP_ON'), L_('MEDIA_LIBRARY:CFG_CROP_HINT')) }}
+                <div id="mt-cuts" data-sizes="{{ config.crop_sizes|json_encode|e }}" data-most="{{ constant('MediaConfig::CROP_SIZES') }}">
+                    <template><div class="mt-cut">
+                        <input type="checkbox" data-f="on" title="{{ L_('MEDIA_LIBRARY:CFG_CROP_USE') }}" aria-label="{{ L_('MEDIA_LIBRARY:CFG_CROP_USE') }}">
+                        <input type="number" data-f="w" min="1" max="{{ constant('MediaConfig::CROP_SIDE') }}" step="1" required aria-label="{{ L_('MEDIA_LIBRARY:WIDTH_PX') }}">×
+                        <input type="number" data-f="h" min="1" max="{{ constant('MediaConfig::CROP_SIDE') }}" step="1" required aria-label="{{ L_('MEDIA_LIBRARY:HEIGHT_PX') }}">
+                        <input type="text" data-f="name" maxlength="60" autocomplete="off" placeholder="{{ L_('MEDIA_LIBRARY:CFG_CROP_NAME') }}" aria-label="{{ L_('MEDIA_LIBRARY:CFG_CROP_NAME') }}">
+                        <button type="button" class="b icon" data-act="cut-drop" title="{{ L_('MEDIA_LIBRARY:CFG_CROP_DROP') }}" aria-label="{{ L_('MEDIA_LIBRARY:CFG_CROP_DROP') }}"><i class="mi mi-trash"></i></button>
+                    </div></template>
+                    <button type="button" class="b" data-act="cut-add">+ {{ L_('MEDIA_LIBRARY:CFG_CROP_ADD') }}</button>
+                </div>
+            </fieldset>
             <p id="mt-config-note" class="bad" role="status"></p>
-            <div class="mt-df"><small class="grow">{{ L_('MEDIA_LIBRARY:CFG_ALL_USERS') }}</small><button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button><button type="submit" class="b primary">{{ L_('TEXT:SAVE') }}</button></div>
+            <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button><button type="submit" class="b primary">{{ L_('TEXT:SAVE') }}</button></div>
         </form>
     </dialog>{% endif %}
 

@@ -594,20 +594,33 @@ run (`php`, `phtml`, `cgi`, `htaccess`, …) are refused whatever it says.
 The button beside "Shortcuts", for users with the right `settings_advanced`; not in the
 picker. They apply to all users and are one JSON object in `{TP}settings`, `media_cfg`:
 
-| Name         | Default | Meaning                                                                    |
-|--------------|---------|----------------------------------------------------------------------------|
-| `trash`      | `true`  | `false`: files are deleted at once, **and nothing can be undone**          |
-| `trash_days` | `30`    | days until something is deleted for good; `0` = until the trash is emptied |
-| `fetch_url`  | `true`  | `false`: no files from internet addresses                                  |
-| `zip_create` | `true`  | `false`: no ZIP archives, neither to keep nor to download                  |
-| `zip_unpack` | `true`  | `false`: ZIP files are not unpacked, only stored                           |
+| Name            | Default             | Meaning                                                                    |
+|-----------------|---------------------|----------------------------------------------------------------------------|
+| `trash`         | `true`              | `false`: files are deleted at once, **and nothing can be undone**          |
+| `trash_days`    | `30`                | days until something is deleted for good; `0` = until the trash is emptied |
+| `fetch_url`     | both groups: `true` | who may fetch files from internet addresses                                |
+| `zip_create`    | both groups: `true` | who may create ZIP archives, to keep or to download                        |
+| `zip_unpack`    | both groups: `true` | who may unpack ZIP files; without it they are only stored                  |
+| `crop_sizes_on` | `false`             | offer fixed sizes when an image is cropped                                 |
+| `crop_sizes`    | three examples      | the sizes: a list of `{"w": 1200, "h": 750, "name": "", "on": true}`       |
+
+The groups are `{"admins": true, "others": true}`: `Admin::isAdmin()`, and everybody else who
+may use the media library. The other rights, like uploading into a folder, are needed as well.
 
 ```php
-MediaConfig::get('trash');                    // what is missing in media_cfg has its default
-MediaConfig::save(['trash_days' => 14]);      // the others stay; check the rights yourself
+MediaConfig::get('trash');                                 // what is missing in media_cfg has its default
+MediaConfig::allows('zip_create', $library->isAdmin());
+MediaConfig::cropSizes();                                  // those to offer; [] while switched off
+MediaConfig::save(['trash_days' => 14]);                   // the others stay; check the rights yourself
 ```
 
-The two for ZIP concern the media library only: modules may use `MediaArchive` in any case.
+`fetch_url` and the two for ZIP concern the media library only: modules may use `MediaFetch`
+and `MediaArchive` in any case.
+
+**Fixed crop sizes** appear as a list beside "Crop" in the image editor, not in the editor of
+upload fields, which have a size of their own. The frame has the proportions of the size; the
+result has exactly its pixels (a `crop` and a `size` step). Sizes that would need more than
+twice the pixels the image has are greyed out.
 
 ### Trash and undo
 

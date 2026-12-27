@@ -5,6 +5,7 @@
 
     formats: what the server can convert to
     over:    the result takes the place of the image, so the format stays
+    crop_sizes: sizes to crop to, see MediaConfig::cropSizes()
 #}
 <dialog id="mt-edit" aria-labelledby="mt-edit-title">
     <div class="mt-dh"><span id="mt-edit-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
@@ -27,6 +28,10 @@
                     {% for r in ['1:1', '4:3', '3:2', '16:9'] %}<button type="button" class="b" data-ratio="{{ r }}">{{ r }}</button>{% endfor %}
                     {% if over|default(false) %}<button type="button" class="b mt-own" data-ratio="" hidden></button>{% endif %}
                     <button type="button" class="b icon" data-do="turn" aria-pressed="false" title="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}" aria-label="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}"><i class="mi mi-rotate-rectangle"></i></button>
+                    {% if crop_sizes|default([]) %}<select id="mt-cut" aria-label="{{ L_('MEDIA_LIBRARY:CROP_FIXED') }}">
+                        <option value="">{{ L_('MEDIA_LIBRARY:CROP_FIXED') }}</option>
+                        {% for s in crop_sizes %}<option value="{{ loop.index }}" data-w="{{ s.w }}" data-h="{{ s.h }}">{{ s.w }} × {{ s.h }}{% if s.name %} – {{ s.name|e }}{% endif %}</option>{% endfor %}
+                    </select>{% endif %}
                     <div class="mt-cropbar"><button type="button" class="b" data-do="crop">{{ L_('MEDIA_LIBRARY:CROP_APPLY') }}</button><button type="button" class="b" data-do="no_crop">{{ L_('MEDIA_LIBRARY:CROP_DROP') }}</button></div>
                 </fieldset>
                 <fieldset class="mt-size"><legend>{{ L_('MEDIA_LIBRARY:RESIZE') }}<button type="button" data-do="unsize" title="{{ L_('MEDIA_LIBRARY:SIZE_RESET') }}" aria-label="{{ L_('MEDIA_LIBRARY:SIZE_RESET') }}" hidden>↺</button></legend>

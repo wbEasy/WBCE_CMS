@@ -272,10 +272,22 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 #mt-config .mt-switch small { display: block; }
 .mt #mt-config .mt-days { padding-left: 1.6rem; }
 .mt #mt-config input[type=number] { width: 5.5em; margin: 0; background: var(--surface); }
+#mt-config { width: min(560px, calc(100vw - 2rem)); }
+.mt #mt-config .mt-allow { width: 100%; margin: 0 0 1rem; border: 0; border-collapse: collapse; background: none; }
+.mt #mt-config .mt-allow :is(tr, th, td) { padding: .3rem 0; border: 0; background: none; color: var(--text); text-align: left; vertical-align: middle; font-weight: 400; }
+.mt #mt-config .mt-allow [scope=col] { padding: 0 0 .3rem; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+.mt #mt-config .mt-allow :is([scope=col] + th, td + td, th + td) { width: min(6.5rem, 20vw); text-align: center; }
+#mt-config .mt-allow small { display: block; }
+#mt-config .mt-allow [scope=col] i { margin-right: .5em; color: var(--text-muted); vertical-align: -2px; }
+.mt #mt-config .mt-allow label { justify-content: center; padding: .4rem; cursor: pointer; }
+#mt-cuts { padding: .2rem 0 0 1.6rem; }
+.mt-cut { display: flex; align-items: center; gap: .4rem; margin-bottom: .35rem; }
+.mt #mt-config .mt-cut input:not([type=checkbox]) { height: 32px; margin: 0; }
+.mt #mt-config .mt-cut input[type=text] { flex: 1; width: 0; min-width: 5em; }
+.mt #mt-config .mt-cut:has([data-f=on]:not(:checked)) input:not([type=checkbox]) { opacity: .55; }
 .mt #mt-config input:disabled { opacity: .5; }
 #mt-config .mt-warn { margin: .3rem 0 0; padding: .5rem .7rem; border-radius: var(--r); background: var(--warning-bg); color: #7d4d04; }
 #mt-config .mt-df { align-items: center; }
-#mt-config .grow { flex: 1; }
 
 .mt-use p { margin: 0; padding: .4rem .7rem; border-top: 1px solid var(--border); font-size: 12px; }
 .mt-use .mt-limits { color: var(--text-dim); }

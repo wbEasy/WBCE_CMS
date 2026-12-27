@@ -332,6 +332,8 @@ async function copyPath(full = false) {
 const ACT = {
     help:  () => $('#mt-help').showModal(),
     config: () => openConfig(),
+    'cut-add': () => addCut().querySelector('[data-f=w]').focus(),
+    'cut-drop': el => { el.closest('.mt-cut').remove(); drawConfig(); },
     close: el => el.closest('dialog').close(),
     upload: () => can('upload') && $('#mt-pick').click(),
     'upload-folder': () => can('upload') && can('create') && $('#mt-pick-dir').click(),
@@ -722,10 +724,14 @@ $('#mt-new form').addEventListener('submit', async e => {
 /* ── Settings, for administrators ─────────────────────────────────────────── */
 
 const config = $('#mt-config form');
+let configBefore = '';
 function openConfig() {
     config.reset();
+    $$('.mt-cut', config).forEach(row => row.remove());
+    JSON.parse($('#mt-cuts').dataset.sizes).forEach(addCut);
     $('#mt-config-note').textContent = '';
     drawConfig();
+    configBefore = JSON.stringify(configValues());
     $('#mt-config').showModal();
 }
 /** The days only matter while the trash is on; without it, say what that means. */
@@ -733,17 +739,40 @@ function drawConfig() {
     const on = config.elements.trash.checked, off = $('#mt-config-off');
     config.elements.trash_days.disabled = !on;
     off.textContent = on ? '' : off.dataset.text;
+    $('#mt-cuts').hidden = !config.elements.crop_sizes_on.checked;
+    $('[data-act=cut-add]').disabled = $$('.mt-cut', config).length >= +$('#mt-cuts').dataset.most;
+}
+/** A row for a crop size; without one, an empty row. */
+function addCut(size) {
+    const row = $('#mt-cuts template').content.firstElementChild.cloneNode(true);
+    const { w = '', h = '', name = '', on = true } = size ?? {};
+    for (const [f, value] of Object.entries({ w, h, name })) $(`[data-f=${f}]`, row).value = value;
+    $('[data-f=on]', row).checked = on;
+    $('[data-act=cut-add]').before(row);
+    drawConfig();
+    return row;
+}
+/** What the dialog says, as MediaConfig::save() takes it. */
+function configValues() {
+    const read = i => i.type === 'checkbox' ? i.checked : i.type === 'number' ? Math.round(i.valueAsNumber) : i.value;
+    const values = {};
+    for (const i of $$('input[name]', config)) {
+        const [name, who] = i.name.split('.');
+        if (who) (values[name] ??= {})[who] = i.checked;
+        else if (i.value !== '') values[name] = read(i);
+    }
+    values.crop_sizes = $$('.mt-cut', config).map(row => Object.fromEntries($$('[data-f]', row).map(i => [i.dataset.f, read(i)])));
+    return values;
 }
 config?.addEventListener('change', drawConfig);
 config?.addEventListener('submit', async e => {
     e.preventDefault();
-    const inputs = $$('input', config), button = $('[type=submit]', config), note = $('#mt-config-note');
-    if (inputs.every(i => i.type === 'checkbox' ? i.checked === i.defaultChecked : i.value === i.defaultValue)) return $('#mt-config').close();
-    const values = {};
-    for (const i of inputs) {
-        if (i.type === 'checkbox') values[i.name] = i.checked;
-        else if (i.value !== '') values[i.name] = Math.round(i.valueAsNumber);
-    }
+    const button = $('[type=submit]', config), note = $('#mt-config-note');
+    // rows without any size are left over; hidden ones with half a size are dropped by the server
+    $$('.mt-cut', config).filter(row => $$('[type=number], [type=text]', row).every(i => i.value === '')).forEach(row => row.remove());
+    if (config.elements.crop_sizes_on.checked && !config.reportValidity()) return;
+    const values = configValues();
+    if (JSON.stringify(values) === configBefore) return $('#mt-config').close();
     button.disabled = true;
     const answer = await post({ do: 'config', config: JSON.stringify(values) }).catch(() => ({ ok: false, message: cfg.configFailed }));
     button.disabled = false;
