@@ -1,0 +1,157 @@
+{#
+    pages_sections.twig — manage sections (admin/pages/sections.php)
+
+    One list item per section, laid out with CSS grid
+    (../css/pages_sections.css): a single row on wide screens, stacked with
+    a label per field on narrow ones. The drag handle is added by
+    modules/jsadmin/js/dragdrop.js when drag & drop is on.
+
+    The field names are what sections_save.php reads: block<ID>,
+    namesection<ID>, start_date<ID>, end_date<ID>.
+
+    The backend's Twig runs WITHOUT autoescape: every value gets |e.
+#}
+<section id="page-sections">
+    <h2 class="page_titel"> {{ L_('HEADING:MANAGE_SECTIONS') }}
+        <div class="headline-link">
+            <a href="{{ MODIFY_URL|e }}"> <i class="fa fa-edit"></i> {{ L_('HEADING:MODIFY_PAGE') }}</a>
+            {%- if SETTINGS_URL %} <span>&nbsp;&nbsp;|&nbsp;&nbsp; <a href="{{ SETTINGS_URL|e }}"> <i class="fa fa-cog"></i> {{ L_('TEXT:CHANGE_SETTINGS') }}</a></span>{% endif %}
+        </div>
+    </h2>
+
+    <h2>
+        {{ L_('TEXT:CURRENT_PAGE') }}: <b>{{ PAGE_TITLE|e }}</b> &nbsp;&nbsp;|&nbsp;&nbsp; PageID: <b>{{ PAGE_ID }}</b> &nbsp;&nbsp;|&nbsp;&nbsp; <i>{{ L_('MESSAGE:PAGES_LAST_MODIFIED') }}: {{ MODIFIED.name|e }} ({{ MODIFIED.username|e }}) - {{ MODIFIED.when|e }}</i>
+    </h2>
+
+    <section class="fg12 content-box">
+        <form name="section_properties" action="{{ SAVE_URL|e }}" method="post">
+            {{ FTAN }}
+            <div class="fg12">
+                <div class="sec-table{% if not SHOW_BLOCKS %} sec-noblocks{% endif %}">
+
+                    <div class="sec-row sec-head" aria-hidden="true">
+                        <div class="sec-type">{{ L_('TEXT:TYPE') }}</div>
+                        {% if SHOW_BLOCKS %}<div class="sec-block">{{ L_('TEXT:BLOCK') }}</div>{% endif %}
+                        <div class="sec-name">{{ L_('TEXT:SECTION') }} {{ L_('TEXT:NAME') }}</div>
+                        <div class="sec-start">{{ L_('TEXT:PUBL_START_DATE') }}</div>
+                        <div class="sec-end">{{ L_('TEXT:PUBL_END_DATE') }}</div>
+                        <div class="sec-meta">
+                            {% if not DND %}<span class="sec-moves"></span>{% endif %}
+                            <span class="sec-delete"><i class="fa fa-lg fa-trash"></i></span>
+                            <span class="sec-id">ID</span>
+                        </div>
+                    </div>
+
+                    <ul class="sec-list sections-dnd" data-page-id="{{ PAGE_ID }}"
+                        data-handle-label="{{ L_('TEXT:MOVE_UP')|e }} / {{ L_('TEXT:MOVE_DOWN')|e }}">
+                        {% for s in SECTIONS %}
+                        <li class="sec-row sectionrow" id="sectionID_{{ s.id }}">
+                            <div class="sec-type">
+                                {% if s.installed %}
+                                <a id="sid{{ s.id }}" href="{{ s.edit_url|e }}">{{ s.module_name|e }}</a>
+                                {% else %}
+                                <span class="module_disabled">{{ s.module_name|e }}</span>
+                                {% endif %}
+                            </div>
+
+                            {% if SHOW_BLOCKS %}
+                            <div class="sec-block">
+                                <label class="sec-label" for="block{{ s.id }}">{{ L_('TEXT:BLOCK') }}</label>
+                                <select id="block{{ s.id }}" name="block{{ s.id }}">
+                                    {% for number, name in BLOCKS %}
+                                    <option value="{{ number|e }}"{% if number == s.block %} selected="selected"{% endif %}>{{ name|e }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+
+                            <div class="sec-name">
+                                <label class="sec-label" for="namesection{{ s.id }}">{{ L_('TEXT:SECTION') }} {{ L_('TEXT:NAME') }}</label>
+                                <input type="text" id="namesection{{ s.id }}" name="namesection{{ s.id }}" value="{{ s.name|e }}">
+                            </div>
+
+                            <div class="sec-start">
+                                <label class="sec-label" for="start_date{{ s.id }}">{{ L_('TEXT:PUBL_START_DATE') }}</label>
+                                <div class="sec-date">
+                                    <input type="text" id="start_date{{ s.id }}" name="start_date{{ s.id }}" value="{{ s.start|e }}">
+                                    <i id="trigger_start{{ s.id }}" class="fa fa-lg fa-calendar-plus-o" title="{{ L_('TEXT:CALENDAR')|e }}"></i>
+                                    <i class="fa fa-lg fa-calendar-times-o red" title="{{ L_('TEXT:DELETE_DATE')|e }}" data-clear="start_date{{ s.id }}"></i>
+                                </div>
+                            </div>
+
+                            <div class="sec-end">
+                                <label class="sec-label" for="end_date{{ s.id }}">{{ L_('TEXT:PUBL_END_DATE') }}</label>
+                                <div class="sec-date">
+                                    <input type="text" id="end_date{{ s.id }}" name="end_date{{ s.id }}" value="{{ s.end|e }}">
+                                    <i id="trigger_stop{{ s.id }}" class="fa fa-lg fa-calendar-plus-o" title="{{ L_('TEXT:CALENDAR')|e }}"></i>
+                                    <i class="fa fa-lg fa-calendar-times-o red" title="{{ L_('TEXT:DELETE_DATE')|e }}" data-clear="end_date{{ s.id }}"></i>
+                                </div>
+                            </div>
+
+                            <div class="sec-meta">
+                                {# without drag & drop only #}
+                                {% if not DND %}
+                                <span class="sec-moves">
+                                    {%- if s.up_url %}<a href="{{ s.up_url|e }}" title="{{ L_('TEXT:MOVE_UP')|e }}"><i class="fa fa-lg fa-chevron-circle-up" aria-hidden="true"></i></a>{% else %}<i class="sec-nomove"></i>{% endif %}
+                                    {%- if s.down_url %}<a href="{{ s.down_url|e }}" title="{{ L_('TEXT:MOVE_DOWN')|e }}"><i class="fa fa-lg fa-chevron-circle-down" aria-hidden="true"></i></a>{% else %}<i class="sec-nomove"></i>{% endif -%}
+                                </span>
+                                {% endif %}
+                                <span class="sec-delete">
+                                    <a href="#" title="{{ L_('TEXT:DELETE')|e }}" onclick="confirm_link('{{ L_('TEXT:ARE_YOU_SURE')|e('js') }}', '{{ s.delete_url|e('js') }}'); return false;"><i class="fa fa-lg fa-remove red" aria-hidden="true"></i></a>
+                                </span>
+                                <span class="sec-id">{{ s.id }}</span>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <hr class="fg12 top">
+            <div class="fg12">
+                <button type="submit" name="save" style="float: left;"> <i class="fa fa-fw fa-save"></i> {{ L_('TEXT:SAVE') }} </button>
+                &nbsp;&nbsp; <button type="submit" value="saveandback" name="saveandback"> <i class="fa fa-fw fa-check"></i> {{ L_('TEXT:SAVE') }} &amp; {{ L_('TEXT:BACK') }} </button>
+
+                <button type="button" onclick="location.href = 'index.php';" style="float: right;"> <i class="fa fa-fw fa-reply"></i> {{ L_('TEXT:BACK') }} </button>
+            </div>
+        </form>
+    </section>
+    <div class="clearfix"></div>
+
+    {% if MODULES %}
+    <h2 class="page_titel">{{ L_('TEXT:ADD_SECTION') }}</h2>
+
+    <section class="fg12 content-box">
+        <form name="add" action="{{ ADD_URL|e }}" method="post" class="fg12">
+            {{ FTAN }}
+            <input type="hidden" name="page_id" value="{{ PAGE_ID }}">
+            <select name="module" class="wdt200">
+                {% for m in MODULES %}
+                <option value="{{ m.value|e }}"{% if m.value == DEFAULT_MODULE %} selected="selected"{% endif %}>{{ m.name|e }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" name="save"> <i class="fa fa-fw fa-plus"></i> {{ L_('TEXT:ADD') }} </button>
+        </form>
+    </section>
+    {% endif %}
+</section>
+
+{# one flatpickr pair per section; page_calendar.js reads these globals #}
+{% for s in SECTIONS %}
+<script>
+    var fpStartId      = 'start_date{{ s.id }}';
+    var fpEndId        = 'end_date{{ s.id }}';
+    var fpTriggerStart = 'trigger_start{{ s.id }}';
+    var fpTriggerEnd   = 'trigger_stop{{ s.id }}';
+    // the field holds ISO; the user sees DATE_FORMAT/TIME_FORMAT (altInput)
+    var fpConfig       = {{ FP_CONFIG }};
+</script>
+<script src="{{ CALENDAR_JS|e }}"></script>
+{% endfor %}
+<script>
+    document.querySelectorAll('#page-sections [data-clear]').forEach(function (icon) {
+        icon.addEventListener('click', function () {
+            var field = document.getElementById(icon.dataset.clear);
+            if (field._flatpickr) { field._flatpickr.clear(); } else { field.value = ''; }
+        });
+    });
+</script>

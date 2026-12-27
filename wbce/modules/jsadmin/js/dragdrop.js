@@ -2,11 +2,11 @@
  * JsAdmin — Drag & Drop (jQuery UI Sortable)
  *
  * Replaces the YUI 2.x drag-drop implementation (2006).
- * Requires: jQuery + jQuery UI (sortable widget).
+ * Requires: jQuery; the page tree also jQuery UI (sortable widget).
  *
  * Handles:
  *   admin/pages/index.php  — nested page tree, each level independently sortable
- *   admin/pages/sections.php — flat section list, single sortable table
+ *   admin/pages/sections.php — flat section list, one <ul>, own pointer code
  */
 (function ($) {
     'use strict';
@@ -171,110 +171,131 @@
 
     // ── Sections ──────────────────────────────────────────────────────────────
 
-function initSectionsSortable() {
-    $('.not-when-dd').hide();
+    // One <li> per section (pages_sections.twig). Dragging works like the post
+    // list of News with Images (modules/news_img/backend_body.js): pointer
+    // events, so mouse, finger and pen; the row itself follows the pointer
+    // inside its list and changes places with a neighbour once it is half over
+    // it. Escape puts it back, the arrow keys on the handle move it too.
+    function initSectionsSortable() {
+        var $list = $('.sections-dnd').first();
+        var list  = $list[0];
+        if ($list.children('li.sectionrow').length < 2) return;
 
-    var $table = $('.sections-dnd').first();
-    if (!$table.length) return;
+        var pageId = $list.data('page-id');
+        if (!pageId) return;
 
-    var $tbody = $table.find('tbody');
-    if ($tbody.find('tr.sectionrow').length < 2) return;
+        // gives the header row and the sections a column for the handle
+        $list.parent().addClass('has-grip');
+        var $handle = $('<span class="jsadmin-drag-handle" role="button" tabindex="0">⋮⋮</span>')
+            .attr('aria-label', $list.data('handle-label'));
+        $list.children('li.sectionrow').prepend($handle);
 
-    var pageId = $tbody.find('tr.sectionrow input[name="page_id"]').first().val();
-    if (!pageId) return;
+        // "sectionID[]=12&sectionID[]=7…", what the endpoint reads
+        function order() {
+            return $list.children('li.sectionrow').map(function () {
+                return 'sectionID[]=' + this.id.replace('sectionID_', '');
+            }).get().join('&');
+        }
 
-    var colWidths = [];
+        var saved = order(), keyTimer;
 
-    function cacheColumnWidths() {
-        colWidths = [];
-        $tbody.find('tr.sectionrow:first td').each(function () {
-            colWidths.push($(this).outerWidth());
-        });
-    }
-    cacheColumnWidths();
-
-    // Drag Handle
-    $tbody.find('tr.sectionrow td:last-child').append(
-        '<span class="jsadmin-drag-handle" style="cursor:move;color:#aaa;padding:0 6px;font-size:1.2em;">⋮⋮</span>'
-    );
-
-    $tbody.sortable({
-        items:                'tr.sectionrow',
-        handle:               '.jsadmin-drag-handle',
-        appendTo:             'body',
-        forcePlaceholderSize: false,
-        opacity:              0.9,
-        revert:               120,
-        tolerance:            'pointer',
-
-        helper: function (e, tr) {
-            var $helper = tr.clone();
-
-            $helper.children('td').each(function (i) {
-                $(this).width(colWidths[i]);
-            });
-
-            $helper.addClass('sections-drag-helper');
-
-            return $helper;
-        },
-
-        // Allow ±50 px of horizontal wiggle room around the table's left edge.
-        sort: function (e, ui) {
-            var tableLeft = $table.offset().left;
-            var left      = ui.helper.offset().left;
-            var clamped   = Math.max(tableLeft - 50, Math.min(tableLeft + 50, left));
-            ui.helper.css('left', clamped + 'px');
-        },
-
-        start: function (e, ui) {
-            // Inject a spanning <td> so the placeholder <tr> actually
-            // renders its background colour (browsers ignore background
-            // on a bare <tr> in a table).
-            var colspan = ui.item.children('td').length;
-            ui.placeholder.html('<td colspan="' + colspan + '"></td>');
-            ui.placeholder.height(8);
-
-            $table.css({
-                'table-layout': 'fixed',
-                'width': $table.outerWidth() + 'px'
-            });
-
-            $table.find('thead tr, tbody tr').each(function () {
-                $(this).children('td').each(function (i) {
-                    if (colWidths[i] !== undefined) {
-                        $(this).css({
-                            'width': colWidths[i] + 'px',
-                            'max-width': colWidths[i] + 'px',
-                            'box-sizing': 'border-box'
-                        });
-                    }
-                });
-            });
-        },
-
-        stop: function (e, ui) {
-            $table.css({ 'table-layout': '', 'width': '' });
-            $table.find('td').css({ 'width': '', 'max-width': '' });
-
-            // Flash only the direct cells of the dropped row.
-            flashItems(ui.item.children('td'));
-        },
-
-        update: function () {
+        function save() {
+            clearTimeout(keyTimer);
+            var now = order();
+            if (now === saved) return;
+            saved = now;
             setStatus('busy');
             $.ajax({
                 type:     'POST',
                 url:      JsAdmin.ADMIN_URL + '/pages/ajax/ajax_dragdrop_sections.php',
-                data:     $tbody.sortable('serialize') + '&action=updateArray&page_id=' + pageId
+                data:     now + '&action=updateArray&page_id=' + pageId
                           + '&idkey=' + encodeURIComponent(JsAdmin.IDKEY),
                 dataType: 'json',
                 success:  function (res) { setStatus(res.success ? 'success' : 'failure'); },
                 error:    function ()    { setStatus('failure'); }
             });
         }
-    });
-}
+
+        // The row above or below takes the place of this one. The neighbour is
+        // what moves in the document: this row keeps the focus and the pointer.
+        function neighbour(row, up) {
+            return $(row)[up ? 'prevAll' : 'nextAll']('li.sectionrow')[0];
+        }
+        function swap(row, up) {
+            if (up) { $(row).after(neighbour(row, up)); } else { $(row).before(neighbour(row, up)); }
+        }
+
+        $list.on('keydown', '.jsadmin-drag-handle', function (e) {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            var row = this.closest('li'), up = e.key === 'ArrowUp';
+            if (!neighbour(row, up)) return;
+            swap(row, up);
+            this.scrollIntoView({ block: 'nearest' });
+            clearTimeout(keyTimer);
+            keyTimer = setTimeout(save, 600);
+        });
+        $list.on('focusout', '.jsadmin-drag-handle', save);
+
+        $list.on('pointerdown', '.jsadmin-drag-handle', function (e) {
+            if (e.button || !e.originalEvent.isPrimary) return;
+            e.preventDefault();
+            var handle = this, row = handle.closest('li');
+            var y = e.clientY, grab = y - row.getBoundingClientRect().top, shift = 0, frame;
+            var before = $list.children('li.sectionrow').get();
+
+            function place() {
+                shift += y - grab - row.getBoundingClientRect().top;
+                [true, false].forEach(function (up) {
+                    var other;
+                    while ((other = neighbour(row, up)) && (up ? -shift : shift) > other.offsetHeight / 2) {
+                        var top = row.offsetTop;
+                        swap(row, up);
+                        shift += top - row.offsetTop;
+                    }
+                    if (!other) { shift = up ? Math.max(0, shift) : Math.min(0, shift); }
+                });
+                row.style.transform = 'translateY(' + shift + 'px)';
+            }
+            function scroll() { // at the edges of the window
+                var by = y < 100 ? y - 100 : Math.max(0, y - window.innerHeight + 60);
+                if (by) { window.scrollBy(0, by / 6); place(); }
+                frame = requestAnimationFrame(scroll);
+            }
+            function move(e) {
+                if (!frame) {
+                    if (Math.abs(e.clientY - y) < 4) return;
+                    row.classList.add('sec-drag');
+                    frame = requestAnimationFrame(scroll);
+                }
+                y = e.clientY;
+                place();
+            }
+            function key(e) {
+                if (e.key !== 'Escape' || !frame) return;
+                e.preventDefault();
+                e.stopPropagation();
+                before.forEach(function (li) { if (li !== row) { list.appendChild(li); } });
+                list.insertBefore(row, before[before.indexOf(row) + 1] || null);
+                end();
+            }
+            function end() {
+                handle.removeEventListener('pointermove', move);
+                handle.removeEventListener('lostpointercapture', end);
+                window.removeEventListener('keydown', key, true);
+                cancelAnimationFrame(frame);
+                row.style.transform = '';
+                if (!frame) return;
+                row.classList.remove('sec-drag');
+                if (order() !== saved) { flashItems($(row)); }
+                save();
+            }
+            handle.setPointerCapture(e.originalEvent.pointerId);
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('lostpointercapture', end);
+            window.addEventListener('keydown', key, true);
+        });
+    }
 
     // ── Public entry point ────────────────────────────────────────────────────
 

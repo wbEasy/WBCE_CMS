@@ -3,7 +3,7 @@
  * Flatpickr — WBCE integration setup
  *
  * Include this file instead of include/jscalendar/wb-setup.php.
- * It sets the following variables used by the template (pages_sections.htt)
+ * It sets the following variables used by the template (pages_sections.twig)
  * and by sections.php when formatting stored timestamps for display:
  *
  *   $fp_locale_key  — locale key for flatpickr.l10ns lookup (e.g. 'de', 'default')

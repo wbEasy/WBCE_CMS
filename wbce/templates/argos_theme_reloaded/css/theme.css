@@ -591,50 +591,7 @@ div.no-page-found {
 /*** pages -> modify **************************************************/
 
 /*** page sections ****************************************************/
-#page-sections table {
-    width: 100%;
-}
-
-#page-sections tr {
-    background-color: #f0f0f0;
-}
-
-#page-sections tr:hover {
-    background-color: #d5dde7;
-    cursor: move;
-}
-
-#page-sections td {
-    vertical-align: middle !important;
-    padding: 5px 3px;
-}
-
-#page-sections .sections-list-header td {
-    height: 30px;
-    background-color: #ccc;
-    font-weight: normal;
-}
-
-#page-sections .header-list-type,
-#page-sections .list-type {
-}
-
-#page-sections .list-section-id,
-#page-sections .header-list-section-id {
-    text-align: right;
-    width: 40px;
-    padding-right: 5px;
-}
-
-#page-sections .list-calendar i {
-    cursor: pointer;
-    padding-top: 5px;
-}
-
-#page-sections td select,
-#page-sections td input {
-    margin-bottom: 0 !important;
-}
+/* page sections: templates/theme_fallbacks/css/pages_sections.css */
 
 /*** access -> users **************************************************/
 #user-type {

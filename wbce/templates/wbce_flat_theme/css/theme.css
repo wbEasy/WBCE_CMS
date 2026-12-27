@@ -943,44 +943,7 @@ input.code {
 }
 
 /* page sections */
-#page-sections table {
-    width: 100%;
-}
-
-#page-sections tr {
-    background-color: #f0f0f0;
-}
-
-#page-sections tr:nth-child(odd) {
-    background-color: #ddd;
-}
-
-#page-sections tr:nth-child(odd):hover,
-#page-sections tr:hover {
-    background-color: #d5dde7;
-    cursor: move;
-}
-
-#page-sections td {
-    vertical-align: middle !important;
-    padding: 5px 10px;
-}
-
-#page-sections .sections-list-header td {
-    height: 30px;
-    background-color: #ccc;
-    font-weight: 400;
-}
-
-#page-sections .list-calendar i {
-    cursor: pointer;
-    padding-top: 5px;
-}
-
-#page-sections td select,
-#page-sections td input {
-    margin-bottom: 0 !important;
-}
+/* page sections: templates/theme_fallbacks/css/pages_sections.css */
 
 /* themeboxes */
 .themebox {
@@ -1488,11 +1451,6 @@ form.advanced-options {
     }
 
     div.pages_list {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    #page-sections {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }

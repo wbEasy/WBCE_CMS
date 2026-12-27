@@ -1,0 +1,203 @@
+/*
+ * Manage sections (admin/pages/sections.php, pages_sections.twig).
+ *
+ * Every section is its own grid with the same tracks, so the rows line up like
+ * a table while a row can still be dragged around in one piece. The layout
+ * follows the width of the list, not of the window: the sidebar may be open.
+ */
+
+/* position: jQuery UI must see the element that container-type makes the
+   containing block of the dragged row */
+#page-sections .sec-table {
+    position: relative;
+    container-type: inline-size;
+    --sec-grip: 0px;
+}
+#page-sections .sec-table.has-grip {
+    --sec-grip: 28px;
+}
+
+#page-sections .sec-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#page-sections .sec-row {
+    display: grid;
+    grid-template-columns:
+        var(--sec-grip)
+        minmax(100px, 1.2fr)
+        minmax(105px, 1fr)
+        minmax(100px, 1.4fr)
+        minmax(170px, 1.1fr)
+        minmax(170px, 1.1fr)
+        auto;
+    grid-template-areas: "grip type block name start end meta";
+    align-items: center;
+    column-gap: 8px;
+    margin: 0;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    list-style: none;
+    background-color: #f0f0f0;
+}
+#page-sections .sec-noblocks .sec-row {
+    grid-template-columns:
+        var(--sec-grip)
+        minmax(100px, 1.2fr)
+        minmax(100px, 1.4fr)
+        minmax(170px, 1.1fr)
+        minmax(170px, 1.1fr)
+        auto;
+    grid-template-areas: "grip type name start end meta";
+}
+#page-sections .sec-list .sec-row:nth-child(odd) {
+    background-color: #ddd;
+}
+#page-sections .sec-list .sec-row:hover {
+    background-color: #d5dde7;
+}
+#page-sections .sec-head {
+    min-height: 30px;
+    background-color: #ccc;
+}
+
+#page-sections .sec-row > .jsadmin-drag-handle { grid-area: grip; }
+#page-sections .sec-type  { grid-area: type; font-weight: 600; overflow-wrap: anywhere; }
+#page-sections .sec-head .sec-type { font-weight: 400; }
+#page-sections .sec-block { grid-area: block; }
+#page-sections .sec-name  { grid-area: name; }
+#page-sections .sec-start { grid-area: start; }
+#page-sections .sec-end   { grid-area: end; }
+#page-sections .sec-meta  { grid-area: meta; }
+
+#page-sections .sec-row > div {
+    min-width: 0;
+}
+#page-sections .sec-row select,
+#page-sections .sec-row input[type="text"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+/* flatpickr puts a second, visible input next to the field */
+#page-sections .sec-date {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+#page-sections .sec-date input {
+    flex: 1 1 0;
+}
+#page-sections .sec-date i {
+    flex: none;
+    cursor: pointer;
+}
+
+#page-sections .sec-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+#page-sections .sec-moves {
+    display: flex;
+    justify-content: space-between;
+    width: 42px;
+}
+#page-sections .sec-nomove { width: 18px; }
+#page-sections .sec-delete { width: 20px; text-align: center; }
+#page-sections .sec-id     { width: 36px; text-align: right; }
+
+/* a label per field: for screen readers only while there is a header row */
+#page-sections .sec-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* drag & drop: the row itself follows the pointer, see dragdrop.js */
+#page-sections .sec-list .sec-row.sec-drag {
+    position: relative;
+    z-index: 1;
+    background-color: #f0f4ff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    opacity: 0.95;
+}
+#page-sections .sec-drag .jsadmin-drag-handle { cursor: grabbing; }
+#page-sections .jsadmin-drag-handle:focus-visible {
+    outline: 2px solid #2f6fb5;
+    outline-offset: -1px;
+}
+/* a finger needs more room */
+@media (pointer: coarse) {
+    #page-sections .sec-table.has-grip { --sec-grip: 36px; }
+    #page-sections .sec-row > .jsadmin-drag-handle {
+        width: 36px;
+        height: 36px;
+        line-height: 36px;
+    }
+}
+
+/* ── narrow: two fields per line ─────────────────────────────────────────── */
+@container (max-width: 880px) {
+    #page-sections .sec-head { display: none; }
+
+    #page-sections .sec-row,
+    #page-sections .sec-noblocks .sec-row {
+        grid-template-columns: var(--sec-grip) minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "grip type  meta"
+            "grip block name"
+            "grip start end";
+        align-items: end;
+        row-gap: 8px;
+        padding: 10px 8px;
+    }
+    #page-sections .sec-noblocks .sec-row {
+        grid-template-areas:
+            "grip type  meta"
+            "grip name  name"
+            "grip start end";
+    }
+    #page-sections .sec-row > .jsadmin-drag-handle { align-self: center; }
+    #page-sections .sec-type,
+    #page-sections .sec-meta { align-self: center; }
+
+    #page-sections .sec-label {
+        position: static;
+        display: block;
+        width: auto;
+        height: auto;
+        clip-path: none;
+        margin: 0 0 2px;
+        font-size: 85%;
+    }
+}
+
+/* ── phone: one field per line ───────────────────────────────────────────── */
+@container (max-width: 460px) {
+    #page-sections .sec-row,
+    #page-sections .sec-noblocks .sec-row {
+        grid-template-columns: var(--sec-grip) minmax(0, 1fr) auto;
+        grid-template-areas:
+            "grip type  meta"
+            "grip block block"
+            "grip name  name"
+            "grip start start"
+            "grip end   end";
+    }
+    #page-sections .sec-noblocks .sec-row {
+        grid-template-areas:
+            "grip type  meta"
+            "grip name  name"
+            "grip start start"
+            "grip end   end";
+    }
+}
