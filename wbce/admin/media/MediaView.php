@@ -136,6 +136,7 @@ final class MediaView
             'row'      => $prefs['row'],
             'row_min'  => self::ROW[0],
             'row_max'  => self::ROW[1],
+            'admin'    => $this->library->isAdmin(),
             'js'       => [
                 'browse'   => ADMIN_URL . '/media/browse.php',
                 'page'     => ADMIN_URL . '/media/index.php',
@@ -228,6 +229,8 @@ final class MediaView
                 'replaced' => L_('MEDIA_LIBRARY:REPLACED'),
                 'replaceIt' => L_('MEDIA_LIBRARY:' . (MediaTrash::enabled() ? 'EDIT_TRASH' : 'EDIT_LOST')),
                 'replaceAsk' => MediaTrash::enabled() ? '' : L_('MEDIA_LIBRARY:EDIT_ASK'),
+                'setup'    => L_('MEDIA_LIBRARY:FOLDER_CFG'),
+                'setupSaved' => L_('MEDIA_LIBRARY:FOLDER_CFG_SAVED'),
                 'copyName' => L_('MEDIA_LIBRARY:COPY_NAME'),
                 'noImage'  => L_('MEDIA_LIBRARY:ERR_EDIT'),
                 'noAlpha'  => L_('MEDIA_LIBRARY:NO_ALPHA'),
@@ -295,6 +298,7 @@ final class MediaView
             'crumbs'    => $home === null ? [] : $this->crumbs($state['dir'], $home),
             'module'    => $this->library->moduleOf($state['dir']),
             'private'   => $home === null ? null : $this->privateOf($state['dir']),
+            'hidden'    => $this->hiddenOf($state['dir']),
             'can'       => array_values(array_filter(
                 ['upload', 'create'],
                 fn (string $right): bool => $this->library->may($right, $state['dir'])
@@ -332,6 +336,8 @@ final class MediaView
             'latest' => $sum['latest'] ? DateTimeFormat::format($sum['latest'], 'date') : '–',
             'module' => $this->library->moduleOf($dir),
             'private' => $this->privateOf($dir),
+            'hidden' => $this->hiddenOf($dir),
+            'setup'  => $this->library->maySetUp($dir),
             'zip'    => $this->zips() && $sum['files'] > 0,
         ]];
     }
@@ -486,6 +492,16 @@ final class MediaView
         return null;
     }
 
+    /** @return array{text: string, note: string}|null escape both */
+    private function hiddenOf(string $path): ?array
+    {
+        $by = $this->library->hiddenBy($path);
+        return $by === null ? null : [
+            'text' => $by['folder'] === $path ? L_('MEDIA_LIBRARY:HIDDEN') : L_('MEDIA_LIBRARY:HIDDEN_IN', basename($by['folder'])),
+            'note' => $by['note'],
+        ];
+    }
+
     private function withOwners(array $node): array
     {
         $node['private']  = $this->privateOf($node['path']);
@@ -504,6 +520,9 @@ final class MediaView
         $entry['owned'] = $this->library->moduleOf($entry['path']) !== null;
         if ($entry['kind'] === 'folder') {
             $entry['private'] = $this->privateOf($entry['path']);
+            if ($this->library->maySetUp($entry['path'])) {
+                $entry['can'] = ltrim($entry['can'] . ' folder');
+            }
             $entry['icon']    = $entry['marked'] ? 'box' : ($entry['private']['top'] ?? false ? 'folder-line' : 'folder');
             return $entry;
         }

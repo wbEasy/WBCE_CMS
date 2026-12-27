@@ -89,6 +89,12 @@
 .mt-notice { display: flex; gap: .7rem; align-items: flex-start; margin: 0 0 .8rem; padding: .6rem .8rem; border: 1px solid var(--blue-1); border-radius: var(--r); background: #eaf1f8; color: #2c4a6b; }
 .mt-notice.own { border-color: #8cc4b4; background: #e9f5f1; color: #1f5f4e; }
 .mt-notice i { font-size: 16px; margin-top: 1px; }
+.mt-notice.hid { border-color: var(--border); background: var(--surface3); color: var(--text); }
+.mt .mt-notice p { margin: .15rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.mt-hid { display: flex; gap: .5em; margin: .3rem 0 .6rem; }
+.mt-hid b { display: block; overflow-wrap: anywhere; }
+.mt .hid-eye { flex: none; margin: 0 .3em; color: var(--text-muted); font-size: 12px; }
+:is(.mt-node, .mt-dir, .mt-list tr).hid :is(.nm > *, .th, > i:first-child, > span), .mt-node.hid + ul { opacity: .6; }
 .mt-item { cursor: default; }
 
 .mt-dirs { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: .5rem; margin-bottom: .9rem; }
@@ -251,6 +257,16 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 #mt-same dt { color: var(--text-muted); font-weight: 400; }
 .mt #mt-same label { display: flex; align-items: center; gap: .5rem; margin: 0 0 1rem; font-weight: 400; cursor: pointer; }
 .mt #mt-same label[hidden] { display: none; }
+#mt-folder form { overflow: hidden auto; max-height: calc(100vh - 8rem); }
+.mt #mt-folder [hidden] { display: none; }
+#mt-folder { width: min(480px, calc(100vw - 2rem)); }
+.mt #mt-folder .mt-switch { display: flex; align-items: baseline; gap: .6rem; margin: 0; padding: .3rem 0; font-weight: 400; cursor: pointer; }
+#mt-folder small { display: block; color: var(--text-muted); font-size: 12px; }
+#mt-folder [data-for] { margin: .4rem 0 0 1.6rem; }
+#mt-folder .mt-df { margin-top: 1rem; }
+#mt-folder fieldset { margin: 1rem 0 0; padding: 0; border: 0; }
+#mt-folder legend { display: flex; align-items: center; gap: .5em; width: 100%; margin: 0 0 .5rem; padding: 0 0 .3rem; border: 0; border-bottom: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 600; }
+#mt-folder fieldset p { margin: .6rem 0 .1rem; font-weight: 600; }
 #mt-zip .bad h4 { color: var(--danger); }
 #mt-zip ul { max-height: 30vh; margin: 0; padding: 0; overflow: auto; list-style: none; border: 1px solid var(--border); border-radius: 4px; }
 #mt-zip li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .3rem .6rem; overflow-wrap: anywhere; }

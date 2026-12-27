@@ -642,6 +642,16 @@ the page is left:
   because something disappears: what the step has made goes into the trash.
 - Rights and uses are checked again. There is no redo.
 
+### Hidden folders
+
+Administrators hide a folder with "Folder settings" and leave a note why. They still see it,
+paler and with a crossed-out eye; the note is shown in the folder and in the panel. Nobody else
+finds it. For the file behind this see [MediaLibrary](../../docs/reference/MediaLibrary.md#hidden-folders).
+
+- A folder that contains a hidden one cannot be deleted, renamed or moved by those who do not see it.
+- A copy stays hidden. A ZIP file made from it is an ordinary file that everybody sees.
+- Nobody can hide their own top folder, and a user whose home folder is inside a hidden one keeps it.
+
 ### Replacing a file
 
 If an upload has the name of a file in the folder, a dialog asks: replace, keep both (the new one

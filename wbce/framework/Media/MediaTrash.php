@@ -91,6 +91,7 @@ final class MediaTrash
             'files' => $sum['files'] ?? 1,
             'size'  => $entry['size'] ?? $sum['size'] ?? 0,
             'time'  => time(),
+            'hidden' => $this->library->hiddenBy($path) !== null,
         ];
         $json = json_encode($info);
         if ($json === false || !$this->makeDir($home) || @file_put_contents($home . '/info.json', $json) === false) {
@@ -248,6 +249,7 @@ final class MediaTrash
         }
         $info = json_decode((string) @file_get_contents($this->dir . '/' . $key . '/info.json'), true);
         return is_array($info) && is_string($info['path'] ?? null) && $this->library->mayRestore($info['path'])
+            && (empty($info['hidden']) || $this->library->isAdmin())     // came from a hidden folder
             ? $info + ['kind' => 'file', 'files' => 1, 'size' => 0, 'time' => 0]
             : null;
     }

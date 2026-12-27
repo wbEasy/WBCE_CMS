@@ -183,6 +183,25 @@
         </form>
     </dialog>{% endif %}
 
+    {# hide a folder and say why; the second part is for folders of modules, SuperAdmin only #}
+    {% if admin %}<dialog id="mt-folder" aria-labelledby="mt-folder-title">
+        <div class="mt-dh"><span id="mt-folder-title" data-text="{{ L_('MEDIA_LIBRARY:FOLDER_CFG') }}"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
+        <form class="mt-db" novalidate>
+            <label class="mt-switch"><input type="checkbox" name="hidden"><span>{{ L_('MEDIA_LIBRARY:FOLDER_HIDE') }}<small>{{ L_('MEDIA_LIBRARY:FOLDER_HIDE_HINT') }}</small></span></label>
+            <div data-for="hidden"><label for="mt-folder-note">{{ L_('MEDIA_LIBRARY:FOLDER_NOTE') }}</label>
+                <input type="text" id="mt-folder-note" name="note" maxlength="300" autocomplete="off" placeholder="{{ L_('MEDIA_LIBRARY:FOLDER_NOTE_TIP') }}"></div>
+            <fieldset><legend><i class="mi mi-box"></i><span></span></legend>
+                <label for="mt-folder-label">{{ L_('MEDIA_LIBRARY:FOLDER_LABEL') }}</label>
+                <input type="text" id="mt-folder-label" name="label" maxlength="100" autocomplete="off">
+                <p>{{ L_('MEDIA_LIBRARY:FOLDER_ALLOW') }}</p>
+                {% for right in ['upload', 'rename', 'delete', 'create'] %}<label class="mt-switch"><input type="checkbox" name="allow" value="{{ right }}"><span>{{ L_('MEDIA_LIBRARY:FOLDER_MAY_' ~ right|upper) }}</span></label>{% endfor %}
+                <small>{{ L_('MEDIA_LIBRARY:FOLDER_ALLOW_HINT') }}</small>
+            </fieldset>
+            <p class="bad" role="status"></p>
+            <div class="mt-df"><button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button><button type="submit" class="b primary">{{ L_('TEXT:SAVE') }}</button></div>
+        </form>
+    </dialog>{% endif %}
+
     {# rename, move, copy, delete, find uses: media.js shows the parts it needs #}
     <dialog id="mt-do" aria-labelledby="mt-do-title">
         <div class="mt-dh"><span id="mt-do-title"></span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>

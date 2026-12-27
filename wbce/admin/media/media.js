@@ -256,7 +256,7 @@ function allowed(act, sel = selected()) {
     if (!sel.length || (act === 'rename' && sel.length > 1)) return false;
     if (act === 'copy') return !!$('#mt-tree [data-upload]');
     if (act === 'take') return cfg.pick && (cfg.many ? sel.some(e => !e.dataset.dir) : sel.length === 1 && !sel[0].dataset.dir);
-    if (act === 'edit' || act === 'unzip') return sel.length === 1 && sel[0].dataset.can.split(' ').includes(act);
+    if (act === 'edit' || act === 'unzip' || act === 'folder') return sel.length === 1 && sel[0].dataset.can.split(' ').includes(act);
     if (act === 'zip') return !!cfg.zip && can('upload') && !(sel.length === 1 && 'archive' in sel[0].dataset);
     if (act === 'download') return !!cfg.zip || !sel.some(e => e.dataset.dir);
     const right = act === 'delete' ? 'delete' : 'rename';
@@ -396,6 +396,7 @@ const ACT = {
     },
     'open-unzipped': el => { el.closest('dialog').close(); go(unzipped); },
     fetch:  el => fetchZip([el.dataset.path]),
+    folder: el => setup(el.dataset.path ?? selected()[0].dataset.p),
 };
 
 let framed = false;                           // a click ends every frame; it must not clear the selection
@@ -465,6 +466,7 @@ root.addEventListener('contextmenu', e => {
     const more = [['rename', 'rename', 'F2'], ['move', 'arrow-right'], ['copy', 'copy'], ['zip', 'file-zip'], ['unzip', 'package-export'], ['delete', 'trash', cfg.keyDel]]
         .filter(([act]) => allowed(act, sel)).map(([act, icon, key]) => [act, icon, (cfg.verbs[act] ?? cfg[act]).menu, key]);
     if (more.length) entries.push(null, ...more);
+    if (allowed('folder', sel)) entries.push(null, ['folder', 'settings', cfg.setup]);
     if (!sel.length) {
         if (steps.length) entries.push(['undo', 'arrow-back-up', cfg.undo, steps.at(-1).text], null);
         if (can('upload')) entries.push(...uploads());
@@ -787,6 +789,52 @@ if (config && sessionStorage.getItem('mt-config')) {
     sessionStorage.removeItem('mt-config');
     addEventListener('load', () => toast(cfg.configSaved, 'success', 3000));
 }
+
+/* ── Settings of one folder, for administrators ───────────────────────────── */
+
+const folderForm = $('#mt-folder form');
+let folderWas = null;                         // what the server said; undoing sends it again
+async function setup(path) {
+    const answer = await post({ do: 'folder', items: [path] }).catch(() => ({ ok: false, message: cfg.failed }));
+    if (!answer) return;
+    if (!answer.ok) { toast(answer.message, 'error', 8000); return; }
+    folderWas = answer;
+    const f = folderForm.elements, title = $('#mt-folder-title');
+    title.textContent = `${title.dataset.text}: ${baseName(answer.path)}`;
+    f.hidden.checked = answer.hidden;
+    f.note.value = answer.note;
+    const module = answer.module, part = $('fieldset', folderForm);
+    part.hidden = !module;
+    $('legend span', part).textContent = module?.owner ?? '';
+    f.label.value = module?.label ?? '';
+    $$('[name=allow]', part).forEach(i => { i.checked = !!module?.allow.includes(i.value); });
+    $('.bad', folderForm).textContent = '';
+    drawFolder();
+    $('#mt-folder').showModal();
+}
+const drawFolder = () => { $('[data-for=hidden]', folderForm).hidden = !folderForm.elements.hidden.checked; };
+/** The request for what the dialog says, or for what it was. */
+const folderData = (path, { hidden, note, module }) => ({
+    do: 'setup', items: [path], hidden: hidden ? 1 : 0, note,
+    ...(module && { allow: JSON.stringify(module.allow), label: module.label }),
+});
+folderForm?.addEventListener('change', drawFolder);
+folderForm?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = folderForm.elements, was = folderWas, button = $('[type=submit]', folderForm);
+    const now = folderData(was.path, {
+        hidden: f.hidden.checked, note: f.hidden.checked ? f.note.value.trim() : '',
+        module: was.module && { label: f.label.value.trim(), allow: ['view', ...$$('[name=allow]:checked', folderForm).map(i => i.value)] },
+    });
+    button.disabled = true;
+    const answer = await post(now).catch(() => ({ ok: false, message: cfg.failed }));
+    button.disabled = false;
+    if (answer && !answer.ok) { $('.bad', folderForm).textContent = answer.message; return; }
+    $('#mt-folder').close();
+    if (!answer) return;
+    toast(cfg.setupSaved, 'success', 3000, did(`${cfg.setup}: ${baseName(was.path)}`, { send: folderData(was.path, was) }));
+    refresh();
+});
 
 /* ── Rename, move, copy, delete, find uses ────────────────────────────────── */
 

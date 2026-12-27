@@ -43,6 +43,16 @@ defined('WB_PATH') or die('No direct access');
  *   label = "My Pictures"     ; optional, else the name of the module
  *   full_access = "admin"     ; optional: "superadmin" or "admin", see FULL_ACCESS
  *
+ * Hidden folders: any folder may have these lines, with or without the above.
+ * It is then there for administrators only, with everything in it. This keeps
+ * the lists tidy, it protects nothing: the files still have their addresses.
+ *
+ *   hidden = "true"
+ *   note = "Old photos"       ; optional: why; administrators read it
+ *
+ * Administrators set this with setUp(). "changed" lists the lines that the
+ * SuperAdmin has changed there; claimFolder() leaves them alone.
+ *
  * A module gets its folders with moduleFolder(), which creates and marks them.
  */
 final class MediaLibrary
@@ -94,7 +104,7 @@ final class MediaLibrary
     /** That folder's first part if it starts with a dot (".my_module"), else ''. */
     private string $hidden = '';
 
-    /** @var array<string, ?array> folder => marker found in exactly this folder */
+    /** @var array<string, array> folder => what the marker in exactly this folder says, see infoIn() */
     private array $markers = [];
 
     /**
@@ -322,7 +332,8 @@ final class MediaLibrary
             return null;
         }
         [$media, $parts] = $path;
-        if (!is_file($media . '/' . $parts[0] . '/' . self::MARKER)
+        $marker = $media . '/' . $parts[0] . '/' . self::MARKER;
+        if ((!is_file($marker) || !self::isModules(self::readMarker($marker)))
             && !self::claimFolder($parts[0], $owner, '', $allow, $mediaDir, $fullAccess)) {
             return null;
         }
@@ -333,7 +344,8 @@ final class MediaLibrary
     /**
      * Mark a folder as belonging to a module, or change its marker; creates the
      * folder if needed. For the upgrade of a module that has folders already.
-     * Like moduleFolder() it does not ask for the user's rights.
+     * Like moduleFolder() it does not ask for the user's rights. What was set
+     * with setUp() stays.
      *
      * @param string       $folder  below the media directory, e.g. 'my_module'
      * @param string       $owner   directory name of the module
@@ -359,14 +371,59 @@ final class MediaLibrary
         if (!self::makeDir($dir)) {
             return false;
         }
-        $clean = static fn (string $s): string => trim((string) preg_replace('/[\x00-\x1F"\\\\]+/', ' ', $s));
-        $allow = array_values(array_unique(['view', ...array_intersect($allow, self::RIGHTS)]));
-        $ini   = 'owner = "' . $clean($owner) . "\"\n"
-               . 'allow = "' . implode(', ', $allow) . "\"\n"
-               . ($label !== '' ? 'label = "' . $clean($label) . "\"\n" : '')
-               . ($fullAccess !== '' ? 'full_access = "' . $fullAccess . "\"\n" : '');
+        $ini = ['owner' => $owner, 'allow' => self::allowed($allow)]
+             + ($label !== '' ? ['label' => $label] : [])
+             + ($fullAccess !== '' ? ['full_access' => $fullAccess] : []);
+        $old = is_file($dir . '/' . self::MARKER) ? self::readMarker($dir . '/' . self::MARKER) : [];
+        foreach (array_intersect(self::words($old['changed'] ?? ''), ['allow', 'label']) as $key) {
+            unset($ini[$key]);
+            $ini += array_intersect_key($old, [$key => 1]);
+        }
+        return self::writeMarker($dir, $ini + array_intersect_key($old, ['hidden' => 1, 'note' => 1, 'changed' => 1]));
+    }
 
-        return @file_put_contents($dir . '/' . self::MARKER, $ini, LOCK_EX) !== false;
+    // ── The marker file ─────────────────────────────────────────────────────
+
+    /** @return array<string, string> its lines; [] if it is damaged */
+    private static function readMarker(string $file): array
+    {
+        $ini = @parse_ini_string((string) @file_get_contents($file), false, INI_SCANNER_RAW) ?: [];
+        return array_map('trim', array_filter($ini, 'is_string'));
+    }
+
+    /** @param array<string, string> $ini nothing left: no marker */
+    private static function writeMarker(string $dir, array $ini): bool
+    {
+        $file = $dir . '/' . self::MARKER;
+        if (!$ini) {
+            return !is_file($file) || @unlink($file);
+        }
+        $text = '';
+        foreach ($ini as $key => $value) {
+            $value = trim((string) preg_replace('/[\x00-\x1F"\\\\]+/', ' ', $value));
+            $text .= $key . ' = "' . $value . "\"\n";
+        }
+        return @file_put_contents($file, $text, LOCK_EX) !== false;
+    }
+
+    /**
+     * Whether a marker makes the folder a module's. A damaged one does: it still
+     * has to protect the files. One that only hides the folder does not.
+     */
+    private static function isModules(array $ini): bool
+    {
+        return isset($ini['owner']) || isset($ini['allow']) || !(isset($ini['hidden']) || isset($ini['note']));
+    }
+
+    /** @return list<string> */
+    private static function words(string $list): array
+    {
+        return preg_split('/[\s,\/|]+/', strtolower($list), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    private static function allowed(array $rights): string
+    {
+        return implode(', ', array_unique(['view', ...array_intersect($rights, self::RIGHTS)]));
     }
 
     private static function checkFullAccess(string $value): void
@@ -407,32 +464,138 @@ final class MediaLibrary
             : '';
     }
 
+    /** The module marked in exactly this folder, see moduleOf(). */
     private function markerIn(string $path): ?array
     {
-        if (array_key_exists($path, $this->markers)) {
+        return $this->infoIn($path)['module'];
+    }
+
+    /** @return array{module: ?array, hidden: bool, note: string} what the marker in exactly this folder says */
+    private function infoIn(string $path): array
+    {
+        if (isset($this->markers[$path])) {
             return $this->markers[$path];
         }
         $file = $this->media . ($path === '' ? '' : '/' . $path) . '/' . self::MARKER;
         if ($this->media === '' || $path === '' || !is_file($file)) {
-            return $this->markers[$path] = null;
+            return $this->markers[$path] = ['module' => null, 'hidden' => false, 'note' => ''];
         }
-        // An unreadable or damaged marker still protects the folder.
-        $ini   = @parse_ini_string((string) @file_get_contents($file), false, INI_SCANNER_RAW) ?: [];
-        $text  = static fn (string $key): string => is_string($ini[$key] ?? null) ? trim($ini[$key]) : '';
+        $ini   = self::readMarker($file);
+        $text  = static fn (string $key): string => $ini[$key] ?? '';
         $owner = $text('owner');
-        $allow = preg_split('/[\s,\/|]+/', strtolower($text('allow')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         return $this->markers[$path] = [
-            'owner'  => $owner,
-            'label'  => $text('label') ?: (self::moduleName($owner) ?: ($owner ?: basename($path))),
-            'allow'  => array_values(array_unique(['view', ...array_intersect($allow, self::RIGHTS)])),
-            'full'   => match (strtolower($text('full_access'))) {
-                'superadmin' => $this->role === 'superadmin',
-                'admin'      => $this->role !== '',
-                default      => false,
-            },
-            'folder' => $path,
+            'hidden' => filter_var($text('hidden'), FILTER_VALIDATE_BOOLEAN),
+            'note'   => $text('note'),
+            'module' => !self::isModules($ini) ? null : [
+                'owner'  => $owner,
+                'label'  => $text('label') ?: (self::moduleName($owner) ?: ($owner ?: basename($path))),
+                'allow'  => self::words(self::allowed(self::words($text('allow')))),
+                'full'   => match (strtolower($text('full_access'))) {
+                    'superadmin' => $this->role === 'superadmin',
+                    'admin'      => $this->role !== '',
+                    default      => false,
+                },
+                'folder' => $path,
+            ],
         ];
+    }
+
+    // ── Hidden folders and other settings of a folder ───────────────────────
+
+    /**
+     * The hidden folder a file or folder is in, or is itself; null if there is
+     * none. Only administrators get to such a path at all.
+     *
+     * @return array{folder: string, note: string}|null
+     */
+    public function hiddenBy(string $path): ?array
+    {
+        $top = $this->root === null ? '' : $this->relative($this->root);
+        for ($dir = trim($path, '/'); $dir !== '' && $dir !== $top; $dir = self::parentOf($dir)) {
+            if ($this->infoIn($dir)['hidden']) {
+                return ['folder' => $dir, 'note' => $this->infoIn($dir)['note']];
+            }
+        }
+        return null;
+    }
+
+    /** Whether hidden folders are none for this user; a module sees all of its own. */
+    private function overlooks(): bool
+    {
+        return $this->role === '' && $this->module === '';
+    }
+
+    /** Whether the user may use setUp() with this folder. */
+    public function maySetUp(string $path): bool
+    {
+        $full = $this->absolute($path);
+        return $this->isAdmin() && $full !== null && is_dir($full) && $full !== $this->root && $full !== $this->media;
+    }
+
+    /**
+     * What setUp() can change, for its dialog; null if the user may not.
+     *
+     * @return array{path: string, hidden: bool, note: string, module: ?array}|null
+     *         module: owner, label ('' = its own name) and allow, null if the folder
+     *         is not marked as a module's or the user is not the SuperAdmin
+     */
+    public function setupOf(string $path): ?array
+    {
+        if (!$this->maySetUp($path)) {
+            return null;
+        }
+        $path   = (string) $this->folder($path);
+        $info   = $this->infoIn($path);
+        $module = $this->role === 'superadmin' ? $info['module'] : null;
+        return ['path' => $path, 'hidden' => $info['hidden'], 'note' => $info['note'], 'module' => $module === null ? null : [
+            'owner' => $module['owner'],
+            'label' => self::readMarker($this->media . '/' . $path . '/' . self::MARKER)['label'] ?? '',
+            'allow' => $module['allow'],
+        ]];
+    }
+
+    /**
+     * Hide a folder or show it again; only for administrators. In a module's
+     * folder the SuperAdmin also sets the label and what users may do.
+     *
+     * @param string            $note  why it is hidden; goes when it is shown again
+     * @param list<string>|null $allow null = leave it
+     * @param string|null       $label null = leave it, '' = the name of the module
+     * @throws DomainException
+     */
+    public function setUp(string $path, bool $hidden, string $note = '', ?array $allow = null, ?string $label = null): void
+    {
+        $was = $this->setupOf($path) ?? throw new DomainException('ERR_RIGHTS');
+        $dir = $this->media . '/' . $was['path'];
+        $ini = is_file($dir . '/' . self::MARKER) ? self::readMarker($dir . '/' . self::MARKER) : [];
+        if ($this->markerIn($was['path']) !== null) {
+            $ini += ['owner' => '', 'allow' => 'view'];      // damaged: must go on protecting
+        }
+        if ($was['module'] !== null) {
+            $changed = self::words($ini['changed'] ?? '');
+            $label   = $label === null ? null : mb_substr(trim($label), 0, 100);
+            if ($label !== null && $label !== $was['module']['label']) {
+                $ini['label'] = $label;
+                $changed[]    = 'label';
+            }
+            if ($allow !== null && self::allowed($allow) !== self::allowed($was['module']['allow'])) {
+                $ini['allow'] = self::allowed($allow);
+                $changed[]    = 'allow';
+            }
+            $ini['changed'] = implode(', ', array_unique($changed));
+        }
+        $ini['hidden'] = $hidden ? 'true' : '';
+        $ini['note']   = $hidden ? mb_substr(trim(strtr($note, '"', "'")), 0, 300) : '';
+        foreach (['label', 'changed', 'hidden', 'note'] as $key) {
+            if (($ini[$key] ?? '') === '') {
+                unset($ini[$key]);
+            }
+        }
+        if (!self::writeMarker($dir, $ini)) {
+            throw new DomainException('ERR_WRITE');
+        }
+        $this->markers = [];
     }
 
     // ── Reading ─────────────────────────────────────────────────────────────
@@ -509,6 +672,8 @@ final class MediaLibrary
                     'count'  => $types ? $this->countTypes($item, $types) : iterator_count($this->scan($item)),
                     'module' => $this->moduleOf($entry['path']),
                     'marked' => $this->markerIn($entry['path']) !== null,
+                    'hidden' => $this->infoIn($entry['path'])['hidden'],
+                    'note'   => $this->infoIn($entry['path'])['note'],
                 ];
             } else {
                 $files[] = $entry;
@@ -1046,6 +1211,9 @@ final class MediaLibrary
         if ($this->root === null || preg_match('#(^|/)\.#', $path)) {
             return null;
         }
+        if ($this->overlooks() && $this->hiddenBy($path) !== null) {
+            return null;                             // not the folder above it instead
+        }
         do {
             $path = self::parentOf($path);
             $dir  = $this->resolve($path);
@@ -1122,6 +1290,13 @@ final class MediaLibrary
             }
             $full = $dir . '/' . $name;
             if ($name === self::MARKER) {
+                $here = $this->infoIn($this->relative($dir));
+                if ($here['hidden'] && $this->overlooks()) {
+                    throw new DomainException('ERR_HIDDEN');
+                }
+                if ($here['module'] === null) {
+                    continue;
+                }
                 if ($this->moduleOf($this->relative($dir))['full'] ?? false) {
                     continue;
                 }
@@ -1180,9 +1355,14 @@ final class MediaLibrary
             throw new DomainException('ERR_WRITE');
         }
         change_mode($to);
+        $info = $this->infoIn($this->relative($from));   // hidden stays hidden, but a copy is no module's
+        if ($info['hidden']) {
+            self::writeMarker($to, array_filter(['hidden' => 'true', 'note' => $info['note']]));
+        }
         foreach ($this->scan($from) as $item => $_) {    // only what is listed: no marker
             $this->duplicate($item, $to . '/' . basename($item));
         }
+        $this->markers = [];
     }
 
     /** @internal a file, or a folder with everything in it; follows no links */
@@ -1262,7 +1442,10 @@ final class MediaLibrary
             return null;
         }
         $full = $this->locate($path, $this->media);
-        return $full !== null && ($full === $this->root || str_starts_with($full, $this->root . '/')) ? $full : null;
+        if ($full === null || ($full !== $this->root && !str_starts_with($full, $this->root . '/'))) {
+            return null;
+        }
+        return $this->overlooks() && $this->hiddenBy($this->relative($full)) !== null ? null : $full;
     }
 
     /** Canonical absolute path below $base; null for "..", dot names and missing paths. */
@@ -1296,7 +1479,8 @@ final class MediaLibrary
             $full  = $dir . '/' . $name;
             $isDir = is_dir($full);
             // linked folders could lead out of the media directory or in circles
-            if (!self::isListed($name, $isDir) || ($isDir && is_link($full))) {
+            if (!self::isListed($name, $isDir) || ($isDir && is_link($full))
+                || ($isDir && $this->overlooks() && $this->infoIn($this->relative($full))['hidden'])) {
                 continue;
             }
             yield $full => $isDir;
@@ -1345,6 +1529,8 @@ final class MediaLibrary
             'count'    => $count,
             'module'   => $this->moduleOf($path),
             'marked'   => $this->markerIn($path) !== null,
+            'hidden'   => $dir !== $this->root && $this->infoIn($path)['hidden'],
+            'note'     => $this->infoIn($path)['note'],
             'upload'   => $this->may('upload', $path),
             'create'   => $this->may('create', $path),
             'children' => $children,

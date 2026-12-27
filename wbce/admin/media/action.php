@@ -19,6 +19,8 @@
  *   do=purge   keys[]                                      delete them for good
  *   do=edit    items[] (one), width, height, steps (JSON), format, replace  a changed copy, or with
  *                                                          replace=1 in its place, see MediaEditor
+ *   do=folder  items[] (one)                             its settings, see MediaLibrary::setupOf()
+ *   do=setup   items[] (one), hidden, note, allow (JSON), label  change them; administrators only
  *   do=revert  keys[]                                      undo replacing: give the old files their place back
  *   do=usage   items[]                                     only looks, changes nothing
  *   do=unzip   items[] (one)                               into a new folder next to it; answers with
@@ -241,6 +243,13 @@ try {
             $key = $editor->replace($path, $size, $steps, $trash);
             $thumbs->remove($path);
             return ['paths' => [$path], 'trash' => array_filter([$key])];
+        })(),
+        'folder' => $library->setupOf($items[0] ?? '') ?? throw new DomainException('ERR_RIGHTS'),
+        'setup'  => (static function () use ($library, $items, $text): array {
+            $path  = $items[0] ?? '';
+            $allow = json_decode($text('allow'), true);
+            $library->setUp($path, $text('hidden') === '1', $text('note'), is_array($allow) ? array_filter($allow, 'is_string') : null, isset($_POST['label']) ? $text('label') : null);
+            return ['paths' => [$path]];
         })(),
         'usage'  => $usage(),
         'unzip'  => $needs('zip_unpack') ? $archive->unpack($items[0] ?? '') : [],

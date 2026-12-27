@@ -23,7 +23,9 @@
     {% if folder.private.names|default('') %}<dt>{{ L_('MEDIA_LIBRARY:OWNER') }}</dt><dd>{{ folder.private.names|e }}</dd>{% endif %}
     <dt>{{ L_('MEDIA_LIBRARY:LATEST') }}</dt><dd>{{ folder.latest|e }}</dd>
 </dl>
+{% if folder.hidden %}<p class="mt-hid"><i class="mi mi-eye-off"></i><span>{{ folder.hidden.text|e }}{% if folder.hidden.note %}<b>{{ folder.hidden.note|e }}</b>{% endif %}</span></p>{% endif %}
 {% if folder.module %}<p class="mt-dim mt-owned">{{ L_('MEDIA_LIBRARY:OWNED_BY', folder.module.label|e) }} {{ L_('MEDIA_LIBRARY:OWNED_USES') }}</p>{% elseif folder.path %}<button type="button" class="b wide" data-act="usage" data-path="{{ folder.path|e }}"><i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:FIND_USES') }}</button>{% endif %}
 {% if folder.zip %}<button type="button" class="b wide" data-act="fetch" data-path="{{ folder.path|e }}"><i class="mi mi-download"></i>{{ L_('MEDIA_LIBRARY:DOWNLOAD_ZIP') }}</button>{% endif %}
+{% if folder.setup %}<button type="button" class="b wide" data-act="folder" data-path="{{ folder.path|e }}"><i class="mi mi-settings"></i>{{ L_('MEDIA_LIBRARY:FOLDER_CFG') }}</button>{% endif %}
 <p class="mt-dim">{{ L_('MEDIA_LIBRARY:PICK_ONE') }}</p>
 {% endif %}

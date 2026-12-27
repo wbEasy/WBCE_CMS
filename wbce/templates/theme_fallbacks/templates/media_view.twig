@@ -23,6 +23,9 @@
         {% if private %}
         <div class="mt-notice own"><i class="mi mi-user"></i><div>{{ private.text|e }}</div></div>
         {% endif %}
+        {% if hidden %}
+        <div class="mt-notice hid"><i class="mi mi-eye-off"></i><div>{{ hidden.text|e }}{% if hidden.note %}<p>{{ hidden.note|e }}</p>{% endif %}</div></div>
+        {% endif %}
         {% if empty %}
         <div class="mt-empty">
             {% if filtered %}<i class="mi mi-search"></i>{{ L_('MEDIA_LIBRARY:NOTHING_FOUND') }}<br><button type="button" class="b" data-act="clear-all">{{ L_('MEDIA_LIBRARY:RESET_FILTER') }}</button>
@@ -41,8 +44,8 @@
             </tr></thead>
             <tbody>
                 {% for f in folders %}
-                <tr class="mt-item{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{{ f.owned ? ' data-owned' }}{% if f.private %} title="{{ f.private.text|e }}"{% endif %}>
-                    <td class="nm"><div><span class="th dir"><i class="mi mi-{{ f.icon }}"></i></span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.name|e }}</span></span></div></td>
+                <tr class="mt-item{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}{{ f.hidden ? ' hid' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{{ f.owned ? ' data-owned' }}{% if f.private %} title="{{ f.private.text|e }}"{% endif %}>
+                    <td class="nm"><div><span class="th dir"><i class="mi mi-{{ f.icon }}"></i></span><span class="mt-nm" title="{{ f.name|e }}"><span>{{ f.name|e }}</span></span>{% if f.hidden %}<i class="mi mi-eye-off hid-eye" title="{{ L_('MEDIA_LIBRARY:HIDDEN_SHORT') }}{{ f.note ? ': ' ~ f.note|e : '' }}"></i>{% endif %}</div></td>
                     <td class="opt">{{ L_('MEDIA_LIBRARY:FOLDER') }}</td><td class="opt"></td><td class="r"></td><td class="r opt"></td>
                 </tr>
                 {% endfor %}
@@ -53,7 +56,7 @@
         {% if folders %}
         <div class="mt-dirs">
             {% for f in folders %}
-            <div class="mt-item mt-dir{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{{ f.owned ? ' data-owned' }}{% if f.private %} title="{{ f.private.text|e }}"{% endif %}><i class="mi mi-{{ f.icon }}"></i><span{% if not f.private %} title="{{ f.name|e }}"{% endif %}>{{ f.name|e }}</span><small>{{ f.count }}</small></div>
+            <div class="mt-item mt-dir{{ f.module ? ' mod' : (f.private ? ' own' : '') }}{{ types and not f.count ? ' none' : '' }}{{ f.hidden ? ' hid' : '' }}" draggable="true" data-p="{{ f.path|e }}" data-can="{{ f.can }}" data-dir="1"{{ f.owned ? ' data-owned' }}{% if f.private %} title="{{ f.private.text|e }}"{% endif %}><i class="mi mi-{{ f.icon }}"></i><span{% if not f.private %} title="{{ f.name|e }}"{% endif %}>{{ f.name|e }}</span>{% if f.hidden %}<i class="mi mi-eye-off hid-eye" title="{{ L_('MEDIA_LIBRARY:HIDDEN_SHORT') }}{{ f.note ? ': ' ~ f.note|e : '' }}"></i>{% endif %}<small>{{ f.count }}</small></div>
             {% endfor %}
         </div>
         {% endif %}
