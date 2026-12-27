@@ -609,14 +609,18 @@ function toggleTime(on = $('#mt-time').hidden) {
         .then(bindTime);
 }
 function bindTime() {
-    const hist = $('#mt-hist'), from = $('#mt-from'), to = $('#mt-to');
+    const hist = $('#mt-hist'), from = $('#mt-from'), to = $('#mt-to'), every = $('#mt-time-all');
     if (!hist) return;
     const bars = [...hist.children];
-    const paint = (a, b) => bars.forEach(i => i.classList.toggle('in', !!(a || b) && (!b || i.dataset.from <= b) && (!a || i.dataset.to >= a)));
+    const paint = (a, b) => {
+        every.disabled = !a && !b;
+        bars.forEach(i => i.classList.toggle('in', !!(a || b) && (!b || i.dataset.from <= b) && (!a || i.dataset.to >= a)));
+    };
     const apply = (a, b) => { from.value = a; to.value = b; paint(a, b); set({ from: a, to: b }); };
     from.value = field.from.value; to.value = field.to.value; paint(from.value, to.value);
 
     from.onchange = to.onchange = () => apply(from.value, to.value);
+    every.onclick = () => apply('', '');
     $$('[data-days]', $('#mt-time')).forEach(b => b.onclick = () => {
         const d = new Date();
         apply(b.dataset.days === 'year' ? d.getFullYear() + '-01-01' : isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() - b.dataset.days)), '');
