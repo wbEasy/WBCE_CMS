@@ -195,7 +195,8 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt-types p { margin: .3rem 0 0; color: var(--text-muted); font-size: 12px; }
 /* no file of the chosen types in there */
 .mt-item.none > *, .mt-node.none > * { opacity: .5; }
-.mt-menu { position: fixed; z-index: 5000; min-width: 200px; padding: .3rem; }
+/* over a fixed footer of the backend theme */
+.mt-menu { position: fixed; z-index: 10001; min-width: 200px; padding: .3rem; }
 .mt .mt-menu button { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .38rem .6rem; text-align: left; }
 .mt .mt-menu button:hover, .mt .mt-menu button:focus-visible { background: var(--surface3); }
 .mt-menu span { flex: 1; }
@@ -236,7 +237,7 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt .mt-db textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s); }
 
 /* in the backend's notice, outside of the library */
-.toast .mt-undo { margin: 0 22px 0 12px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; font: inherit; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.toast .mt-undo { min-width: 0; margin: 0 22px 0 12px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; font: inherit; font-weight: 600; line-height: 1.4; text-transform: none; cursor: pointer; }
 .toast .mt-undo:hover { background: rgba(0, 0, 0, .08); }
 
 /* where a file is used */
@@ -274,7 +275,7 @@ table.mt-list { width: 100%; margin: 0; border-collapse: collapse; }
 .mt-ghost { position: fixed; top: -99px; padding: 6px 12px; border-radius: 4px; background: #3168a0; color: #fff; font: 600 13px var(--font-ui); }
 .mt-item.new { animation: mt-new 2.5s ease-out; }
 @keyframes mt-new { 0%, 40% { background: var(--success-bg); box-shadow: 0 0 0 2px var(--success); } }
-.mt-up { position: fixed; right: 20px; bottom: 20px; z-index: 3500; width: 330px; max-width: calc(100vw - 40px); overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); box-shadow: 0 8px 28px rgba(20, 30, 45, .25); }
+.mt-up { position: fixed; right: 20px; bottom: 20px; z-index: 10000; width: 330px; max-width: calc(100vw - 40px); overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); box-shadow: 0 8px 28px rgba(20, 30, 45, .25); }
 .mt-up header { display: flex; align-items: center; padding: .45rem .4rem .45rem .8rem; background: var(--surface3); font-weight: 600; }
 .mt-up header span { flex: 1; }
 .mt .mt-up header button { width: 26px; height: 26px; font-size: 16px; }

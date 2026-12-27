@@ -12,10 +12,12 @@
 
 /* the backend theme colours every <button>; start neutral here */
 .mt button {
-    margin: 0; padding: 0; min-height: 0; border: 0; background: none; color: inherit; box-shadow: none;
-    font: inherit; line-height: inherit; cursor: pointer; border-radius: var(--r);
+    margin: 0; padding: 0; min-width: 0; min-height: 0; border: 0; background: none; color: inherit; box-shadow: none;
+    font: inherit; line-height: inherit; letter-spacing: inherit; text-transform: none; cursor: pointer; border-radius: var(--r);
 }
-.mt a { color: inherit; text-decoration: none; }
+.mt button:hover { opacity: 1; }
+.mt a { color: inherit; font-family: inherit; }
+.mt a, .mt a:hover { text-decoration: none; }
 .mt button:disabled { opacity: .42; cursor: not-allowed; }
 .mt :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mt label { margin: 0; }

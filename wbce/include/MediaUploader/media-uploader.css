@@ -8,6 +8,8 @@
 
 .wmu { box-sizing: border-box; margin: .5rem 0; text-align: left; }
 .wmu *, .wmu *::before { box-sizing: border-box; }
+/* backend themes give every button a smallest width */
+.wmu button { min-width: 0; }
 .wmu-label { margin: 0 0 .4rem; font-weight: 600; }
 
 .wmu ul { list-style: none; margin: 0; padding: 0; }

@@ -23,6 +23,9 @@
     min-width: 0;
 }
 
+/* backend themes give every button a smallest width and a margin */
+.wmp-row button { min-width: 0; margin: 0; }
+
 .wmp-tools {
     display: flex;
     align-items: center;
@@ -167,7 +170,10 @@
     top: 12px;
     right: 16px;
     width: 36px;
+    min-width: 0;
     height: 36px;
+    margin: 0;
+    padding: 0;
     border: 0;
     border-radius: 50%;
     background: rgba(255, 255, 255, .9);
