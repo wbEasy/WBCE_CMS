@@ -224,6 +224,11 @@ final class MediaView
                 'editing'  => L_('MEDIA_LIBRARY:EDIT_X'),
                 'noChange' => L_('MEDIA_LIBRARY:NO_CHANGE'),
                 'saved'    => L_('MEDIA_LIBRARY:COPY_SAVED'),
+                'askReplace' => MediaConfig::get('ask_replace'),
+                'replaced' => L_('MEDIA_LIBRARY:REPLACED'),
+                'replaceIt' => L_('MEDIA_LIBRARY:' . (MediaTrash::enabled() ? 'EDIT_TRASH' : 'EDIT_LOST')),
+                'replaceAsk' => MediaTrash::enabled() ? '' : L_('MEDIA_LIBRARY:EDIT_ASK'),
+                'copyName' => L_('MEDIA_LIBRARY:COPY_NAME'),
                 'noImage'  => L_('MEDIA_LIBRARY:ERR_EDIT'),
                 'noAlpha'  => L_('MEDIA_LIBRARY:NO_ALPHA'),
                 'verbs'    => array_map(static fn (string $do): array => [
@@ -504,7 +509,7 @@ final class MediaView
         }
         $size   = $this->library->dimensions($entry);
         if ($size && $this->editor->canEdit($entry)) {
-            $entry['can'] = ltrim($entry['can'] . ' edit');
+            $entry['can'] = ltrim($entry['can'] . ' edit' . ($this->library->mayReplace($entry['path']) ? ' replace' : ''));
         }
         if (MediaConfig::allows('zip_unpack', $this->library->isAdmin()) && $this->archive->mayUnpack($entry)) {
             $entry['can'] = ltrim($entry['can'] . ' unzip');

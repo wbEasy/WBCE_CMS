@@ -154,6 +154,9 @@
                 <label class="mt-days"><span>{{ L_('MEDIA_LIBRARY:CFG_DAYS') }}</span><input type="number" name="trash_days" min="0" max="3650" step="1" value="{{ config.trash_days }}"><small>{{ L_('MEDIA_LIBRARY:CFG_DAYS_HINT') }}</small></label>
                 <p class="mt-warn" id="mt-config-off" role="status" data-text="{{ L_('MEDIA_LIBRARY:CFG_TRASH_OFF')|e }}"></p>
             </fieldset>
+            <fieldset><legend><i class="mi mi-upload"></i>{{ L_('MEDIA_LIBRARY:UPLOAD') }}</legend>
+                {{ _self.switch('ask_replace', config.ask_replace, L_('MEDIA_LIBRARY:CFG_ASK'), L_('MEDIA_LIBRARY:CFG_ASK_HINT')) }}
+            </fieldset>
             {% set rights = (can_fetch ? {'fetch_url': 'CFG_FETCH'} : {})|merge(can_zip ? {'zip_create': 'CFG_ZIP_CREATE', 'zip_unpack': 'CFG_ZIP_UNPACK'} : {}) %}
             {% if rights %}<table class="mt-allow">
                 <tr><th scope="col"><i class="mi mi-lock-open"></i>{{ L_('MEDIA_LIBRARY:CFG_ALLOW') }}</th><th scope="col">{{ L_('MEDIA_LIBRARY:CFG_ADMINS') }}</th><th scope="col">{{ L_('MEDIA_LIBRARY:CFG_OTHERS') }}</th></tr>
@@ -201,6 +204,23 @@
             </div>
         </form>
         <template><div class="mt-use run"><header><span class="cp-spinner"></span>{{ L_('MEDIA_LIBRARY:SEARCHING') }}</header></div></template>
+    </dialog>
+
+    {# an upload has the name of a file that is there already #}
+    <dialog id="mt-same" aria-labelledby="mt-same-title">
+        <div class="mt-dh"><span id="mt-same-title">{{ L_('MEDIA_LIBRARY:SAME_TITLE') }}</span><button type="button" data-act="close" aria-label="{{ L_('TEXT:CLOSE') }}"><i class="mi mi-x"></i></button></div>
+        <div class="mt-db">
+            <p>{{ L_('MEDIA_LIBRARY:SAME_TEXT') }}</p>
+            <p><b></b></p>
+            <dl><dt>{{ L_('MEDIA_LIBRARY:SAME_OLD') }}</dt><dd></dd><dt>{{ L_('MEDIA_LIBRARY:SAME_NEW') }}</dt><dd></dd></dl>
+            <p>{{ L_('MEDIA_LIBRARY:' ~ (trash ? 'SAME_TRASH' : 'SAME_LOST')) }}</p>
+            <label><input type="checkbox"><span data-text="{{ L_('MEDIA_LIBRARY:SAME_ALL')|e }}"></span></label>
+            <div class="mt-df">
+                <button type="button" class="b" data-same="skip">{{ L_('MEDIA_LIBRARY:SAME_SKIP') }}</button>
+                <button type="button" class="b" data-same="keep">{{ L_('MEDIA_LIBRARY:SAME_KEEP') }}</button>
+                <button type="button" class="b primary" data-same="replace">{{ L_('MEDIA_LIBRARY:SAME_REPLACE') }}</button>
+            </div>
+        </div>
     </dialog>
 
     {# what was unpacked from a ZIP and what was not: media.js fills it #}

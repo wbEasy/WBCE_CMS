@@ -694,8 +694,34 @@ final class MediaLibrary
     }
 
     /**
-     * Put a file in the place of another one, which is lost. The path stays, so
-     * nothing that uses the file has to change.
+     * Whether the user may put another file in the place of this one: as with
+     * deleting and uploading it again. Not if the file has an original beside it
+     * (originalPath()), which would no longer belong to it.
+     */
+    public function mayReplace(string $path): bool
+    {
+        $entry = $this->file($path);
+        return $entry !== null
+            && $this->mayChange('delete', $entry['path'])
+            && $this->may('upload', self::parentOf($entry['path']))
+            && $this->absolute(self::originalPath($entry['path'])) === null;
+    }
+
+    /**
+     * The file that has the name an upload would get, null if it is free.
+     *
+     * @throws DomainException as with checkUpload()
+     */
+    public function namesake(string $folder, string $name): ?array
+    {
+        $dir = $this->relative($this->writable('upload', $folder));
+        return $this->file(ltrim($dir . '/' . self::cleanName($name), '/'));
+    }
+
+    /**
+     * Put a file in the place of another one, which is lost (with a way back:
+     * MediaTrash::replace()). The path stays, so nothing that uses the file has
+     * to change.
      *
      * @param string $source absolute path of the new file; it is moved
      * @throws DomainException
@@ -932,12 +958,18 @@ final class MediaLibrary
      *
      * @internal for MediaTrash
      * @param string $target absolute path that does not exist yet
+     * @param bool   $copy   leave it where it is, too
      * @throws DomainException
      */
-    public function release(string $path, string $target): void
+    public function release(string $path, string $target, bool $copy = false): void
     {
         $full = $this->changeable('delete', $path);
-        $this->transfer($full, $target);
+        if (!$copy) {
+            $this->transfer($full, $target);
+        } elseif (!self::copyTree($full, $target)) {
+            self::eraseTree($target);
+            throw new DomainException('ERR_WRITE');
+        }
     }
 
     /**

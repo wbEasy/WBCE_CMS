@@ -21,8 +21,8 @@ defined('WB_PATH') or die('No direct access');
  * Light image editing for the media library: turn, mirror, crop, resize, a few
  * effects, and convert to another format.
  *
- * The original is never touched. All steps together make one copy in the same
- * folder, named after its size: foto.jpg becomes foto-800x600.jpg.
+ * saveCopy() leaves the original alone. All steps together make one copy in the
+ * same folder, named after its size: foto.jpg becomes foto-800x600.jpg.
  *
  *   $editor->saveCopy('bilder/foto.jpg', [4000, 3000], [
  *       ['turn', 90],                     // clockwise: 90, 180, 270
@@ -36,6 +36,9 @@ defined('WB_PATH') or die('No direct access');
  *       ['sepia'],                        // or desaturate (black and white), sketch
  *   ]);
  *   $editor->saveCopy('bilder/foto.png', [4000, 3000], [], 'webp');   // foto.webp
+ *
+ * replace() takes the same steps and puts the result in the place of the image;
+ * the old one goes into the trash.
  *
  * saveOver() is for images that have to keep their name: it does the steps with
  * foto__original.jpg and saves the result as foto.jpg.
@@ -131,11 +134,44 @@ final class MediaEditor
      */
     public function saveCopy(string $path, array $size, array $steps, ?string $format = null): string
     {
+        return $this->render($path, $size, $steps, $format, function (array $entry, int $w, int $h, string $ext, string $part) use ($size, $steps): string {
+            // foto-800x600.jpg shrunk again is foto-400x300.jpg
+            $stem = (string) preg_replace('/(?<=.)-' . $size[0] . 'x' . $size[1] . '$/', '', $entry['stem']);
+            $name = ($steps ? $stem . '-' . $w . 'x' . $h : $entry['stem']) . '.' . $ext;
+            return $this->library->addFile(self::folderOf($entry), $name, $part);
+        });
+    }
+
+    /**
+     * Do the steps with the image and put the result in its place. Name and
+     * format stay, so nothing that uses it has to change.
+     *
+     * @param array{0: int, 1: int} $size as with saveCopy()
+     * @param MediaTrash $trash where the image goes as it was
+     * @return string its key there, '' while the trash is off: then it is lost
+     * @throws DomainException message = key of MEDIA_LIBRARY
+     */
+    public function replace(string $path, array $size, array $steps, MediaTrash $trash): string
+    {
+        if (!$this->library->mayReplace($path)) {
+            throw new DomainException($this->library->file($path) === null ? 'ERR_GONE' : 'ERR_RIGHTS');
+        }
+        return $this->render($path, $size, $steps, null, static fn (array $entry, int $w, int $h, string $ext, string $part): string
+            => $trash->replace($entry['path'], $part));
+    }
+
+    /**
+     * Do the steps, and let $save put the file away.
+     *
+     * @param callable(array, int, int, string, string): string $save gets the entry of
+     *        the image, width, height and ending of the result, and its file, to be moved
+     */
+    private function render(string $path, array $size, array $steps, ?string $format, callable $save): string
+    {
         $entry = $this->library->file($path);
         if ($entry === null) {
             throw new DomainException('ERR_GONE');
         }
-        $folder = str_contains($entry['path'], '/') ? dirname($entry['path']) : '';
         if ($format !== null && !isset(self::FORMATS[$format])) {
             throw new DomainException('ERR_FORMAT');
         }
@@ -143,7 +179,7 @@ final class MediaEditor
             $format = null;
         }
         $ext = $format ?? $entry['ext'];
-        $this->library->checkUpload($folder, $entry['stem'] . '.' . $ext);
+        $this->library->checkUpload(self::folderOf($entry), $entry['stem'] . '.' . $ext);
         if (!$this->canEdit($entry) || $this->library->dimensions($entry) !== $size) {
             throw new DomainException('ERR_EDIT');
         }
@@ -153,9 +189,6 @@ final class MediaEditor
         if (!self::makeRoom($source, $most)) {
             throw new DomainException('ERR_TOO_LARGE');
         }
-        // foto-800x600.jpg shrunk again is foto-400x300.jpg
-        $stem = (string) preg_replace('/(?<=.)-' . $size[0] . 'x' . $size[1] . '$/', '', $entry['stem']);
-        $name = ($steps ? $stem . '-' . $width . 'x' . $height : $entry['stem']) . '.' . $ext;
 
         require_once WB_PATH . '/include/claviska/SimpleImage.php';
         $part = self::partFile();
@@ -166,7 +199,7 @@ final class MediaEditor
             if (!self::write($image, $part, $type) && ($format !== null || !is_file($part))) {
                 throw new DomainException($format !== null ? 'ERR_FORMAT' : 'ERR_EDIT');
             }
-            return $this->library->addFile($folder, $name, $part);
+            return $save($entry, $width, $height, $ext, $part);
         } catch (DomainException $e) {
             throw $e;
         } catch (Throwable) {
@@ -176,6 +209,11 @@ final class MediaEditor
                 @unlink($part);
             }
         }
+    }
+
+    private static function folderOf(array $entry): string
+    {
+        return str_contains($entry['path'], '/') ? dirname($entry['path']) : '';
     }
 
     /**

@@ -98,7 +98,9 @@
                 <button type="button" data-zoom="1.25" aria-label="{{ L_('MEDIA_LIBRARY:ZOOM_IN') }}"><i class="mi mi-zoom-in"></i></button>
             </span>
             <button type="button" class="b" data-act="close">{{ L_('TEXT:CANCEL') }}</button>
-            <button type="submit" class="b primary">{{ over|default(false) ? L_('TEXT:SAVE') : L_('MEDIA_LIBRARY:SAVE_COPY') }}</button>
+            {% if over|default(false) %}<button type="submit" class="b primary">{{ L_('TEXT:SAVE') }}</button>
+            {% else %}<button type="submit" class="b">{{ L_('MEDIA_LIBRARY:SAVE_COPY') }}</button>
+            <button type="submit" class="b primary" data-replace>{{ L_('TEXT:SAVE') }}</button>{% endif %}
         </div>
     </form>
 </dialog>

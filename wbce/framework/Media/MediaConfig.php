@@ -41,6 +41,7 @@ final class MediaConfig
     private const DEFAULTS = [
         'trash'         => true,            // off: files are deleted at once, nothing can be undone
         'trash_days'    => 30,              // until a file is deleted for good; 0 = until someone empties the trash
+        'ask_replace'   => true,            // off: an upload replaces a file with the same name without asking
         'fetch_url'     => self::EVERYONE,  // fetch files from internet addresses
         'zip_create'    => self::EVERYONE,  // create ZIP archives, download as ZIP
         'zip_unpack'    => self::EVERYONE,  // unpack ZIP archives

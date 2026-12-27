@@ -67,11 +67,15 @@ final class MediaUpload
      * @param (callable(string): string)|null $prepare gets the complete file before
      *               it goes into the media directory, may change it and returns
      *               the name to save it under
-     * @return array{path: ?string, offset: int} path once the file is complete,
-     *               before that the position the next piece has to start at
+     * @param ?MediaTrash $replace put the file in the place of one with the same
+     *               name, if the user may do that; the old one goes into this trash.
+     *               Without it the new file gets a number.
+     * @return array{path: ?string, offset: int, replaced?: true, trash?: string}
+     *               path once the file is complete, before that the position the next
+     *               piece has to start at; trash: key of the file that was replaced
      * @throws DomainException message = key of MEDIA_LIBRARY
      */
-    public function receive(string $id, string $folder, string $name, int $offset, int $total, array $piece, ?callable $prepare = null): array
+    public function receive(string $id, string $folder, string $name, int $offset, int $total, array $piece, ?callable $prepare = null, ?MediaTrash $replace = null): array
     {
         $this->library->checkUpload($folder, $name);
         $tmp = $piece['tmp_name'] ?? null;
@@ -124,6 +128,10 @@ final class MediaUpload
         try {
             if ($prepare !== null) {
                 $name = $prepare($part);
+            }
+            $old = $replace === null ? null : $this->library->namesake($folder, $name);
+            if ($old !== null && $this->library->mayReplace($old['path'])) {
+                return ['path' => $old['path'], 'offset' => $have, 'replaced' => true, 'trash' => $replace->replace($old['path'], $part)];
             }
             return ['path' => $this->library->addFile($folder, $name, $part), 'offset' => $have];
         } finally {

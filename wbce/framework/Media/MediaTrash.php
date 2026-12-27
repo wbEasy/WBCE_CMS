@@ -24,6 +24,8 @@ defined('WB_PATH') or die('No direct access');
  *   $trash = new MediaTrash($library, session_id());
  *   $id    = $trash->put('bilder/foto.jpg');
  *   $path  = $trash->restore($id);
+ *   $id    = $trash->replace('bilder/foto.jpg', $file);   // the old foto.jpg is kept
+ *   $path  = $trash->revert($id);                         // and is foto.jpg again
  *
  * One folder per item in var/media_trash/, which the web server does not hand
  * out: "item" (the file or folder, without its name) and "info.json" (where it
@@ -69,10 +71,11 @@ final class MediaTrash
     /**
      * Move a file or folder into the trash. Does not look for uses.
      *
+     * @param bool $copy leave it where it is, and put only a copy into the trash
      * @return string its key
      * @throws DomainException message = key of MEDIA_LIBRARY
      */
-    public function put(string $path): string
+    public function put(string $path, bool $copy = false): string
     {
         $entry = $this->library->file($path);
         $sum   = $entry === null ? $this->library->summary($path) : null;
@@ -95,7 +98,7 @@ final class MediaTrash
             throw new DomainException('ERR_TRASH');
         }
         try {
-            $this->library->release($path, $home . '/item');
+            $this->library->release($path, $home . '/item', $copy);
         } catch (DomainException $e) {
             if (!file_exists($home . '/item')) {
                 self::erase($home);
@@ -120,6 +123,47 @@ final class MediaTrash
         $path = $this->library->admit($this->dir . '/' . $key . '/item', $info['path']);
         self::erase($this->dir . '/' . $key);
         return $path;
+    }
+
+    /**
+     * Put a file in the place of another one and keep the old one, if the trash
+     * is on. The path stays, so uses need not be looked for.
+     *
+     * @param string $source absolute path of the new file; it is moved
+     * @return string the key of the old one, '' if it is lost
+     * @throws DomainException
+     */
+    public function replace(string $path, string $source): string
+    {
+        if (!$this->library->mayReplace($path)) {
+            throw new DomainException('ERR_RIGHTS');
+        }
+        $key = self::enabled() ? $this->put($path, true) : '';
+        try {
+            $this->library->replaceFile($path, $source);
+        } catch (DomainException $e) {
+            $key === '' || self::erase($this->dir . '/' . $key);
+            throw $e;
+        }
+        return $key;
+    }
+
+    /**
+     * Undo replace(): the old file gets its place again, the one that is there
+     * now goes into the trash.
+     *
+     * @throws DomainException
+     */
+    public function revert(string $key): string
+    {
+        $info = $this->info($key);
+        if ($info === null || $info['kind'] === 'folder') {
+            throw new DomainException('ERR_GONE');
+        }
+        if ($this->library->file($info['path']) !== null) {
+            $this->put($info['path']);
+        }
+        return $this->restore($key);
     }
 
     /**

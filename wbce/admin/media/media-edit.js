@@ -9,6 +9,9 @@
  *   const open = WbceMediaEditor(dialog, cfg, save);
  *   open('bilder/foto.jpg', url);
  *
+ * With {replace: true} as the third argument "Save" puts the result in the place of the
+ * image, and data.replace is 1. Else only a copy can be saved.
+ *
  * With cfg.over the result takes the place of the image instead (upload field,
  * include/MediaUploader): name and format stay, and url is that of the original. What the
  * field makes of the image comes as the third argument, {width, height, crop}; 0 = any.
@@ -24,6 +27,7 @@ const LARGER = 2, PIXELS = 24e6;               // enlarging: as MediaEditor::ENL
 const QUICK = 800;                            // the same while something is blurred: that takes long
 const $ = s => dialog.querySelector(s);
 const canvas = $('canvas'), frame = $('.mt-crop'), stage = $('.mt-stage'), ok = $('[type=submit]');
+const okOver = $('[data-replace]');               // "Save" beside "Save as copy"
 const inW = $('#mt-edit-w'), inH = $('#mt-edit-h'), out = $('.mt-out'), say = $('.mt-say');
 
 const inFx = $('#mt-fx'), inN = $('#mt-fx-n'), fxs = $('.mt-fxs');
@@ -36,6 +40,7 @@ const joined = new WeakSet();                 // "size" steps that belong to the
 // crop and fx: shown, but not a step yet; at most one of them at a time.
 // crop.to: {w, h, value}, the fixed size it will get
 let file, image = null, steps = [], format = '', crop = null, fx = null, ratio = 0, busy = false;
+let sure = false;                             // "Save" was clicked once, while the trash is off
 let locked = false, shape = null, most = '';   // proportions kept; those of a distorted image; the limit that was hit
 let area = {};                                // with cfg.over: {width, height, crop}
 let zoom = 0, detail = PREVIEW, sharper = 0, pinch = null, shown = '';
@@ -286,12 +291,21 @@ function info() {
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     });
     const ext = format ? '.' + format : file.ext;
-    out.children[0].textContent = changed && !cfg.over ? `${file.stem}-${ow}x${oh}${ext}` : changed || format ? file.name + ext : cfg.noChange;
+    const copy = (changed ? `${file.stem}-${ow}x${oh}` : file.name) + ext, over = cfg.over || replaces();
+    out.children[0].textContent = !(changed || format) ? cfg.noChange : over ? file.name + ext : copy;
     const [fw, fh] = fitted([ow, oh]);
-    out.children[1].textContent = `${ow} × ${oh} px` + (fw !== ow || fh !== oh ? ` → ${fw} × ${fh} px` : '');
+    out.children[1].textContent = `${ow} × ${oh} px` + (fw !== ow || fh !== oh ? ` → ${fw} × ${fh} px` : '')
+        + (changed && replaces() ? '\n' + cfg.copyName.replace('%s', () => copy) : '');
     $('[data-do=undo]').disabled = !(changed || fx);
     ok.disabled = busy || !(changed || format || cfg.over);      // unchanged: the original again
+    if (okOver) {
+        okOver.hidden = !replaces();
+        okOver.disabled = busy || !changed;
+        ok.classList.toggle('primary', !replaces());
+    }
 }
+/** Whether "Save" can replace the image; another format is always another file. */
+const replaces = () => !!okOver && !!area.replace && !format;
 /** The fixed sizes; those that would need more than twice the pixels cannot be chosen. */
 function showCuts(size) {
     if (!inCut) return;
@@ -334,7 +348,8 @@ function showFx() {
     inN.min = min; inN.max = max; inN.value = n;
     fxs.querySelector('output').textContent = fx[0] === 'blur' ? n : (min < 0 && n > 0 ? '+' : '') + n + ' %';
 }
-function tell(text = say.dataset.text, bad = false) {
+function tell(text = image && replaces() ? cfg.replaceIt : say.dataset.text, bad = false) {
+    sure = false;
     say.textContent = text;
     say.classList.toggle('bad', bad);
 }
@@ -559,12 +574,19 @@ frame.addEventListener('keydown', e => {
 
 $('form').addEventListener('submit', async e => {
     e.preventDefault();
-    if (ok.disabled) return;
+    const over = !!okOver && e.submitter === okOver;
+    if ((over ? okOver : ok).disabled) return;
+    if (over && cfg.replaceAsk && !sure) {
+        tell(cfg.replaceAsk, true);
+        sure = true;
+        return;
+    }
     const mine = file, [width, height] = measure([]);
     busy = ok.disabled = true;
+    if (okOver) okOver.disabled = true;
     tell();
     stage.classList.add('run');
-    const answer = await save(file.path, { width, height, steps: JSON.stringify(all()), format });
+    const answer = await save(file.path, { width, height, steps: JSON.stringify(all()), format, ...(over && { replace: 1 }) });
     if (file !== mine) return;                // closed and another image opened
     busy = false;
     stage.classList.remove('run');
@@ -594,6 +616,7 @@ return async (path, url, wanted = {}) => {
     $('#mt-edit-title').textContent = cfg.editing.replace('%s', () => name);
     showFx();
     frame.hidden = true; ok.disabled = true;
+    if (okOver) { okOver.hidden = !area.replace; okOver.disabled = true; ok.classList.toggle('primary', !area.replace); }
     canvas.width = canvas.height = 0;
     tell();
     stage.classList.add('run');
@@ -605,6 +628,7 @@ return async (path, url, wanted = {}) => {
     stage.classList.remove('run');
     if (!loaded) return tell(cfg.noImage, true);
     image = img;
+    tell();
     // foto-800x600.jpg shrunk again is foto-400x300.jpg
     const old = `-${img.naturalWidth}x${img.naturalHeight}`;
     if (file.stem.endsWith(old) && file.stem !== old) file.stem = file.stem.slice(0, -old.length);

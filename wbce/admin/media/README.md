@@ -598,6 +598,7 @@ picker. They apply to all users and are one JSON object in `{TP}settings`, `medi
 |-----------------|---------------------|----------------------------------------------------------------------------|
 | `trash`         | `true`              | `false`: files are deleted at once, **and nothing can be undone**          |
 | `trash_days`    | `30`                | days until something is deleted for good; `0` = until the trash is emptied |
+| `ask_replace`   | `true`              | `false`: an upload replaces a file with the same name without asking       |
 | `fetch_url`     | both groups: `true` | who may fetch files from internet addresses                                |
 | `zip_create`    | both groups: `true` | who may create ZIP archives, to keep or to download                        |
 | `zip_unpack`    | both groups: `true` | who may unpack ZIP files; without it they are only stored                  |
@@ -635,9 +636,30 @@ Undo is a button in the notice, Ctrl+Z or the menu on the empty area; up to 20 s
 the page is left:
 
 - **Delete, move, rename** are taken back without a question. Nothing is lost by it.
+- **Replace** (upload, edited image) is taken back without a question: the old file gets its place
+  again, the new one goes into the trash.
 - **Copy, new folder, edited copy, ZIP, unpack, upload** are taken back after a question,
   because something disappears: what the step has made goes into the trash.
 - Rights and uses are checked again. There is no redo.
+
+### Replacing a file
+
+If an upload has the name of a file in the folder, a dialog asks: replace, keep both (the new one
+gets a number) or skip, for one file or for all. The setting `ask_replace` turns the question off.
+In the image editor "Save" replaces the image and "Save as copy" does not; another format is always
+a new file.
+
+- The path stays, so pages that use the file show the new one, and nobody has to look for uses.
+  Browsers of visitors may show the old one for a while.
+- The old file goes into the trash. While that is off it is lost; the dialogs say so.
+- It takes the rights to upload **and** to delete there. Without them the new file gets a number.
+- Images with an original beside them (`star__original.webp`) are not replaced.
+- Whole folders, copies, ZIP, files from the internet and the upload fields of modules never replace anything.
+
+```php
+$key  = $trash->replace('photos/team.jpg', $file);  // moves $file there; '' while the trash is off
+$path = $trash->revert($key);                       // the old one again
+```
 
 ### Whole folders
 

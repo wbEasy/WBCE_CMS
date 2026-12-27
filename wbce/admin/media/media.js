@@ -42,7 +42,7 @@ function toast(text, type, duration, last = null) {
 }
 
 /* ── Undo ─────────────────────────────────────────────────────────────────────
-   Only while the trash is on. A step is undone in one of two ways:
+   Only while the trash is on. A step is undone in one of two ways, or both:
    send:  a request that puts everything back; nothing is lost, so no question
    made:  what the step has made goes into the trash, after a question          */
 
@@ -65,7 +65,7 @@ const forget = old => {
 let undoing = false;
 async function undo(last = steps.at(-1)) {
     if (undoing || !steps.includes(last)) return;
-    if (last.made) { ask('delete', last.made, null, null, last); return; }
+    if (last.made?.length) { ask('delete', last.made, null, null, last); return; }
     undoing = true;
     const answer = await post(last.send).catch(() => ({ ok: false, message: cfg.failed, again: true }));
     undoing = false;
@@ -273,19 +273,20 @@ function openItem(el) {
 const shows = el => !!el.dataset.show && (el.dataset.show !== 'pdf' || navigator.pdfViewerEnabled !== false);
 
 /** Images, videos, sound and PDF in the lightbox, with the others of the list to page through; the rest in a new tab, or as a download. */
+const latest = d => d.url + (d.t ? '?t=' + d.t : '');      // the browser may still have the one that was replaced
 function showOriginal(el) {
     if (!('opens' in el.dataset)) { save(el.dataset.url, baseName(el.dataset.p)); return; }
-    if (!shows(el) || !window.litebox) { window.open(el.dataset.url, '_blank', 'noopener'); return; }
+    if (!shows(el) || !window.litebox) { window.open(latest(el.dataset), '_blank', 'noopener'); return; }
     // asked again on every step: scrolling to the file loads the next part of a long folder
     const list = () => items().filter(shows).map(e => ({
-        el: e, href: e.dataset.url, title: baseName(e.dataset.p), type: e.dataset.show, iframe: e.dataset.show === 'pdf',
+        el: e, href: latest(e.dataset), title: baseName(e.dataset.p), type: e.dataset.show, iframe: e.dataset.show === 'pdf',
     }));
     litebox.open(list, list().findIndex(i => i.el === el), {
         showTranspBg: true,
         buttons: editor ? [{
             icon: '<i class="lbx-i mt-lbx-crop"></i>', title: cfg.edit,
             show:  i => allowed('edit', [i.el]),
-            click: i => { litebox.close(); editor(i.el.dataset.p, i.el.dataset.url); },
+            click: i => { litebox.close(); edit(i.el); },
         }] : [],
         show:  i => i.el.scrollIntoView({ block: 'nearest' }),
         close: i => { if (i.el.isConnected && !i.el.classList.contains('sel')) select(i.el); },
@@ -381,8 +382,8 @@ const ACT = {
     download,
     usage:  el => ask('usage', el.dataset.path ? [el.dataset.path] : undefined),
     edit:   el => {
-        const file = el.dataset.path ? el.dataset : allowed('edit') && { path: selected()[0].dataset.p, url: selected()[0].dataset.url };
-        if (file) editor?.(file.path, file.url);
+        const item = el.dataset.path ? items().find(e => e.dataset.p === el.dataset.path) : allowed('edit') && selected()[0];
+        if (item) edit(item); else if (el.dataset.path) editor?.(el.dataset.path, latest(el.dataset));
     },
     rename: () => allowed('rename') && ask('rename'),
     move:   () => allowed('move') && ask('move'),
@@ -794,11 +795,15 @@ const editor = window.WbceMediaEditor?.($('#mt-edit'), cfg, async (path, data) =
     const answer = await post({ do: 'edit', items: [path], ...data }).catch(() => ({ ok: false, message: cfg.noImage }));
     if (!answer?.ok) return answer;
     point(answer.paths[0]);
-    const text = cfg.saved.replace('%s', () => baseName(answer.paths[0]));
-    toast(text, 'success', 3000, did(text, { made: answer.paths }));
+    const text = data.replace ? `${cfg.replaced}: ${baseName(path)}` : cfg.saved.replace('%s', () => baseName(answer.paths[0]));
+    toast(text, 'success', 3000, did(text, data.replace ? { send: reverting(answer.trash) } : { made: answer.paths }));
     refresh();
     return answer;
 });
+
+const edit = item => editor?.(item.dataset.p, latest(item.dataset), { replace: item.dataset.can.split(' ').includes('replace') });
+/** The request that gives replaced files their place back. */
+const reverting = keys => keys.length ? { do: 'revert', keys } : null;
 
 const box = $('#mt-do');
 let job = null;                               // {act, items, dirs, target, force, undo} while the dialog is open
@@ -934,6 +939,8 @@ async function change(act, paths, data, broken = () => ({ ok: false, message: cf
     if (act !== 'delete') answer.paths.forEach(point);
     if (undone) {
         forget(undone);
+        const back = undone.send && await post(undone.send).catch(broken);
+        if (back && !back.ok) toast(back.message, 'error', 8000);
         toast(`${cfg.undone} – ${undone.text}`, 'success', 3000);
     } else {
         const text = `${cfg.verbs[act].done}: ${answer.paths.length === 1 ? baseName(answer.paths[0]) : cfg.items.replace('%d', answer.paths.length)}`;
@@ -1053,7 +1060,7 @@ function openTray() {
     if (idle()) {
         $('ul', tray).replaceChildren();
         stop = new AbortController();
-        batch = { total: 0, ended: 0, made: [] };          // made: for undoing it in one step
+        batch = { total: 0, ended: 0, made: [], replaced: [], old: [] };     // made, old (keys): for undoing it in one step
     }
     tray.hidden = false;
 }
@@ -1066,12 +1073,72 @@ function addRow(name) {
 }
 
 /** @param {Array} list  files, or { url, name } for what the server fetches */
-function upload(list, dir) {
+async function upload(list, dir) {
     if (!list.length) return;
+    const quiet = idle();
     openTray();
-    list.forEach(file => queue.push({ file, dir }));
-    batch.total += list.length;
+    tray.hidden = quiet;                      // there may be nothing to upload in the end
+    const jobs = list.map(file => ({ file, dir }));
+    reading++;
+    const left = await sameNames(jobs.filter(j => !j.file.url), dir).catch(() => []);     // no answer: nothing is replaced
+    reading--;
+    const go = jobs.filter(j => j.file.url || left.includes(j));
+    if (!go.length && idle() && !batch.total) return;
+    tray.hidden = false;
+    queue.push(...go);
+    batch.total += go.length;
     next();
+}
+
+/* A file with this name is there already: replace it, keep both, or skip */
+
+const same = $('#mt-same');
+let asked = Promise.resolve();                // one question at a time
+
+/** Mark the jobs that replace a file; returns those that are left. */
+async function sameNames(jobs, dir) {
+    if (!jobs.length) return jobs;
+    let answer = null;
+    try { answer = await post({ do: 'taken', dir, names: JSON.stringify(jobs.map(j => j.file.name)) }, { signal: stop.signal }); } catch { return stop.signal.aborted ? [] : jobs; }
+    const taken = answer?.taken ?? {}, seen = new Set();
+    // two of them may get the same name: only the first replaces, the others get a number
+    const list = jobs.filter(j => Object.hasOwn(taken, j.file.name) && !seen.has(taken[j.file.name].path) && seen.add(taken[j.file.name].path));
+    if (!list.length) return jobs;
+    let choice = cfg.askReplace ? '' : 'replace', skip = [];
+    const work = async () => {
+        for (const [i, j] of list.entries()) {
+            const one = choice || await askSame(j.file, taken[j.file.name], list.length - i - 1);
+            if (one.all) choice = one.do;
+            const what = one.do ?? one;
+            if (what === 'replace') j.replace = true; else if (what === 'skip') skip.push(j);
+        }
+    };
+    await (asked = asked.then(work));
+    return jobs.filter(j => !skip.includes(j));
+}
+/** @returns {Promise<{do: string, all: boolean}>} closing the dialog skips them all */
+function askSame(file, old, others) {
+    const all = $('input', same), facts = $$('dd', same);
+    const say = (size, time) => {
+        const unit = size < 1048576 ? ['kilobyte', 1024] : ['megabyte', 1048576], lang = document.documentElement.lang || undefined;
+        return new Intl.NumberFormat(lang, { style: 'unit', unit: unit[0], maximumFractionDigits: 1 }).format(Math.max(.1, size / unit[1]))
+            + ' · ' + new Date(time).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+    };
+    $('b', same).textContent = baseName(old.path);
+    facts[0].textContent = say(old.size, old.time * 1000);
+    facts[1].textContent = say(file.size, file.lastModified);
+    all.checked = false;
+    all.parentNode.hidden = !others;
+    $('span', all.parentNode).textContent = $('span', all.parentNode).dataset.text.replace('%d', others);
+    return new Promise(done => {
+        const end = answer => { same.removeEventListener('click', click); same.removeEventListener('close', closed); same.close(); done(answer); };
+        const click = e => { const b = e.target.closest('[data-same]'); if (b) end({ do: b.dataset.same, all: all.checked }); };
+        const closed = () => end({ do: 'skip', all: true });
+        same.addEventListener('click', click);
+        same.addEventListener('close', closed);
+        same.showModal();
+        $('.primary', same).focus();
+    });
 }
 function failed(row, text) {
     row.className = 'bad';
@@ -1088,7 +1155,11 @@ function next() {
     head.textContent = stop.signal.aborted ? cfg.stopped : cfg.sent;
     const bad = $$('.bad', tray);
     if (bad.length) $('ul', tray).prepend(...bad); else trayTimer = setTimeout(() => { tray.hidden = true; }, 3000);
-    did(`${cfg.uploaded}: ${batch.made.length === 1 ? baseName(batch.made[0]) : cfg.items.replace('%d', batch.made.length)}`, { made: batch.made });
+    const all = [...batch.made, ...batch.replaced], n = batch.replaced.length;
+    const text = `${n && n === all.length ? cfg.replaced : cfg.uploaded}: ${all.length === 1 ? baseName(all[0]) : cfg.items.replace('%d', all.length)}`;
+    const last = did(text, { made: batch.made, send: reverting(batch.old) });
+    if (n && last) toast(text, 'success', 3000, last);
+    batch.made = []; batch.replaced = []; batch.old = [];
     refresh();
 }
 
@@ -1151,7 +1222,7 @@ async function uploadFolders(name, read, dir) {
     }
 }
 
-async function send({ file, dir, inside }, row) {
+async function send({ file, dir, inside, replace }, row) {
     const arrived = path => {
         if (inside) return;                   // the folder stands for it
         batch.made.push(path);
@@ -1170,7 +1241,7 @@ async function send({ file, dir, inside }, row) {
         let answer;
         try {
             const chunk = file.slice(offset, offset + cfg.chunk);
-            answer = await post({ do: 'upload', dir, name: file.name, id, offset, total: file.size, chunk }, { signal, progress: n => show(offset + Math.min(n, chunk.size)) });
+            answer = await post({ do: 'upload', dir, name: file.name, id, offset, total: file.size, chunk, ...(replace && { replace: 1 }) }, { signal, progress: n => show(offset + Math.min(n, chunk.size)) });
         } catch (e) {
             if (signal.aborted) return failed(row, cfg.stopped);
             if (++tries > 3) return failed(row, cfg.failed);
@@ -1182,8 +1253,12 @@ async function send({ file, dir, inside }, row) {
         if (!answer.ok) return failed(row, answer.message);
         if (answer.path) {
             show(file.size);
-            state.textContent = cfg.ready;
-            arrived(answer.path);
+            state.textContent = answer.replaced ? cfg.replaced : cfg.ready;
+            if (answer.replaced) {
+                batch.replaced.push(answer.path);
+                if (answer.trash) batch.old.push(answer.trash);
+                point(answer.path);
+            } else arrived(answer.path);
             if ($('ul', tray).childElementCount > 100) row.remove();
             return;
         }

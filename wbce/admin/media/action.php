@@ -2,7 +2,10 @@
 /**
  * WBCE CMS — everything the media library changes. POST, answers with JSON:
  *
- *   do=upload  dir, name, id, offset, total, chunk (file)  one piece of a file
+ *   do=upload  dir, name, id, offset, total, chunk (file), replace  one piece of a file; replace=1: in the
+ *                                                          place of one with the same name, see MediaUpload
+ *   do=taken   dir, names (JSON list)                      which of these names an upload would replace;
+ *                                                          only looks: {name: {path, size, time}}
  *   do=mkdir   dir, name                                   a new folder
  *   do=folders dir, paths (JSON list)                      a tree of new folders, for folders that are
  *                                                          uploaded; answers with folders: {path: new path}
@@ -14,7 +17,9 @@
  *   do=back    undo                                        undo a rename or move
  *   do=restore keys[]                                      put items of the trash back
  *   do=purge   keys[]                                      delete them for good
- *   do=edit    items[] (one), width, height, steps (JSON), format  a changed copy, see MediaEditor
+ *   do=edit    items[] (one), width, height, steps (JSON), format, replace  a changed copy, or with
+ *                                                          replace=1 in its place, see MediaEditor
+ *   do=revert  keys[]                                      undo replacing: give the old files their place back
  *   do=usage   items[]                                     only looks, changes nothing
  *   do=unzip   items[] (one)                               into a new folder next to it; answers with
  *                                                          path, files, skipped, see MediaArchive::unpack()
@@ -33,7 +38,9 @@
  * "message" if some of them failed.
  *
  * While the trash is on (MediaTrash::enabled()), rename and move answer with
- * "undo" for do=back, delete with "trash", the keys for do=restore.
+ * "undo" for do=back, delete with "trash", the keys for do=restore. What has
+ * replaced a file answers with "trash" too, for do=revert: upload with one key,
+ * edit with a list.
  *
  * Rights for the folder (user rights, home folder, module folders) are decided
  * by MediaLibrary.
@@ -155,14 +162,36 @@ $needs = static fn (string $setting): bool => MediaConfig::allows($setting, $lib
 
 try {
     $answer = match ($text('do')) {
-        'upload' => (new MediaUpload($library, $owner))->receive(
-            $text('id'),
-            $text('dir'),
-            $text('name'),
-            (int) $text('offset'),
-            (int) $text('total'),
-            $_FILES['chunk'] ?? []
-        ),
+        'upload' => (static function () use ($library, $owner, $trash, $thumbs, $text): array {
+            $answer = (new MediaUpload($library, $owner))->receive(
+                $text('id'),
+                $text('dir'),
+                $text('name'),
+                (int) $text('offset'),
+                (int) $text('total'),
+                $_FILES['chunk'] ?? [],
+                null,
+                $text('replace') === '1' ? $trash : null
+            );
+            if ($answer['replaced'] ?? false) {
+                $thumbs->remove($answer['path']);
+            }
+            return $answer;
+        })(),
+        'taken'  => (static function () use ($library, $text): array {
+            $taken = [];
+            foreach (array_filter((array) json_decode($text('names'), true), 'is_string') as $name) {
+                try {
+                    $old = $library->namesake($text('dir'), $name);
+                } catch (DomainException) {          // the upload will say why
+                    continue;
+                }
+                if ($old !== null && $library->mayReplace($old['path'])) {
+                    $taken[$name] = ['path' => $old['path'], 'size' => $old['size'], 'time' => $old['mtime']];
+                }
+            }
+            return ['taken' => (object) $taken];
+        })(),
         'mkdir'  => ['path' => $library->createFolder($text('dir'), $text('name'))],
         'folders' => ['folders' => (object) $library->createFolders(
             $text('dir'),
@@ -196,12 +225,23 @@ try {
             $trash->remove($key);
             return $key;
         }),
-        'edit'   => ['paths' => [(new MediaEditor($library))->saveCopy(
-            $items[0] ?? '',
-            [(int) $text('width'), (int) $text('height')],
-            (array) json_decode($text('steps'), true),
-            $text('format') ?: null
-        )]],
+        'revert' => $fromTrash(static function (string $key) use ($trash, $thumbs): string {
+            $path = $trash->revert($key);
+            $thumbs->remove($path);
+            return $path;
+        }),
+        'edit'   => (static function () use ($library, $trash, $thumbs, $items, $text): array {
+            $editor = new MediaEditor($library);
+            $path   = $items[0] ?? '';
+            $size   = [(int) $text('width'), (int) $text('height')];
+            $steps  = (array) json_decode($text('steps'), true);
+            if ($text('replace') !== '1') {
+                return ['paths' => [$editor->saveCopy($path, $size, $steps, $text('format') ?: null)]];
+            }
+            $key = $editor->replace($path, $size, $steps, $trash);
+            $thumbs->remove($path);
+            return ['paths' => [$path], 'trash' => array_filter([$key])];
+        })(),
         'usage'  => $usage(),
         'unzip'  => $needs('zip_unpack') ? $archive->unpack($items[0] ?? '') : [],
         'zip'    => $needs('zip_create') ? ['paths' => [$archive->create($items, $text('dir'))]] : [],
