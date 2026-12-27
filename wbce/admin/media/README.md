@@ -238,7 +238,7 @@ echo $area->render('images', $images);           // modify.php takes the same li
 - The field needs a plain name, without `[ ]`.
 
 **Editing images.** With `original`, images have a pencil. It opens the image editor of
-the media library: turn, mirror, crop, shrink, effects.
+the media library: turn, mirror, crop, resize, effects.
 
 - `star.webp` gets the original `star__original.webp` beside it: upright, in the same format, not
   larger than `original` says (never smaller than `max_width` and `max_height`).
@@ -462,7 +462,7 @@ $copy = (new MediaEditor($lib))->saveCopy('photos/team.jpg', [4000, 3000], [
     ['turn', 90],                    // clockwise: 90, 180, 270
     ['flip', 'x'],                   // x = left and right, y = top and bottom
     ['crop', 0, 500, 3000, 2250],    // left, top, width, height
-    ['size', 800],                   // new width, the height follows
+    ['size', 800],                   // new width, the height follows; ['size', 800, 450] distorts
     ['contrast', 25],                // an effect, see below
 ]);                                  // photos/team-800x600.jpg
 
@@ -470,8 +470,13 @@ $copy = (new MediaEditor($lib))->saveCopy('photos/team.jpg', [4000, 3000], [
 ```
 
 The second argument is the current size from `dimensions()`. Each step counts in the
-pixels the steps before it have left. Not for SVG and animated images; images only get
-smaller. The copy has no EXIF data.
+pixels the steps before it have left. Not for SVG and animated images.
+The copy has no EXIF data.
+
+`size` can enlarge, which only blurs: up to twice the longest side of the image and 24 million
+pixels, if the memory of the server allows it. Uploads are only ever made smaller. In the editor the
+lock, open at first, keeps the proportions, and the arrow above the fields takes the new size back. The arrows in the fields
+can be clicked or pulled, as in VES.
 
 | Effect                                  | Values                                                             |
 | --------------------------------------- | ------------------------------------------------------------------ |
@@ -562,7 +567,7 @@ Not for the website: a preview that does not exist yet needs a logged-in user.
 
 Look at files as tiles or as a list, search by name, filter by period and by file type,
 sort, upload by button or drag and drop, create folders, find uses, rename, move, copy and
-delete, turn, mirror, crop, shrink and convert images (WebP, AVIF, PNG, JPG), unpack and
+delete, turn, mirror, crop, resize and convert images (WebP, AVIF, PNG, JPG), unpack and
 create ZIP archives, download folders as ZIP, upload whole folders, let the server fetch
 files from an internet address, look at videos, sound and PDF in the lightbox, restore
 deleted files and undo steps. The keyboard button lists all shortcuts.

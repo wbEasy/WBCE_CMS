@@ -193,8 +193,9 @@ final class MediaThumbs
      * GD holds an image uncompressed; an overrun would be a fatal error.
      *
      * @param int $bytesPerPixel 4 for the image itself, more for what is done with it
+     * @param int $pixels        if the image gets larger than it is: its pixels then
      */
-    public static function fitsInMemory(string $file, int $bytesPerPixel = 6): bool
+    public static function fitsInMemory(string $file, int $bytesPerPixel = 6, int $pixels = 0): bool
     {
         $info  = @getimagesize($file);
         if (!$info || !$info[0] || !$info[1]) {
@@ -207,6 +208,6 @@ final class MediaThumbs
         $bytes = (int) $limit * match (strtolower(substr($limit, -1))) {
             'g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10, default => 1,
         };
-        return $info[0] * $info[1] * $bytesPerPixel + (8 << 20) < $bytes - memory_get_usage(true);
+        return max($info[0] * $info[1], $pixels) * $bytesPerPixel + (8 << 20) < $bytes - memory_get_usage(true);
     }
 }

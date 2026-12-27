@@ -121,6 +121,25 @@
 .mt .mt-fxs input { flex: 1; width: auto; min-width: 0; }
 .mt-fxs output { min-width: 2.2em; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
 .mt .mt-tools input[type=number] { width: 84px; height: 32px; margin: 0; padding: 0 .5rem; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; }
+.mt .mt-size legend { display: flex; align-items: center; justify-content: space-between; }
+.mt .mt-size legend button { width: 24px; margin: -3px 0; color: var(--accent-h); font-size: 16px; line-height: 24px; }
+.mt .mt-size legend button:hover { background: var(--surface3); }
+.mt-wh { display: flex; align-items: center; gap: .3rem; width: 100%; }
+.mt .mt-wh button { flex: none; width: 20px; height: 32px; margin-left: -4px; color: var(--text-muted); font-size: 1em; }
+.mt .mt-wh button:is(:hover, [aria-pressed=true]) { color: var(--accent-h); }
+/* number with arrows to click or pull, like the fields of VES */
+.mt-num { display: flex; flex: 1 1 0; min-width: 0; height: 32px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.mt-num:is(:focus-within, .pull) { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s); }
+.mt .mt-num input[type=number] { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0 0 0 .4rem; border: 0; outline: 0; background: none; appearance: textfield; }
+.mt-num input::-webkit-inner-spin-button, .mt-num input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.mt-scrub { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 5px; border-left: 1px solid var(--border); cursor: pointer; touch-action: none; user-select: none; }
+.mt-scrub b { border: 3.5px solid transparent; border-width: 0 3.5px 4px; border-bottom-color: var(--text); opacity: .45; }
+.mt-scrub b + b { transform: scaleY(-1); }
+.mt-scrub:hover { background: var(--surface3); }
+.mt-scrub:hover b { opacity: .8; }
+.mt-num.pull b { opacity: 1; }
+.mt-num.pull .mt-scrub { cursor: ns-resize; }
+.mt .mt-size p { width: 100%; margin: .1rem 0 0; font-size: 12px; }
 .mt-tools .mt-out { margin: 0 0 1rem; padding: .5rem .7rem; border-radius: var(--r); background: var(--surface3); color: var(--text); overflow-wrap: anywhere; }
 .mt-out small { display: block; color: var(--text-muted); }
 .mt .mt-tools .mt-formats { margin: 1rem 0 0; }

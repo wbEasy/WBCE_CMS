@@ -1,5 +1,5 @@
 {#
-    media_edit.twig — the dialog "Edit image": turn, mirror, crop, shrink, effects,
+    media_edit.twig — the dialog "Edit image": turn, mirror, crop, resize, effects,
     convert (media-edit.js, media-edit.css). Part of media.twig; an upload field
     gets it from include/MediaUploader/edit.php.
 
@@ -29,8 +29,14 @@
                     <button type="button" class="b icon" data-do="turn" aria-pressed="false" title="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}" aria-label="{{ L_('MEDIA_LIBRARY:CROP_TURN') }}"><i class="mi mi-rotate-rectangle"></i></button>
                     <div class="mt-cropbar"><button type="button" class="b" data-do="crop">{{ L_('MEDIA_LIBRARY:CROP_APPLY') }}</button><button type="button" class="b" data-do="no_crop">{{ L_('MEDIA_LIBRARY:CROP_DROP') }}</button></div>
                 </fieldset>
-                <fieldset><legend>{{ L_('MEDIA_LIBRARY:SHRINK') }}</legend>
-                    <input type="number" id="mt-edit-w" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:WIDTH_PX') }}"> × <input type="number" id="mt-edit-h" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:HEIGHT_PX') }}"> px
+                <fieldset class="mt-size"><legend>{{ L_('MEDIA_LIBRARY:RESIZE') }}<button type="button" data-do="unsize" title="{{ L_('MEDIA_LIBRARY:SIZE_RESET') }}" aria-label="{{ L_('MEDIA_LIBRARY:SIZE_RESET') }}" hidden>↺</button></legend>
+                    <div class="mt-wh">
+                        <button type="button" data-do="lock" aria-pressed="false" title="{{ L_('MEDIA_LIBRARY:SIZE_LOCK') }}" aria-label="{{ L_('MEDIA_LIBRARY:SIZE_LOCK') }}"><i class="mi"></i></button>
+                        {% for side, name in {'w': 'WIDTH_PX', 'h': 'HEIGHT_PX'} %}{% if side == 'h' %}×{% endif %}
+                        <span class="mt-num"><input type="number" id="mt-edit-{{ side }}" min="1" step="1" aria-label="{{ L_('MEDIA_LIBRARY:' ~ name) }}"><span class="mt-scrub" title="{{ L_('MEDIA_LIBRARY:SIZE_PULL') }}" aria-hidden="true"><b></b><b></b></span></span>
+                        {% endfor %}px
+                    </div>
+                    <p role="status" data-larger="{{ L_('MEDIA_LIBRARY:SIZE_LARGER')|e }}" data-most="{{ L_('MEDIA_LIBRARY:SIZE_MOST')|e }}"></p>
                 </fieldset>
                 {# icons: Tabler Icons (MIT) #}
                 {% set fx_icons = {

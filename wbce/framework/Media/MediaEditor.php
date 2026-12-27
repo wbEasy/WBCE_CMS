@@ -18,7 +18,7 @@ declare(strict_types=1);
 defined('WB_PATH') or die('No direct access');
 
 /**
- * Light image editing for the media library: turn, mirror, crop, shrink, a few
+ * Light image editing for the media library: turn, mirror, crop, resize, a few
  * effects, and convert to another format.
  *
  * The original is never touched. All steps together make one copy in the same
@@ -28,7 +28,7 @@ defined('WB_PATH') or die('No direct access');
  *       ['turn', 90],                     // clockwise: 90, 180, 270
  *       ['flip', 'x'],                    // x = left and right, y = top and bottom
  *       ['crop', 0, 500, 3000, 2250],     // left, top, width, height
- *       ['size', 800],                    // new width, the height follows
+ *       ['size', 800],                    // new width, the height follows; or ['size', 800, 450]
  *       ['brighten', 20],                 // or darken: 1 to 100 percent
  *       ['contrast', 25],                 // -100 to 100, more than 0 = stronger
  *       ['blur', 5],                      // passes: 1 to 20
@@ -71,6 +71,10 @@ final class MediaEditor
      * The same in media-edit.js, so the preview shows what is saved.
      */
     private const BLUR_SIDE = 1200;
+
+    /** Enlarging only blurs: up to this times the image's longest side, and up to this many pixels. */
+    private const ENLARGE = 2;
+    private const PIXELS  = 24000000;
 
     /** Memory per pixel while turning: the image, its turned copy, reserve. */
     private const BYTES = 10;
@@ -143,10 +147,10 @@ final class MediaEditor
         if (!$this->canEdit($entry) || $this->library->dimensions($entry) !== $size) {
             throw new DomainException('ERR_EDIT');
         }
-        [$width, $height] = $format !== null && $steps === [] ? $size : self::measure($size, $steps);
+        [$width, $height, $most] = $format !== null && $steps === [] ? [...$size, 0] : self::measure($size, $steps);
 
         $source = (string) $this->library->absolute($entry['path']);
-        if (!self::makeRoom($source)) {
+        if (!self::makeRoom($source, $most)) {
             throw new DomainException('ERR_TOO_LARGE');
         }
         // foto-800x600.jpg shrunk again is foto-400x300.jpg
@@ -213,9 +217,9 @@ final class MediaEditor
         if ($steps === [] && $own) {
             return;
         }
-        [$w, $h] = $steps === [] ? $size : self::measure($size, $steps);
+        [$w, $h, $most] = $steps === [] ? [...$size, 0] : self::measure($size, $steps);
         $file = (string) $this->library->absolute($source['path']);
-        if (!self::makeRoom($file)) {
+        if (!self::makeRoom($file, $most)) {
             throw new DomainException('ERR_TOO_LARGE');
         }
 
@@ -402,24 +406,26 @@ final class MediaEditor
         return (@getimagesize($file)['mime'] ?? '') === $type;
     }
 
-    /** Whether the image can be worked with, asking for more memory if needed. */
-    private static function makeRoom(string $file): bool
+    /** Whether the image can be worked with, asking for more memory if needed; $pixels: as large as it gets. */
+    private static function makeRoom(string $file, int $pixels = 0): bool
     {
-        if (MediaThumbs::fitsInMemory($file, self::BYTES)) {
+        if (MediaThumbs::fitsInMemory($file, self::BYTES, $pixels)) {
             return true;
         }
         @ini_set('memory_limit', (string) self::MEMORY);
-        return MediaThumbs::fitsInMemory($file, self::BYTES);
+        return MediaThumbs::fitsInMemory($file, self::BYTES, $pixels);
     }
 
     /**
      * Check the steps, which come from the browser, and return the final size.
      *
+     * @return array{0: int, 1: int, 2: int} width, height, and the most pixels it has on the way
      * @throws DomainException
      */
     private static function measure(array $size, array $steps): array
     {
         [$w, $h] = $size;
+        $most = $w * $h;
         $ok = array_is_list($steps) && $steps && count($steps) <= self::MAX_STEPS;
         $passes = 0;
         foreach ($ok ? $steps : [] as $step) {
@@ -443,10 +449,14 @@ final class MediaEditor
                         [$w, $h] = [$cw, $ch];
                     }
                     break;
-                case 'size':                         // never larger: that only blurs
-                    $ok = $ints && count($numbers) === 1 && $numbers[0] > 0 && $numbers[0] <= $w;
+                case 'size':
+                    $ok = $ints && count($numbers) <= 2 && min($numbers) > 0
+                        && max($numbers) <= max($w, $h, self::ENLARGE * max($size));
                     if ($ok) {
-                        [$w, $h] = [$numbers[0], self::follow($numbers[0], [$w, $h])];
+                        [$nw, $nh] = [$numbers[0], $numbers[1] ?? self::follow($numbers[0], [$w, $h])];
+                        $ok = ($nw <= $w && $nh <= $h) || ($nh <= self::ENLARGE * max($size) && $nw * $nh <= self::PIXELS);
+                        [$w, $h] = [$nw, $nh];
+                        $most = max($most, $w * $h);
                     }
                     break;
                 case 'brighten':
@@ -478,7 +488,7 @@ final class MediaEditor
         if (!$ok) {
             throw new DomainException('ERR_EDIT');
         }
-        return [$w, $h];
+        return [$w, $h, $most];
     }
 
     /** The height that belongs to a new width; media-edit.js rounds the same way. */

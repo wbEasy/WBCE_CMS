@@ -1,7 +1,7 @@
 /**
  * media-edit.js — the dialog "Edit image" of the media library (media_edit.twig).
  *
- * Collects steps (turn, mirror, crop, shrink, effects) and a format, and shows them on a
+ * Collects steps (turn, mirror, crop, resize, effects) and a format, and shows them on a
  * canvas. The server does them again with the original and saves a copy: MediaEditor.php,
  * where the steps are described. Sizes are always those of the real image; the
  * canvas may hold a smaller one.
@@ -20,6 +20,7 @@ if (!dialog) return null;
 const PREVIEW = 1600;                         // longest side of the canvas in px
 const BLUR_SIDE = 1200;                       // as in MediaEditor.php
 const DETAIL = 3200;                          // the same at most when zoomed in
+const LARGER = 2, PIXELS = 24e6;               // enlarging: as MediaEditor::ENLARGE and PIXELS
 const QUICK = 800;                            // the same while something is blurred: that takes long
 const $ = s => dialog.querySelector(s);
 const canvas = $('canvas'), frame = $('.mt-crop'), stage = $('.mt-stage'), ok = $('[type=submit]');
@@ -31,6 +32,7 @@ const fxList = window.WbeSelect?.init(inFx, { useSearch: false });
 
 // crop and fx: shown, but not a step yet; at most one of them at a time
 let file, image = null, steps = [], format = '', crop = null, fx = null, ratio = 0, busy = false;
+let locked = false, shape = null, most = '';   // proportions kept; those of a distorted image; the limit that was hit
 let area = {};                                // with cfg.over: {width, height, crop}
 let zoom = 0, detail = PREVIEW, sharper = 0, pinch = null, shown = '';
 
@@ -41,13 +43,15 @@ const follow = (w, size) => Math.max(1, Math.round(w * size[1] / size[0]));
 /** Size of the image after the steps. */
 function measure(list = steps) {
     let size = [image.naturalWidth, image.naturalHeight];
-    for (const [act, a, , w, h] of list) {
+    for (const [act, a, b, w, h] of list) {
         if (act === 'turn') size = [size[1], size[0]];
         else if (act === 'crop') size = [w, h];
-        else if (act === 'size') size = [a, follow(a, size)];
+        else if (act === 'size') size = sized([act, a, b], size);
     }
     return size;
 }
+/** What a "size" step makes of an image of this size; without a height in proportion. */
+const sized = ([, w, h], size) => [w, h ?? follow(w, size)];
 const all = () => crop ? [...steps, ['crop', crop.x, crop.y, crop.w, crop.h]] : fx && fx[1] !== 0 ? [...steps, fx] : steps;
 
 function sheet(w, h) {
@@ -62,7 +66,18 @@ function build() {
     let [c, g] = sheet(size[0] * k, size[1] * k);
     g.drawImage(image, 0, 0, c.width, c.height);
     for (const [act, a, y, w, h] of list) {
-        if (act === 'size') { const n = follow(a, size); k *= size[0] / a; size = [a, n]; continue; }
+        if (act === 'size') {
+            const to = sized([act, a, y], size);
+            if (Math.abs(to[1] - a * size[1] / size[0]) > 1) {         // distorted: k is one number for both directions
+                const high = c.width * to[1] / a, less = Math.min(1, Math.max(c.width, c.height) / high);
+                const [o, p] = sheet(c.width * less, high * less);
+                p.imageSmoothingQuality = 'high';
+                p.drawImage(c, 0, 0, o.width, o.height);
+                c = o; k *= less;
+            }
+            k *= size[0] / a; size = to;
+            continue;
+        }
         if (act in EFFECT) {
             if (k > 1) {                      // shrunk before: work with the pixels there will be
                 const [o, p] = sheet(...size);
@@ -249,6 +264,7 @@ function info() {
     dialog.querySelectorAll('.mt-cropbar button').forEach(b => { b.disabled = b.dataset.do.endsWith('fx') ? !fx : !crop; });   // hidden they would shift what is below
     dialog.querySelectorAll('[data-ratio]').forEach(b => b.classList.toggle('on', !!crop && toRatio(b.dataset.ratio) === ratio));
     inW.value = ow; inH.value = oh;
+    showSize([ow, oh]);
     dialog.querySelectorAll('[data-format]').forEach(b => {
         const on = b.dataset.format === (format || own);
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
@@ -259,6 +275,17 @@ function info() {
     out.children[1].textContent = `${ow} × ${oh} px` + (fw !== ow || fh !== oh ? ` → ${fw} × ${fh} px` : '');
     $('[data-do=undo]').disabled = !(changed || fx);
     ok.disabled = busy || !(changed || format || cfg.over);      // unchanged: the original again
+}
+/** Lock, reset, limits of the fields and the hint below them. */
+function showSize([w, h]) {
+    const own = measure(unsized(all())), max = locked ? largest(own, proportions()) : [longest(own, h, 0), longest(own, w, 1)];
+    inW.max = max[0]; inH.max = max[1];
+    const lock = $('[data-do=lock]'), hint = $('.mt-size p');
+    lock.setAttribute('aria-pressed', locked);
+    lock.firstElementChild.className = 'mi mi-lock' + (locked ? '' : '-open');
+    $('[data-do=unsize]').hidden = !all().some(s => s[0] === 'size');
+    hint.textContent = [most && hint.dataset.most.replace('%s', () => most),
+        (w > own[0] || h > own[1]) && hint.dataset.larger.replace('%s', () => own.join(' × '))].filter(Boolean).join(' ');
 }
 /** The list and the slider as fx says. */
 function showFx() {
@@ -302,6 +329,8 @@ const DO = {
     no_crop: () => { crop = null; },
     fx:      keep,
     no_fx:   () => { fx = null; },
+    lock:    () => { locked = !locked; shape = null; },
+    unsize:  () => { keep(); steps = unsized(steps); },
     undo:    () => { if (crop || fx) crop = fx = null; else steps.pop(); },
 };
 /** Start with 80 % of the image, in the middle. */
@@ -330,13 +359,52 @@ function turnRatios() {
         y: clamp(Math.round(crop.y + (crop.h - ch) / 2), 0, h - ch), w: cw, h: ch,
     };
 }
-function shrink(input) {
+/** The steps without those that change the size; what is cropped after one of them is cropped from the full image. */
+function unsized(list) {
+    let now = measure([]), own = now;         // with and without the new sizes
+    const left = [];
+    for (const step of list) {
+        const [act, x, y, w, h] = step;
+        if (act === 'size') { now = sized(step, now); continue; }
+        if (act === 'turn') { now = [now[1], now[0]]; own = [own[1], own[0]]; }
+        if (act !== 'crop') { left.push(step); continue; }
+        const kx = own[0] / now[0], ky = own[1] / now[1];
+        const cw = clamp(Math.round(w * kx), 1, own[0]), ch = clamp(Math.round(h * ky), 1, own[1]);
+        left.push(['crop', clamp(Math.round(x * kx), 0, own[0] - cw), clamp(Math.round(y * ky), 0, own[1] - ch), cw, ch]);
+        now = [w, h]; own = [cw, ch];
+    }
+    return left;
+}
+/** Width and height whose proportions the lock keeps: those of the image, or as it was distorted. */
+function proportions() {
+    const list = all(), key = JSON.stringify(unsized(list)), own = measure(unsized(list)), now = measure(list);
+    const same = Math.abs(now[1] - now[0] * own[1] / own[0]) <= 1 || Math.abs(now[0] - now[1] * own[0] / own[1]) <= 1;
+    if (same) return own;
+    if (shape?.key !== key) shape = { key, size: now };       // kept: a small size in between would round it away
+    return shape.size;
+}
+/** The largest size with these proportions. */
+function largest(own, [w, h]) {
+    const k = Math.max(Math.min(own[0] / w, own[1] / h), Math.min(LARGER * own[0] / w, LARGER * own[1] / h, Math.sqrt(PIXELS / (w * h))));
+    return [Math.max(1, Math.floor(w * k + 1e-6)), Math.max(1, Math.floor(h * k + 1e-6))];
+}
+/** The largest width (i = 0) or height (1) beside the other one. */
+const longest = (own, other, i) => Math.max(other > own[1 - i] ? 1 : own[i], Math.min(LARGER * own[i], Math.floor(PIXELS / other)));
+
+function resize(input) {
+    const i = input === inW ? 0 : 1, wish = Math.round(input.value);
+    if (!(wish > 0)) return show();
     keep();
-    if (steps.at(-1)?.[0] === 'size') steps.pop();      // a new size replaces the last one
-    const size = measure(), wish = Math.round(input.value);
-    const w = wish > 0 ? clamp(Math.round(input === inW ? wish : wish * size[0] / size[1]), 1, size[0]) : size[0];
-    if (w !== size[0]) steps.push(['size', w]);
+    const keeps = proportions(), old = measure();
+    steps = unsized(steps);                   // one new size, made from all the pixels there are
+    const own = measure(), max = locked ? largest(own, keeps) : i ? [old[0], longest(own, old[0], 1)] : [longest(own, old[1], 0), old[1]];
+    const to = [...old];
+    to[i] = Math.min(wish, max[i]);
+    if (locked) to[1 - i] = clamp(Math.round(to[i] * keeps[1 - i] / keeps[i]), 1, max[1 - i]);
+    if (to[0] !== own[0] || to[1] !== own[1]) steps.push(to[1] === follow(to[0], own) ? ['size', to[0]] : ['size', ...to]);
+    most = wish > max[i] ? (locked ? max.join(' × ') : String(max[i])) : '';
     show();
+    most = '';
 }
 
 dialog.addEventListener('click', e => {
@@ -362,8 +430,38 @@ inN.addEventListener('input', () => {
     cancelAnimationFrame(due);
     due = requestAnimationFrame(() => { if (image) show(); });
 });
-inW.addEventListener('change', () => image && shrink(inW));
-inH.addEventListener('change', () => image && shrink(inH));
+inW.addEventListener('change', () => image && !busy && resize(inW));
+inH.addEventListener('change', () => image && !busy && resize(inH));
+
+/* The arrows in the fields: a click is one step, pulling up or down changes the number (as in VES). */
+dialog.querySelectorAll('.mt-scrub').forEach(arrows => arrows.addEventListener('pointerdown', e => {
+    if (e.button || !image || busy) return;
+    e.preventDefault();
+    arrows.setPointerCapture(e.pointerId);
+    const input = arrows.previousElementSibling, mine = image, box = arrows.getBoundingClientRect();
+    const up = e.clientY < box.top + box.height / 2;
+    let value = Math.round(input.value) || 1, y = e.clientY, pulled = false, frame = 0;
+    const set = () => { if (image === mine && !busy) { input.value = Math.max(1, Math.round(value)); resize(input); } };
+    const move = m => {
+        if (!pulled && Math.abs(m.clientY - y) <= 6) return;       // a click is never quite still
+        pulled = true;
+        arrows.parentNode.classList.add('pull');
+        value = clamp(value + (y - m.clientY) * (m.shiftKey ? 10 : 1), 1, +input.max || Infinity);
+        y = m.clientY;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(set);
+    };
+    const end = u => {
+        ['pointermove', 'pointerup', 'pointercancel'].forEach(n => arrows.removeEventListener(n, n === 'pointermove' ? move : end));
+        arrows.parentNode.classList.remove('pull');
+        cancelAnimationFrame(frame);
+        if (!pulled && u.type === 'pointerup') value += (up ? 1 : -1) * (u.shiftKey ? 10 : 1);
+        if (pulled || u.type === 'pointerup') set();
+    };
+    arrows.addEventListener('pointermove', move);
+    arrows.addEventListener('pointerup', end);
+    arrows.addEventListener('pointercancel', end);
+}));
 
 /* ── Crop frame: whole pixels of the image, mouse, touch or arrow keys ─────── */
 
@@ -426,7 +524,7 @@ $('form').addEventListener('submit', async e => {
     info();
 });
 // Enter in a size field sets the size; it does not save
-[inW, inH].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (image) shrink(i); } }));
+[inW, inH].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (image && !busy) resize(i); } }));
 
 dialog.addEventListener('close', () => { file = image = crop = fx = null; steps = []; format = ''; canvas.width = canvas.height = 0; });
 addEventListener('resize', () => { if (dialog.open && image) fit(); });
@@ -435,6 +533,7 @@ return async (path, url, wanted = {}) => {
     const name = path.split('/').pop(), dot = name.lastIndexOf('.');
     const mine = file = { path, name: name.slice(0, dot), stem: name.slice(0, dot), ext: name.slice(dot).toLowerCase() };
     image = crop = fx = null; steps = []; format = ''; busy = false; zoom = 0; detail = PREVIEW; shown = '';
+    locked = false; shape = null; most = '';
     warn('');
     area = wanted;
     const own = $('.mt-own');                 // the shape the field cuts to

@@ -40,7 +40,7 @@ Existing files are not overwritten. If the name is taken, the new file gets a nu
 
 On upload, images are scaled down to the configured size, turned upright (photos from phones) and converted if you want, see [Gallery and image settings](#gallery-and-image-settings).
 
-**Editing:** the pencil next to the image (gallery: at the bottom right of the image) opens the image editor: turn, mirror, crop, shrink, effects. For this, the original is kept beside the image, at most 2560 pixels wide or high: `image.webp` has `image__original.webp`. Every edit starts from the original, and the result replaces the image right away, without saving the post. Saving without a change brings the original back. Posts copied from this one show the same preview image and change with it.
+**Editing:** the pencil next to the image (gallery: at the bottom right of the image) opens the image editor: turn, mirror, crop, resize, effects. For this, the original is kept beside the image, at most 2560 pixels wide or high: `image.webp` has `image__original.webp`. Every edit starts from the original, and the result replaces the image right away, without saving the post. Saving without a change brings the original back. Posts copied from this one show the same preview image and change with it.
 
 The preview image only exists in the configured size. If you need it in different sizes, set the largest one and scale it down with CSS.
 
