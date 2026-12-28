@@ -206,7 +206,7 @@ final class WbceSearchIndexer
      * The index definition of a module, cached per request (the indexer asks
      * once per section). Order: modules/MODULE/search_index.php (the module's
      * own, see SEARCH_INDEX_HOWTO.md) → module_defs/MODULE.php → alias check →
-     * null. A semi-config from the admin tool comes between the module's own
+     * renamed copy of OneForAll → null. A semi-config from the admin tool comes between the module's own
      * file and module_defs/; that is decided in indexSection().
      */
     public static function moduleDef(string $module): ?array
@@ -262,7 +262,29 @@ final class WbceSearchIndexer
             }
         }
 
+        // A renamed OneForAll without a search_index.php of its own (< 1.4.11).
+        if (self::isOneforallCopy($module)) {
+            return self::requireDef($defDir . 'oneforall.php', true);
+        }
+
         return null;
+    }
+
+    /**
+     * Is the module a renamed copy of OneForAll? The module is made to be
+     * copied under another name, so no list of names can know it; its tables
+     * mod_<name>_* give it away. Only columns that OneForAll has had since
+     * 1.0 — old copies (1.1.x) must be recognised too.
+     */
+    public static function isOneforallCopy(string $module): bool
+    {
+        global $database;
+        $t = '{TP}mod_' . self::ident($module) . '_';
+        return $module !== 'oneforall'
+            && $database->fieldExists($t . 'items', 'scheduling')
+            && $database->fieldExists($t . 'item_fields', 'field_id')
+            && $database->fieldExists($t . 'fields', 'template')
+            && $database->fieldExists($t . 'images', 'filename');
     }
 
     /**
@@ -659,14 +681,18 @@ final class WbceSearchIndexer
         return $database->hasError() ? 0 : 1;
     }
 
-    /** OneForAll: one entry per active item — title, description, text fields, first image. */
+    /**
+     * OneForAll (and renamed copies of it, see isOneforallCopy()): one entry
+     * per active item — title, description, text fields, first image.
+     */
     public static function indexOneforall(
         Database $database, array $def, array $section,
         int $pid, int $sid, string $module,
         string $page_title, string $description, string $keywords,
         string $visibility, int $searching, int $now
     ): int {
-        $mod_name = 'oneforall';
+        // Folder name = table infix = media folder.
+        $mod_name = self::ident($module);
 
         $items = $database->fetchAll(
             "SELECT i.item_id, i.title, i.link AS item_link, i.description AS item_desc
@@ -686,7 +712,7 @@ final class WbceSearchIndexer
         foreach ($items as $item) {
             $item_id    = (int) $item['item_id'];
             $item_title = trim((string) ($item['title'] ?? ''));
-            $item_desc  = strip_tags((string) ($item['item_desc'] ?? ''));
+            $item_desc  = (string) ($item['item_desc'] ?? '');
 
             // Text fields from item_fields (type: text, textarea, wysiwyg)
             $field_values = $database->fetchAll(
@@ -697,9 +723,8 @@ final class WbceSearchIndexer
             );
             $extra_text = implode(' ', array_column($field_values, 'value'));
 
-            // keywords + description are indexed as their own fields
-            $content = trim($item_title . ' ' . $item_desc . ' ' . $extra_text);
-            $content = strip_tags(html_entity_decode($content, ENT_QUOTES, 'UTF-8'));
+            // item_title, keywords + description are indexed as their own fields
+            $content = self::plainText($item_desc . ' ' . $extra_text);
 
             // First active image as thumbnail
             $thumb_file = $database->fetchValue(
@@ -711,7 +736,7 @@ final class WbceSearchIndexer
             if ($thumb_file) {
                 // OFA stores thumbs as JPG even when the original is a PNG
                 $thumb_jpg = str_replace('.png', '.jpg', (string) $thumb_file);
-                $thumb_dir = '/oneforall/thumbs/item' . $item_id . '/';
+                $thumb_dir = '/' . $mod_name . '/thumbs/item' . $item_id . '/';
                 if (is_file(WB_PATH . MEDIA_DIRECTORY . $thumb_dir . $thumb_jpg)) {
                     $thumb_url = WB_URL . MEDIA_DIRECTORY . $thumb_dir . $thumb_jpg;
                 } elseif (is_file(WB_PATH . MEDIA_DIRECTORY . $thumb_dir . $thumb_file)) {

@@ -155,7 +155,12 @@ class WbceSearchModules
             return 'module';
         }
         $file = $this->defDir . $mod . '.php';
-        if (!is_file($file)) return null;
+        if (!is_file($file)) {
+            // A renamed OneForAll is indexed by OneForAll's callback — unless a
+            // semi-config exists, which wins in the indexer and stays editable.
+            return !isset($this->customModules()[$mod]) && WbceSearchIndexer::isOneforallCopy($mod)
+                ? 'callback' : null;
+        }
         $def = (static fn () => require $file)();
         if (!is_array($def)) return null;
         if (!empty($def['callback'])) return 'callback';

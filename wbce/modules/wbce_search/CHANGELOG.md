@@ -1,5 +1,17 @@
 # CHANGELOG — wbce_search
 
+## 0.6.4 (2026-12-23) — Christian M. Stefan
+
+### Fixed
+- Renamed copies of OneForAll without a `search_index.php` of their own (copied
+  before OneForAll 1.4.11, e.g. 1.1.6) were indexed with the page title only.
+  They are now recognised by their tables and indexed like OneForAll itself:
+  `WbceSearchIndexer::isOneforallCopy()`; `indexOneforall()` takes table and
+  media folder names from the module instead of a fixed `oneforall`. Rebuild
+  the index once after the update.
+- The built-in OneForAll indexer glued the last word of a paragraph to the
+  first one of the next (now `plainText()`).
+
 ## 0.6.3 (2026-12-12) — Christian M. Stefan
 
 ### Added

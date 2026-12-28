@@ -259,7 +259,7 @@ module authors: [SEARCH_INDEX_HOWTO.md](SEARCH_INDEX_HOWTO.md)** — worked
 example `modules/news_img/search_index.php`.
 
 Lookup order per module (`indexSection()`): the module's own `search_index.php`
-> admin semi-config > `module_defs/MODULE.php` > alias. The module's file wins
+> admin semi-config > `module_defs/MODULE.php` > alias > renamed copy of OneForAll. The module's file wins
 because the module knows its data rules (drafts, groups, rights), and the admin
 tool shows such a module as "From module" without a semi-config editor
 (`WbceSearchIndexer::hasOwnDef()`). The file is only read by wbce_search.
