@@ -726,6 +726,11 @@
 }
 
 
+/* A title with a subtitle below it stands out in semibold */
+.ws-opts .ws-opt:has(.ws-opt-sub) .ws-opt-ttl {
+    font-weight: 600;
+}
+
 /* Subtitle */
 .ws-opts .ws-opt .ws-opt-sub {
     font-size: 90%;
@@ -781,19 +786,77 @@
 .ws-tag.mid-99,
 .ws-opts .ws-opt.mid-99 { border-left-color: crimson; }
 
-/* Type-based badge colours */
-.ws--single .ws-tags .ws-tag.type-public .ws-tag-r,
-.ws-opts .ws-opt.type-public .ws-opt-r     { background-color: #5db327; }
+/* Badge of a page entry (data-class="type-<visibility>"): the colour is that
+   of the page tree icon (include/wbeSelect/icons/), the shape tells the
+   visibility apart without it. .wbce-cvd on <html> = the colours for
+   red-green colour blindness (VisibilityIcons::headScript()) */
+.ws-opts .ws-opt.type-public,
+.ws-tags .ws-tag.type-public     { --ws-vis: #178A36; }
+.ws-opts .ws-opt.type-hidden,
+.ws-tags .ws-tag.type-hidden     { --ws-vis: #8E3CCB; }
+.ws-opts .ws-opt.type-registered,
+.ws-tags .ws-tag.type-registered { --ws-vis: #C76B00; }
+.ws-opts .ws-opt.type-private,
+.ws-tags .ws-tag.type-private    { --ws-vis: #1570EF; }
+.ws-opts .ws-opt.type-none,
+.ws-tags .ws-tag.type-none       { --ws-vis: #D92D20; }
+.ws-opts .ws-opt.type-deleted,
+.ws-tags .ws-tag.type-deleted    { --ws-vis: #6B6F76; }
 
-.ws--single .ws-tags .ws-tag.type-private .ws-tag-r,
-.ws-opts .ws-opt.type-private .ws-opt-r    { background-color: #069ee3; }
+.wbce-cvd .ws-opts .ws-opt.type-public,
+.wbce-cvd .ws-tags .ws-tag.type-public     { --ws-vis: #259688; }
+.wbce-cvd .ws-opts .ws-opt.type-hidden,
+.wbce-cvd .ws-tags .ws-tag.type-hidden     { --ws-vis: #331579; }
+.wbce-cvd .ws-opts .ws-opt.type-registered,
+.wbce-cvd .ws-tags .ws-tag.type-registered { --ws-vis: #B77700; }
+.wbce-cvd .ws-opts .ws-opt.type-private,
+.wbce-cvd .ws-tags .ws-tag.type-private    { --ws-vis: #0C79F6; }
+.wbce-cvd .ws-opts .ws-opt.type-none,
+.wbce-cvd .ws-tags .ws-tag.type-none       { --ws-vis: #8D0807; }
+.wbce-cvd .ws-opts .ws-opt.type-deleted,
+.wbce-cvd .ws-tags .ws-tag.type-deleted    { --ws-vis: #4F4F51; }
 
-.ws--single .ws-tags .ws-tag.type-registered .ws-tag-r,
-.ws-opts .ws-opt.type-registered .ws-opt-r { background-color: #e3a223; }
-
-.ws--single .ws-tags .ws-tag.type-hidden .ws-tag-r,
-.ws-opts .ws-opt.type-hidden .ws-opt-r,
-.ws-opts .ws-opt.type-none .ws-opt-r       { background-color: #a1a0a0; }
+.ws-el .ws-opts .ws-opt[class*="type-"] .ws-opt-r,
+.ws-el.ws--single .ws-tags .ws-tag[class*="type-"] .ws-tag-r {
+    box-sizing: border-box;
+    min-width: 32px;
+    height: 21px;
+    padding: 0 7px;
+    line-height: 21px;
+    border-radius: 5px;
+    background-color: var(--ws-vis, var(--ws-accent));
+    color: #fff;
+}
+/* registered: an oval */
+.ws-el .ws-opts .ws-opt.type-registered .ws-opt-r,
+.ws-el.ws--single .ws-tags .ws-tag.type-registered .ws-tag-r {
+    height: 22px;
+    line-height: 22px;
+    border-radius: 50%;
+}
+/* private: a shield */
+.ws-el .ws-opts .ws-opt.type-private .ws-opt-r,
+.ws-el.ws--single .ws-tags .ws-tag.type-private .ws-tag-r {
+    line-height: 18px;
+    /* the lower radii give up the 2px of the upper ones, or the browser would
+       scale all of them down and flatten the point of the shield */
+    border-radius: 2px 2px 50% 50% / 2px 2px calc(100% - 2px) calc(100% - 2px);
+}
+/* hidden: dashed outline; nobody: outline. White inside, so that the dark
+   colours stay readable on a highlighted row and in the dark theme */
+.ws-el .ws-opts .ws-opt.type-hidden .ws-opt-r,
+.ws-el.ws--single .ws-tags .ws-tag.type-hidden .ws-tag-r,
+.ws-el .ws-opts .ws-opt.type-none .ws-opt-r,
+.ws-el.ws--single .ws-tags .ws-tag.type-none .ws-tag-r {
+    border: 1.5px solid var(--ws-vis);
+    line-height: 18px;
+    background-color: #fff;
+    color: var(--ws-vis);
+}
+.ws-el .ws-opts .ws-opt.type-hidden .ws-opt-r,
+.ws-el.ws--single .ws-tags .ws-tag.type-hidden .ws-tag-r {
+    border-style: dashed;
+}
 
 /* Hover / active highlight */
 .ws-opts .ws-opt.ws--active {
@@ -824,6 +887,45 @@
 .cfg-visibility .ws-opts .ws-opt:not(:has(.ws-opt-sub)) .ws-opt-ttl {
     margin-left: 0;
 }
+/* cfg-iconset: each option shows a whole icon set as one picture
+   (VisibilityIcons::preview()), below its title in the list and before it
+   in the closed field */
+.cfg-iconset .ws-opts .ws-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+}
+/* the clearfix boxes would take part in the column and its gaps */
+.cfg-iconset .ws-opts .ws-opt::before,
+.cfg-iconset .ws-opts .ws-opt::after {
+    content: none;
+}
+.cfg-iconset .ws-opts .ws-opt .ws-opt-ttl {
+    order: -1;
+    margin: 0;
+    font-weight: 600;
+}
+.cfg-iconset .ws-opts .ws-opt .ws-opt-l {
+    float: none;
+}
+.cfg-iconset .ws-opts .ws-opt .ws-opt-l img {
+    display: block;
+    height: 20px;
+    width: auto;
+}
+.cfg-iconset.ws--single .ws-tags .ws-tag .ws-tag-l {
+    width: auto;
+    margin-right: 12px;
+}
+.cfg-iconset .ws-tags .ws-tag .ws-tag-l img {
+    height: 18px;
+    width: auto;
+    border-radius: 0;
+}
+
 /* The icons are shapes, not photos — rounding only clips them */
 .cfg-visibility .ws-tags .ws-tag .ws-tag-l img {
     border-radius: 0;

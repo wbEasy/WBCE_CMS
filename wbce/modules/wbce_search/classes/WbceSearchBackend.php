@@ -118,6 +118,7 @@ class WbceSearchBackend
             'search_mode'     => $this->siteSearchMode(),
             'settings_url'    => ADMIN_URL . '/settings/index.php',
             'pages_by_vis'    => $byVis,
+            'icons_url'       => VisibilityIcons::baseUrl(),
             'pages_total'     => array_sum($byVis),
             // Each with its flag (languages/<CODE>.svg, as in the page tree);
             // empty when the core ships none for that code.
@@ -149,7 +150,7 @@ class WbceSearchBackend
             // admin/pages/modify.php: SEC_ANCHOR, or 'sec_anchor_' if empty).
             'admin_url'   => ADMIN_URL,
             'sec_anchor'  => defined('SEC_ANCHOR') && SEC_ANCHOR ? SEC_ANCHOR : 'sec_anchor_',
-            'icons_url'   => WB_URL . '/include/wbeSelect/icons/',
+            'icons_url'   => VisibilityIcons::baseUrl(),
             // Semi-config help in the MarkdownWbce reader (core module):
             // help_semi_konfig_<LANG>.md, else help_semi_konfig.md (EN).
             'help_url' => class_exists('MdReaderLink')

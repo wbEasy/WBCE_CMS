@@ -608,6 +608,10 @@ if (Settings::get('preferences_right_granted', null) === null) {
     Settings::set('preferences_right_granted', '1');
     log_info('New group right "Preferences → Modify" granted to all existing groups');
 }
+// 1.7.0: the icon set for page visibility (framework/VisibilityIcons.php)
+if (Settings::get('visibility_icon_set', null) === null) {
+    Settings::set('visibility_icon_set', 'default');
+}
 log_ok('Settings updated');
 
 // DB field additions
@@ -629,6 +633,10 @@ $newDbFields = [
     ['{TP}sections',         'modified_when',       "INT          NOT NULL DEFAULT 0 AFTER `namesection`"],
     ['{TP}sections',         'modified_by',         "INT          NOT NULL DEFAULT 0 AFTER `modified_when`"],
     ['{TP}users',            'signup_redirect',     "VARCHAR(1000) NOT NULL DEFAULT ''"],
+    // '' = standard colours, 'cvd' = red-green friendly (VisibilityIcons)
+    ['{TP}users',            'color_vision',        "VARCHAR(10)  NOT NULL DEFAULT '' AFTER `time_format`"],
+    // the user's own icon set, '' = the site's
+    ['{TP}users',            'visibility_icon_set', "VARCHAR(20)  NOT NULL DEFAULT '' AFTER `color_vision`"],
 ];
 // DB field additions — uses Database::fieldExists() / addField()
 $fldNum = $fldAdd = $fldErr = 0;

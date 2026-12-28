@@ -4,7 +4,8 @@
     Two columns like Access → Users (access_users_form.twig):
       main  — who you are and how you sign in: username (read only),
               display name, email, new password, current password
-      aside — how the backend shows things: language, time zone, formats
+      aside — how the backend shows things: language, time zone, formats,
+              page tree icons (set and red-green box)
 
     Behaviour in admin/preferences/preferences.js: fetch save without
     reload (reload only after a language change), errors at the fields,
@@ -23,6 +24,9 @@
             <option value="{{ c.value|e }}"
                 {%- if c.right is defined %} data-right="{{ c.right|e }}"{% endif %}
                 {%- if c.left is defined %} data-left="{{ c.left|e }}"{% endif %}
+                {%- if c.tagtext is defined %} data-tagtext="{{ c.tagtext|e }}"{% endif %}
+                {#- icon sets: data-strip / data-strip-cvd, see preferences.js #}
+                {%- if c.strips is defined %} data-strip="{{ c.strips.standard|e }}" data-strip-cvd="{{ c.strips.cvd|e }}"{% endif %}
                 {%- if c.keywords ?? '' %} data-keywords="{{ c.keywords|e }}"{% endif %}
                 {%- if c.selected is defined ? c.selected : c.value == current %} selected{% endif %}>{{ c.label|e }}</option>
             {% if c.group_end ?? false %}</optgroup>{% endif %}
@@ -154,6 +158,27 @@
                                 <label class="cp-setting-name" for="pref_time_format">{{ L_('TEXT:TIME_FORMAT') }}</label>
                                 <div class="cp-setting-value">
                                     {{ pref.select('time_format', VALUES.time_format, CHOICES.time_format, {customSelector: 'title_only'}) }}
+                                    <div class="cp-setting-error" hidden></div>
+                                </div>
+                            </div>
+
+                            <div class="cp-setting-row" data-field="visibility_icon_set">
+                                <label class="cp-setting-name" for="pref_visibility_icon_set">{{ L_('TEXT:VISIBILITY_ICONS') }}</label>
+                                <div class="cp-setting-value">
+                                    {{ pref.select('visibility_icon_set', VALUES.visibility_icon_set, CHOICES.visibility_icon_set, {customSelector: 'cfg-iconset', useSearch: false}) }}
+                                    <div class="cp-setting-error" hidden></div>
+                                </div>
+                            </div>
+
+                            <div class="cp-setting-row" data-field="color_vision">
+                                <div class="cp-setting-value">
+                                    {# the hidden field sends '' when the box is not ticked #}
+                                    <input type="hidden" name="color_vision" value="">
+                                    <label class="cb" for="pref_color_vision">
+                                        <input type="checkbox" id="pref_color_vision" name="color_vision" value="cvd"{% if VALUES.color_vision == 'cvd' %} checked{% endif %}>
+                                        {{ L_('TEXT:COLOR_MODE_CVD') }}
+                                    </label>
+                                    <div class="cp-setting-hint">{{ L_('HINT:COLOR_MODE_CVD') }}</div>
                                     <div class="cp-setting-error" hidden></div>
                                 </div>
                             </div>

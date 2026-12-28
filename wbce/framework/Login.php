@@ -365,6 +365,10 @@ class Login extends Admin
         if (empty($user['date_format'])) $_SESSION['USE_DEFAULT_DATE_FORMAT'] = true;
         if (empty($user['time_format'])) $_SESSION['USE_DEFAULT_TIME_FORMAT'] = true;
 
+        // Visibility icons: own set and colours (VisibilityIcons)
+        $_SESSION['COLOR_VISION']        = (string) ($user['color_vision'] ?? '');
+        $_SESSION['VISIBILITY_ICON_SET'] = (string) ($user['visibility_icon_set'] ?? '');
+
         // Group permissions
         $this->loadGroupPermissions();
 

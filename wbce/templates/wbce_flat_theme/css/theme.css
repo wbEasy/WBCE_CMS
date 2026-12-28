@@ -1287,6 +1287,15 @@ div.pages_list .modify {
     width: 90px;
 }
 
+/* visibility icons (framework/VisibilityIcons.php) */
+div.pages_list img.vis-icon {
+    vertical-align: middle;
+}
+
+div.pages_list .pagetree-no-edit img.vis-icon {
+    opacity: .45;
+}
+
 div.pages_list .title {
     text-align: left;
     font-weight: 700;

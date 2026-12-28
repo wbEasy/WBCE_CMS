@@ -722,21 +722,26 @@
               <div class="field-label" style="margin-bottom:10px;">Badge colour key — <code>data-class="type-*"</code></div>
               <div style="display:flex; flex-direction:column; gap:7px; font-size:12px; color:var(--d-muted);">
                 <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="display:inline-block; background:#5db327; color:#fff; font-size:11px; font-weight:600; padding:2px 9px; border-radius:5px; min-width:32px; text-align:center;">ID</span>
+                  <span style="display:inline-block; box-sizing:border-box; font-size:11px; font-weight:600; text-align:center; min-width:32px; height:21px; padding:0 7px; line-height:21px; border-radius:5px; color:#fff; background:#178A36;">ID</span>
                   <code style="color:var(--d-bright);">type-public</code> — visible to everyone
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="display:inline-block; background:#069ee3; color:#fff; font-size:11px; font-weight:600; padding:2px 9px; border-radius:5px; min-width:32px; text-align:center;">ID</span>
-                  <code style="color:var(--d-bright);">type-private</code> — specific user only
-                </div>
-                <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="display:inline-block; background:#e3a223; color:#fff; font-size:11px; font-weight:600; padding:2px 9px; border-radius:5px; min-width:32px; text-align:center;">ID</span>
+                  <span style="display:inline-block; box-sizing:border-box; font-size:11px; font-weight:600; text-align:center; min-width:32px; height:21px; padding:0 7px; line-height:21px; border-radius:50%; color:#fff; background:#C76B00;">ID</span>
                   <code style="color:var(--d-bright);">type-registered</code> — logged-in users
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="display:inline-block; background:#a1a0a0; color:#fff; font-size:11px; font-weight:600; padding:2px 9px; border-radius:5px; min-width:32px; text-align:center;">ID</span>
-                  <code style="color:var(--d-bright);">type-hidden</code> / <code style="color:var(--d-bright);">type-none</code> — not accessible
+                  <span style="display:inline-block; box-sizing:border-box; font-size:11px; font-weight:600; text-align:center; min-width:32px; height:21px; padding:0 7px; line-height:18px; border-radius:2px 2px 50% 50% / 2px 2px calc(100% - 2px) calc(100% - 2px); color:#fff; background:#1570EF;">ID</span>
+                  <code style="color:var(--d-bright);">type-private</code> — specific users only
                 </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="display:inline-block; box-sizing:border-box; font-size:11px; font-weight:600; text-align:center; min-width:32px; height:21px; padding:0 7px; line-height:18px; border-radius:5px; border:1.5px dashed #8E3CCB; color:#8E3CCB; background:#fff;">ID</span>
+                  <code style="color:var(--d-bright);">type-hidden</code> — not in the menu
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="display:inline-block; box-sizing:border-box; font-size:11px; font-weight:600; text-align:center; min-width:32px; height:21px; padding:0 7px; line-height:18px; border-radius:5px; border:1.5px solid #D92D20; color:#D92D20; background:#fff;">ID</span>
+                  <code style="color:var(--d-bright);">type-none</code> — not accessible
+                </div>
+                <div>With <code style="color:var(--d-bright);">class="wbce-cvd"</code> on <code style="color:var(--d-bright);">&lt;html&gt;</code> the colours for red-green colour blindness apply.</div>
               </div>
             </div>
           </div>

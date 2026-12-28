@@ -68,7 +68,9 @@ abstract class PageForm
             $choices[] = [
                 'value' => $v,
                 'label' => L_('TEXT:' . strtoupper($v)),
-                'left'  => WB_URL . '/include/wbeSelect/icons/' . $v . '.svg',
+                'left'  => VisibilityIcons::url($v),
+                // the second line in the list, wbeSelect's data-subtitle
+                'subtitle' => L_('HINT:VISIBILITY_' . strtoupper($v)),
             ];
         }
         return $choices;

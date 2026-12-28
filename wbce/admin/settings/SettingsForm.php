@@ -189,9 +189,10 @@ final class SettingsForm
                 $choice['right'] = $value;
             }
             $icon = match ($def['icon'] ?? null) {
-                'visibility' => WB_URL . '/include/wbeSelect/icons/' . rawurlencode($value) . '.svg',
-                'flag'       => WB_URL . '/languages/' . rawurlencode($value) . '.svg',
-                default      => null,
+                'visibility'     => VisibilityIcons::url($value),
+                'visibility_set' => VisibilityIcons::url('public', $value),
+                'flag'           => WB_URL . '/languages/' . rawurlencode($value) . '.svg',
+                default          => null,
             };
             if ($icon !== null) {
                 $choice['left'] = $icon;

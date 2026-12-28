@@ -133,7 +133,7 @@ function draw_pagetree($pages_list)
             '{PAGE_ID}' => $p['page_id'],
             '{pageIDKEY}' => $admin->getIDKEY($p['page_id']),
             '{PARENT}' => $p['parent'],
-            '{status_icon}' => '{THEME_ICONS}/' . $p['visibility'] . '_16.png',
+            '{status_icon}' => VisibilityIcons::url($p['visibility']),
             '{status_hint}' => $TEXT['VISIBILITY'] . ': ' . $TEXT[strtoupper($p['visibility'])],
             '{section_icon}' => isset($sectionICON) ? $sectionICON : '',
             '{modifyPageURL}' => '../pages/modify.php?page_id=' . $p['page_id'],
@@ -166,7 +166,7 @@ function draw_pagetree($pages_list)
                         &nbsp;
                     </td>
                     <td class="list_menu_title1" style="width:{padpix}px; overflow:hidden;">
-                        <div style="padding-left:25px; background-image:url({status_icon}); background-repeat:no-repeat; background-position:top left; line-height:20px;">
+                        <div style="padding-left:25px; background-image:url({status_icon}); background-repeat:no-repeat; background-position:top left; background-size:18px 18px; line-height:20px;">
 
                             <a<?php if ($canModifyPage) : ?> href="{modifyPageURL}" title="<?php echo $HEADING['MODIFY_PAGE']; ?>"<?php endif; ?>>
                                 <b>{MENU_TITLE}</b></a>
@@ -357,7 +357,7 @@ function draw_pagetree($pages_list)
         <strong><?php echo $TEXT['VISIBILITY'] ?> (<?php echo $MENU['PAGES']; ?>): </strong>
         <?php
         foreach ($visibility_legend as $icon) {
-            echo '&nbsp;<img src="' . THEME_URL . '/images/' . $icon . '_16.png" alt=""/>&nbsp;' . ucfirst($TEXT[strtoupper($icon)]) . '&nbsp;';
+            echo '&nbsp;<img src="' . h(VisibilityIcons::url($icon)) . '" width="16" height="16" alt=""/>&nbsp;' . ucfirst($TEXT[strtoupper($icon)]) . '&nbsp;';
         }
 
         if (isset($use_dragdrop_switch) && $use_dragdrop_switch == true) {

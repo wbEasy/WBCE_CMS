@@ -117,6 +117,8 @@ CREATE TABLE IF NOT EXISTS `{TP}users` (
   `timezone`           VARCHAR(64)  NOT NULL DEFAULT '',
   `date_format`        VARCHAR(255) NOT NULL DEFAULT '',
   `time_format`        VARCHAR(255) NOT NULL DEFAULT '',
+  `color_vision`       VARCHAR(10)  NOT NULL DEFAULT '',
+  `visibility_icon_set` VARCHAR(20) NOT NULL DEFAULT '',
   `home_folder`        TEXT         NOT NULL,
   `login_when`         INT          NOT NULL DEFAULT 0,
   `login_ip`           VARCHAR(50)  NOT NULL DEFAULT '',

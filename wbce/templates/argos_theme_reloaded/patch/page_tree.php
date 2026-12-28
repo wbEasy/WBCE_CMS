@@ -50,20 +50,10 @@ while ($page = $pages->fetchRow()) :
     endif;
 endwhile;
 
-/*** map the status img's to fa's *****************************/
-$statusMap = array(
-    'public' => 'fa-eye',
-    'hidden' => 'fa-eye-slash',
-    'registered' => 'fa-key',
-    'private' => 'fa-user-secret',
-    'none' => 'fa-ban',
-    'deleted' => 'fa-trash red',
-);
-
 /*** function draw_pagetree() *****************************************/
 function draw_pagetree($pages_list)
 {
-    global $admin, $database, $use_working_copy, $icons_dir, $TEXT, $HEADING, $MESSAGE, $statusMap;
+    global $admin, $database, $use_working_copy, $icons_dir, $TEXT, $HEADING, $MESSAGE;
     $siblings = count($pages_list);
 
     $html = "<ul id=\"p%d\" %s>\n";
@@ -129,19 +119,12 @@ function draw_pagetree($pages_list)
             endif;
         endif;
 
-        foreach ($statusMap as $img => $fa) :
-            if ($p['visibility'] == $img) :
-                $status_icon = $fa;
-            endif;
-        endforeach;
-
         $placeholders = array(
             '{MENU_TITLE}' => str_replace("%", "&#037;", $p['menu_title']),
             '{PAGE_TITLE}' => str_replace("%", "&#037;", $p['page_title']),
             '{PAGE_ID}' => $p['page_id'],
             '{pageIDKEY}' => $admin->getIDKEY($p['page_id']),
             '{PARENT}' => $p['parent'],
-            '{status_icon}' => $status_icon,
             '{status_hint}' => $TEXT['VISIBILITY'] . ': ' . $TEXT[strtoupper($p['visibility'])],
             '{section_icon}' => isset($sectionICON) ? $sectionICON : '',
             '{modifyPageURL}' => '../pages/modify.php?page_id=' . $p['page_id'],
@@ -174,7 +157,8 @@ function draw_pagetree($pages_list)
                     </td>
 
                     <td class="page-menu-title <?=$noPermStyle?>">
-                        <i class="fa fa-lg {status_icon}" style="padding-left: 3px;"></i>
+                        <?= VisibilityIcons::img($p['visibility'], $TEXT['VISIBILITY'] . ': '
+                            . ($TEXT[strtoupper($p['visibility'])] ?? $p['visibility'])) ?>
                         <a class="<?=$noPermStyle?>" <?php if ($canModifyPage) : ?> href="{modifyPageURL}" title="<?php echo $HEADING['MODIFY_PAGE']; ?>"<?php endif; ?>>
                             {MENU_TITLE}
                         </a>
@@ -393,8 +377,8 @@ function draw_pagetree($pages_list)
     <div class="pages-legend">
         <b><?php echo $TEXT['VISIBILITY'] ?> (<?php echo $MENU['PAGES'] ?>): </b>
 
-        <?php foreach ($statusMap as $icon => $fa) : ?>
-            &nbsp;<i class="fa fa-lg <?php echo $fa ?>"></i>
+        <?php foreach (VisibilityIcons::STATES as $icon) : ?>
+            &nbsp;<?php echo VisibilityIcons::img($icon) ?>
             &nbsp;<?php echo ucfirst($TEXT[strtoupper($icon)]) ?>
         <?php endforeach; ?>
 

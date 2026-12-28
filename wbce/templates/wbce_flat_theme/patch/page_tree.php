@@ -107,19 +107,7 @@ $pageLevelLimit = $database->fetchValue(
     <ul class="list-inline">
         <?php foreach ($visibilityLegends as $legend) { ?>
             <li class="list-inline-item">
-                <?php if ($legend === 'public') { ?>
-                    <i class="fa fa-fw fa-eye"></i>
-                <?php } elseif ($legend === 'private') { ?>
-                    <i class="fa fa-fw fa-eye-slash"></i>
-                <?php } elseif ($legend === 'registered') { ?>
-                    <i class="fa fa-fw fa-key"></i>
-                <?php } elseif ($legend === 'hidden') { ?>
-                    <i class="fa fa-fw fa-lock"></i>
-                <?php } elseif ($legend === 'deleted') { ?>
-                    <i class="fa fa-fw fa-trash-o"></i>
-                <?php } else { ?>
-                    <i class="fa fa-fw fa-ban"></i>
-                <?php } ?>
+                <img class="vis-icon" src="<?= h(VisibilityIcons::url($legend)) ?>" width="16" height="16" alt="">
                 <?= $TEXT[strtoupper($legend)] ?>
             </li>
         <?php } ?>

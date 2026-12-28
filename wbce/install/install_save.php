@@ -500,6 +500,7 @@ $settings = [
     'page_level_limit'      => 8,
     'default_template'      => 'eiziben',
     'page_trash'            => 'inline',
+    'visibility_icon_set'   => 'default',
     'intro_page'            => false,
     'redirect_timer'        => '500',
     'sec_anchor'            => 'wbce_',

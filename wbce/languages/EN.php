@@ -344,6 +344,11 @@ $TEXT['THEME_START_IMPORT'] = 'import';
 $TEXT['TIME'] = 'Time';
 $TEXT['TIMEZONE'] = 'Timezone';
 $TEXT['TIME_FORMAT'] = 'Time Format';
+$TEXT['COLOR_MODE_CVD'] = 'Red-green colour blindness';
+$TEXT['VISIBILITY_ICONS'] = 'PageTree Icons';
+$TEXT['VISIBILITY_ICONS_DEFAULT'] = 'Line';
+$TEXT['VISIBILITY_ICONS_TWOTONE'] = 'Two-tone';
+$TEXT['VISIBILITY_ICONS_PAGES'] = 'Coloured page';
 $TEXT['TITLE'] = 'Title';
 $TEXT['TO'] = 'To';
 $TEXT['TOP_FRAME'] = 'Top Frame';
@@ -845,6 +850,15 @@ $HINT['SETTINGS_WBMAILER_SMTP_SECURE']       = 'The encryption of the connection
 $HINT['SETTINGS_WBMAILER_SMTP_AUTH']         = 'Switch on if the mail server requires a login. That is almost always the case.';
 $HINT['SETTINGS_WBMAILER_SMTP_USERNAME']     = 'The user name for the mail server, usually the full email address.';
 $HINT['SETTINGS_WBMAILER_SMTP_PASSWORD']     = 'The password for the mail server. Leave empty to keep the stored one.';
+// Second line of the visibility choices (page forms)
+$HINT['VISIBILITY_PUBLIC']                    = 'Visible to all';
+$HINT['VISIBILITY_HIDDEN']                    = 'Hidden from all menus';
+$HINT['VISIBILITY_PRIVATE']                   = 'Visible and accessible with permission only';
+$HINT['VISIBILITY_REGISTERED']                = 'Shown in menus to everyone, access needs permission';
+$HINT['VISIBILITY_NONE']                      = 'Not visible and not accessible';
+$HINT['COLOR_MODE_CVD']                       = 'Uses colours that also stay apart with red-green colour blindness';
+$HINT['SETTINGS_VISIBILITY_ICON_SET']         = 'The default for everyone. Each user can choose their own icons and the colours for red-green colour blindness in “My data”.';
+
 
 // "My data" page (admin/preferences)
 $HINT['PREFERENCES_USERNAME']                = 'You sign in with it. Only an administrator can change it.';

@@ -27,7 +27,8 @@ declare(strict_types=1);
 final class PreferencesForm
 {
     /** Columns this page writes — nothing else of the user row. */
-    private const COLUMNS = ['display_name', 'email', 'language', 'timezone', 'date_format', 'time_format', 'password'];
+    private const COLUMNS = ['display_name', 'email', 'language', 'timezone', 'date_format', 'time_format', 'color_vision',
+                             'visibility_icon_set', 'password'];
 
     /** @var array<string, array<string, string>> */
     private array $optionCache = [];
@@ -72,12 +73,15 @@ final class PreferencesForm
             'timezone'     => DateTimeFormat::storedZone((string) ($u['timezone'] ?? '')),
             'date_format'  => (string) ($u['date_format'] ?? ''),
             'time_format'  => (string) ($u['time_format'] ?? ''),
+            'color_vision' => (string) ($u['color_vision'] ?? ''),
+            'visibility_icon_set' => (string) ($u['visibility_icon_set'] ?? ''),
         ];
     }
 
     /**
-     * [value => label] for language, timezone, date_format, time_format;
-     * '' = the system default, labelled with what that default is now.
+     * [value => label] for language, timezone, date_format, time_format,
+     * visibility_icon_set; '' = the system default, labelled with what that
+     * default is now.
      *
      * @return array<string, string>
      */
@@ -120,6 +124,14 @@ final class PreferencesForm
                         $options[str_replace('|', ' ', (string) $key)] = $label;
                     }
                 }
+                break;
+
+            case 'visibility_icon_set':
+                $names = [];
+                foreach (VisibilityIcons::SETS as $set) {
+                    $names[$set] = L_('TEXT:VISIBILITY_ICONS_' . strtoupper($set));
+                }
+                $options = ['' => $names[VisibilityIcons::siteSet()] . $default] + $names;
                 break;
 
             default:
@@ -178,6 +190,23 @@ final class PreferencesForm
         if (($values['language'] ?? '') === '') {
             unset($values['language']);   // never stored empty: the backend needs a language
             $errors['language'] ??= L_('MESSAGE:SETTINGS_REQUIRED_FIELD');
+        }
+
+        // visibility icons; a theme whose form lacks these fields leaves the
+        // stored choices alone
+        foreach (['color_vision', 'visibility_icon_set'] as $field) {
+            if (!array_key_exists($field, $post)) {
+                continue;
+            }
+            $value   = $str($field);
+            $offered = $field === 'color_vision'
+                ? in_array($value, ['', 'cvd'], true)          // a checkbox
+                : array_key_exists($value, $this->options($field));
+            if ($offered) {
+                $values[$field] = $value;
+            } else {
+                $errors[$field] = L_('MESSAGE:SETTINGS_INVALID_VALUE');
+            }
         }
 
         // new password: only with the box ticked; not trimmed, spaces may be
@@ -248,6 +277,10 @@ final class PreferencesForm
         if (isset($values['display_name'])) $_SESSION['DISPLAY_NAME'] = $values['display_name'];
         if (isset($values['email']))        $_SESSION['EMAIL']        = $values['email'];
         if (isset($values['language']))     $_SESSION['LANGUAGE']     = $values['language'];
+        if (isset($values['color_vision'])) $_SESSION['COLOR_VISION'] = $values['color_vision'];
+        if (isset($values['visibility_icon_set'])) {
+            $_SESSION['VISIBILITY_ICON_SET'] = $values['visibility_icon_set'];
+        }
 
         self::sessionDefault('TIMEZONE_NAME', $values['timezone'] ?? null, 'USE_DEFAULT_TIMEZONE');
         // the seconds beside the name, for modules that read them (Login does the same)

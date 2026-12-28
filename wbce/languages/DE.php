@@ -344,6 +344,11 @@ $TEXT['THEME_START_IMPORT'] = 'Importieren';
 $TEXT['TIME'] = 'Zeit';
 $TEXT['TIMEZONE'] = 'Zeitzone';
 $TEXT['TIME_FORMAT'] = 'Zeitformat';
+$TEXT['COLOR_MODE_CVD'] = 'Rot-Grün-Schwäche';
+$TEXT['VISIBILITY_ICONS'] = 'Seitenbaum-Symbole';
+$TEXT['VISIBILITY_ICONS_DEFAULT'] = 'Linie';
+$TEXT['VISIBILITY_ICONS_TWOTONE'] = 'Zweiton';
+$TEXT['VISIBILITY_ICONS_PAGES'] = 'Farbige Seite';
 $TEXT['TITLE'] = 'Titel';
 $TEXT['TO'] = 'zu';
 $TEXT['TOP_FRAME'] = 'Frameset sprengen';
@@ -852,6 +857,15 @@ $HINT['SETTINGS_WBMAILER_SMTP_SECURE']       = 'Die Verschlüsselung der Verbind
 $HINT['SETTINGS_WBMAILER_SMTP_AUTH']         = 'Einschalten, wenn der Mailserver eine Anmeldung verlangt. Das ist fast immer der Fall.';
 $HINT['SETTINGS_WBMAILER_SMTP_USERNAME']     = 'Der Benutzername für den Mailserver, meist die vollständige E-Mail-Adresse.';
 $HINT['SETTINGS_WBMAILER_SMTP_PASSWORD']     = 'Das Passwort für den Mailserver. Leer lassen, um das gespeicherte zu behalten.';
+// Zweite Zeile der Sichtbarkeits-Auswahl (Seitenformulare)
+$HINT['VISIBILITY_PUBLIC']                    = 'Für alle sichtbar';
+$HINT['VISIBILITY_HIDDEN']                    = 'In allen Menüs ausgeblendet';
+$HINT['VISIBILITY_PRIVATE']                   = 'Nur mit Berechtigung sichtbar und zugänglich';
+$HINT['VISIBILITY_REGISTERED']                = 'Im Menü für alle sichtbar, Zugriff nur mit Berechtigung';
+$HINT['VISIBILITY_NONE']                      = 'Weder sichtbar noch erreichbar';
+$HINT['COLOR_MODE_CVD']                       = 'Verwendet Farben, die sich auch bei Rot-Grün-Schwäche unterscheiden';
+$HINT['SETTINGS_VISIBILITY_ICON_SET']         = 'Die Voreinstellung für alle. Jeder kann unter „Meine Daten“ eigene Symbole und die Farben für Rot-Grün-Schwäche wählen.';
+
 
 // "Meine Daten" (admin/preferences)
 $HINT['PREFERENCES_USERNAME']                = 'Damit melden Sie sich an. Ändern kann ihn nur ein Administrator.';

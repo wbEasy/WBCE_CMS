@@ -48,6 +48,7 @@ function exportPageTreeToTwig()
     }, ['is_safe' => ['html']]));
 
     $oTwig->addGlobal('ICONS_PATH', dirname(__FILE__) . '/assets');
+    $oTwig->addGlobal('VIS_ICONS_URL', VisibilityIcons::baseUrl());
     $oTwig->addGlobal('AJAX_URL', "../../modules/" . basename(dirname(__FILE__)) . '/ajax/save.php');
     if (defined("USE_FLAGS")) {
         $oTwig->addGlobal('USE_FLAGS', USE_FLAGS);

@@ -84,6 +84,18 @@
         initSelects();
     }
 
+    // ── Page tree icons: the sets in the colours the box stands for ─────
+    const iconSet = form.querySelector('[name=visibility_icon_set]');
+    const redGreen = form.querySelector('[type=checkbox][name=color_vision]');
+    if (iconSet && redGreen) {
+        redGreen.addEventListener('change', () => {
+            iconSet.querySelectorAll('option').forEach((option) => {
+                option.dataset.left = redGreen.checked ? option.dataset.stripCvd : option.dataset.strip;
+            });
+            window.WbeSelect?.get(iconSet)?.rebuildOptions();
+        });
+    }
+
     // ── Errors ──────────────────────────────────────────────────────────
     const clearErrors = () => {
         form.querySelectorAll('.cp-setting-row.has-error').forEach((row) => {

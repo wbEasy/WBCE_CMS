@@ -113,7 +113,7 @@
             <table class="wss-table">
                 {% for vis in ['public', 'registered', 'private', 'hidden', 'none'] %}
                 {% if pages_by_vis[vis] is defined %}
-                <tr><th><img class="wss-row-icon" src="{{ WB_URL }}/include/wbeSelect/icons/{{ vis }}.svg" alt="">{{ L_('SEARCH:VIS_' ~ vis|upper) }}</th><td>{{ pages_by_vis[vis]|e }}</td></tr>
+                <tr><th><img class="wss-row-icon" src="{{ icons_url|e }}{{ vis|e('url') }}.svg" alt="">{{ L_('SEARCH:VIS_' ~ vis|upper) }}</th><td>{{ pages_by_vis[vis]|e }}</td></tr>
                 {% endif %}
                 {% endfor %}
             </table>

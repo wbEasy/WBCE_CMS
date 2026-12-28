@@ -71,19 +71,8 @@ function renderPageTree($pages, $level = 1, $levelLimit = 999)
                         <?php } ?>
                     </td>
                     <td class="visibility <?=$noPermStyle?>">
-                        <?php if ($page['visibility'] === 'public') { ?>
-                            <i class="fa fa-eye"></i>
-                        <?php } elseif ($page['visibility'] === 'private') { ?>
-                            <i class="fa fa-eye-slash"></i>
-                        <?php } elseif ($page['visibility'] === 'registered') { ?>
-                            <i class="fa fa-key"></i>
-                        <?php } elseif ($page['visibility'] === 'hidden') { ?>
-                            <i class="fa fa-lock"></i>
-                        <?php } elseif ($page['visibility'] === 'deleted') { ?>
-                            <i class="fa fa-trash-o"></i>
-                        <?php } else { ?>
-                            <i class="fa fa-ban"></i>
-                        <?php } ?>
+                        <?= VisibilityIcons::img($page['visibility'], $TEXT['VISIBILITY'] . ': '
+                            . ($TEXT[strtoupper($page['visibility'])] ?? $page['visibility'])) ?>
                     </td>
                     <td class="title <?=$noPermStyle?>">
                         <a <?= ($canModifyPage ? 'href="{modifyPageURL}"' : 'href="#"') ?>

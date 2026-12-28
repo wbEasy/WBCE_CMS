@@ -23,11 +23,7 @@
                 {% if USE_FLAGS %}
                     <img class="wbseotool-flag" src="{{ WB_URL }}/languages/{{ page.language|upper }}.svg" alt="[{{ page.language }}]">
                 {% endif %}
-                {% if page.visibility == 'deleted' %}
-                    <span class="wbseotool-icon" title="{{ L_('TEXT:VISIBILITY') }} = {{ L_('TEXT:' ~ page.visibility|upper) }}">{{ inline_svg(ICONS_PATH ~ '/trash.svg') }}</span>
-                {% else %}
-                    <img class="wbseotool-icon" src="{{ INCLUDE_URL }}/wbeSelect/icons/{{ page.visibility }}.svg" alt="" title="{{ L_('TEXT:VISIBILITY') }} = {{ L_('TEXT:' ~ page.visibility|upper) }}">
-                {% endif %}
+                <img class="wbseotool-icon" src="{{ VIS_ICONS_URL|e }}{{ page.visibility|e('url') }}.svg" alt="" title="{{ L_('TEXT:VISIBILITY') }} = {{ L_('TEXT:' ~ page.visibility|upper) }}">
 
                 {% if page.canModifyPage and USE_MENU_TITLE %}
                     <span class="wbseotool-title wbseotool-menutitle-val" data-idkey="{{ page.pageIDKEY }}" title="{{ L_('TXT:DOUBLE_CLICK_TO_EDIT') }}">{{ page.menu_title|e }}</span>

@@ -563,6 +563,8 @@ class Admin extends Wbce
             ];
             I::insertCssFile($cssFiles, 'HEAD TOP+');
             I::insertCssFile(get_url_from_path($this->correct_theme_source('../css/cp_alerts.css')), 'HEAD BTM-');
+            // empty (nothing queued) unless the user needs the other colours
+            I::insertJsCode(VisibilityIcons::headScript(), 'head_top', 'wbce-vision');
         }
         return '<!--(PH) ' . strtoupper($sModfileType) . ' HEAD MODFILES -->' . PHP_EOL
              . $this->registerModfiles($sModfileType, 'backend');

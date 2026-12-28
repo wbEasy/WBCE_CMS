@@ -22,6 +22,7 @@
             <option value="{{ c.value|e }}"
                 {%- if c.right is defined %} data-right="{{ c.right|e }}"{% endif %}
                 {%- if c.left is defined %} data-left="{{ c.left|e }}"{% endif %}
+                {%- if c.subtitle is defined %} data-subtitle="{{ c.subtitle|e }}"{% endif %}
                 {%- if c.prefix is defined %} data-prefix="{{ c.prefix|e }}" data-level="{{ c.level }}"{% endif %}
                 {%- if c.class is defined %} data-class="{{ c.class|e }}"{% endif %}
                 {%- if c.link is defined %} data-link="{{ c.link|e }}"{% endif %}

@@ -342,6 +342,11 @@ $TEXT['THEME_START_IMPORT'] = 'import';
 $TEXT['TIME'] = 'Tijd';
 $TEXT['TIMEZONE'] = 'Tijdzone';
 $TEXT['TIME_FORMAT'] = 'Tijdweergave';
+$TEXT['COLOR_MODE_CVD'] = 'Rood-groenkleurenblindheid';
+$TEXT['VISIBILITY_ICONS'] = 'Paginaboom-pictogrammen';
+$TEXT['VISIBILITY_ICONS_DEFAULT'] = 'Lijn';
+$TEXT['VISIBILITY_ICONS_TWOTONE'] = 'Tweetonig';
+$TEXT['VISIBILITY_ICONS_PAGES'] = 'Gekleurde pagina';
 $TEXT['TITLE'] = 'Titel';
 $TEXT['TO'] = 'Aan';
 $TEXT['TOP_FRAME'] = 'Bovenste frame';
@@ -845,6 +850,15 @@ $HINT['SETTINGS_WBMAILER_SMTP_SECURE']       = 'De versleuteling van de verbindi
 $HINT['SETTINGS_WBMAILER_SMTP_AUTH']         = 'Inschakelen als de mailserver een login vereist. Dat is bijna altijd het geval.';
 $HINT['SETTINGS_WBMAILER_SMTP_USERNAME']     = 'De gebruikersnaam voor de mailserver, meestal het volledige e-mailadres.';
 $HINT['SETTINGS_WBMAILER_SMTP_PASSWORD']     = 'Het wachtwoord voor de mailserver. Leeg laten om het opgeslagen wachtwoord te behouden.';
+
+// Tweede regel van de zichtbaarheidskeuzes (paginaformulieren)
+$HINT['VISIBILITY_PUBLIC']                    = 'Voor iedereen zichtbaar';
+$HINT['VISIBILITY_HIDDEN']                    = 'Verborgen in alle menu\'s';
+$HINT['VISIBILITY_PRIVATE']                   = 'Alleen met rechten zichtbaar en toegankelijk';
+$HINT['VISIBILITY_REGISTERED']                = 'Voor iedereen zichtbaar in menu\'s, toegang alleen met rechten';
+$HINT['VISIBILITY_NONE']                      = 'Niet zichtbaar en niet toegankelijk';
+$HINT['COLOR_MODE_CVD']                       = 'Gebruikt kleuren die ook bij rood-groenkleurenblindheid te onderscheiden zijn';
+$HINT['SETTINGS_VISIBILITY_ICON_SET']         = 'De standaard voor iedereen. Elke gebruiker kan bij „Mijn gegevens” eigen pictogrammen en de kleuren voor rood-groenkleurenblindheid kiezen.';
 
 // "Mijn gegevens" (admin/preferences)
 $HINT['PREFERENCES_USERNAME']                = 'Hiermee logt u in. Alleen een beheerder kan hem wijzigen.';
