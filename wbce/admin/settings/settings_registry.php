@@ -51,7 +51,7 @@
  *   badge     true — the option value as a badge on the right (data-right);
  *             an empty value or 'false'/'none' gets none
  *   icon      'visibility' (VisibilityIcons::url(<value>)) |
- *             'visibility_set' (the "public" icon of the set <value>) |
+ *             'visibility_set' (all icons of the set <value>) |
  *             'flag' (languages/<value>.svg) — image on the left (data-left)
  *   widget    wbeSelect options, e.g. ['customSelector' => 'title_only'];
  *             a field with a badge defaults to cfg-lang (the variant that
@@ -93,18 +93,14 @@ return [
                 'values' => ['inline', 'disabled'],
             ],
             // the icon set only; the colours are each user's own choice
-            // ("My data"), see framework/VisibilityIcons.php
-            'visibility_icon_set' => [
+            // ("My data"), see framework/Ui/VisibilityIcons.php
+            'page_visibility_icons' => [
                 'level'   => 'basic',
                 'type'    => 'select',
                 'label'   => 'TEXT:VISIBILITY_ICONS',
                 'icon'    => 'visibility_set',
-                'widget'  => ['customSelector' => 'cfg-visibility'],
-                'options' => [
-                    'default' => 'TEXT:VISIBILITY_ICONS_DEFAULT',
-                    'twotone' => 'TEXT:VISIBILITY_ICONS_TWOTONE',
-                    'pages'   => 'TEXT:VISIBILITY_ICONS_PAGES',
-                ],
+                'widget'  => ['customSelector' => 'cfg-iconset', 'useSearch' => false],
+                'options' => 'page_visibility_icons',   // the folders there are
             ],
             'intro_page'           => ['level' => 'basic',    'type' => 'bool',   'label' => 'TEXT:INTRO_PAGE'],
             'home_folders'         => ['level' => 'basic',    'type' => 'bool',   'label' => 'TEXT:HOME_FOLDERS'],

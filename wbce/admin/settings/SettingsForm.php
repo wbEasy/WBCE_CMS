@@ -190,7 +190,7 @@ final class SettingsForm
             }
             $icon = match ($def['icon'] ?? null) {
                 'visibility'     => VisibilityIcons::url($value),
-                'visibility_set' => VisibilityIcons::url('public', $value),
+                'visibility_set' => VisibilityIcons::preview($value, VisibilityIcons::mode()),   // every icon, as in "My data"
                 'flag'           => WB_URL . '/languages/' . rawurlencode($value) . '.svg',
                 default          => null,
             };
@@ -252,6 +252,9 @@ final class SettingsForm
         global $TEXT;   // er_levels.php reads it in this scope
 
         switch ($source) {
+            case 'page_visibility_icons':
+                $sets = VisibilityIcons::sets();
+                return array_combine($sets, array_map([VisibilityIcons::class, 'name'], $sets));
             case 'languages':
                 return $this->addons("`type` = 'language'");
             case 'templates':

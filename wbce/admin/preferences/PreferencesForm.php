@@ -27,8 +27,7 @@ declare(strict_types=1);
 final class PreferencesForm
 {
     /** Columns this page writes — nothing else of the user row. */
-    private const COLUMNS = ['display_name', 'email', 'language', 'timezone', 'date_format', 'time_format', 'color_vision',
-                             'visibility_icon_set', 'password'];
+    private const COLUMNS = ['display_name', 'email', 'language', 'timezone', 'date_format', 'time_format', 'password'];
 
     /** @var array<string, array<string, string>> */
     private array $optionCache = [];
@@ -64,7 +63,8 @@ final class PreferencesForm
      */
     public function values(): array
     {
-        $u = $this->user();
+        $u  = $this->user();
+        $ui = UiCfg::decode($u['ui_cfg'] ?? null);   // display choices, see UiCfg
         return [
             'username'     => (string) ($u['username'] ?? ''),
             'display_name' => (string) ($u['display_name'] ?? ''),
@@ -73,14 +73,12 @@ final class PreferencesForm
             'timezone'     => DateTimeFormat::storedZone((string) ($u['timezone'] ?? '')),
             'date_format'  => (string) ($u['date_format'] ?? ''),
             'time_format'  => (string) ($u['time_format'] ?? ''),
-            'color_vision' => (string) ($u['color_vision'] ?? ''),
-            'visibility_icon_set' => (string) ($u['visibility_icon_set'] ?? ''),
-        ];
+        ] + $ui;
     }
 
     /**
      * [value => label] for language, timezone, date_format, time_format,
-     * visibility_icon_set; '' = the system default, labelled with what that
+     * page_visibility_icons; '' = the system default, labelled with what that
      * default is now.
      *
      * @return array<string, string>
@@ -126,10 +124,10 @@ final class PreferencesForm
                 }
                 break;
 
-            case 'visibility_icon_set':
+            case 'page_visibility_icons':
                 $names = [];
-                foreach (VisibilityIcons::SETS as $set) {
-                    $names[$set] = L_('TEXT:VISIBILITY_ICONS_' . strtoupper($set));
+                foreach (VisibilityIcons::sets() as $set) {
+                    $names[$set] = VisibilityIcons::name($set);
                 }
                 $options = ['' => $names[VisibilityIcons::siteSet()] . $default] + $names;
                 break;
@@ -192,9 +190,9 @@ final class PreferencesForm
             $errors['language'] ??= L_('MESSAGE:SETTINGS_REQUIRED_FIELD');
         }
 
-        // visibility icons; a theme whose form lacks these fields leaves the
+        // display choices; a theme whose form lacks these fields leaves the
         // stored choices alone
-        foreach (['color_vision', 'visibility_icon_set'] as $field) {
+        foreach (UiCfg::keys() as $field) {
             if (!array_key_exists($field, $post)) {
                 continue;
             }
@@ -264,6 +262,11 @@ final class PreferencesForm
         global $database;
 
         $data = array_intersect_key($values, array_flip(self::COLUMNS));
+        $ui   = array_intersect_key($values, array_flip(UiCfg::keys()));
+        if ($ui !== []) {
+            // merged with what is stored: a form need not send every choice
+            $data['ui_cfg'] = UiCfg::encode($ui, $this->user()['ui_cfg'] ?? null);
+        }
         if ($data === []) {
             return null;
         }
@@ -277,10 +280,7 @@ final class PreferencesForm
         if (isset($values['display_name'])) $_SESSION['DISPLAY_NAME'] = $values['display_name'];
         if (isset($values['email']))        $_SESSION['EMAIL']        = $values['email'];
         if (isset($values['language']))     $_SESSION['LANGUAGE']     = $values['language'];
-        if (isset($values['color_vision'])) $_SESSION['COLOR_VISION'] = $values['color_vision'];
-        if (isset($values['visibility_icon_set'])) {
-            $_SESSION['VISIBILITY_ICON_SET'] = $values['visibility_icon_set'];
-        }
+        if (isset($data['ui_cfg']))         UiCfg::load($data['ui_cfg']);
 
         self::sessionDefault('TIMEZONE_NAME', $values['timezone'] ?? null, 'USE_DEFAULT_TIMEZONE');
         // the seconds beside the name, for modules that read them (Login does the same)

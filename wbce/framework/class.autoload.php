@@ -426,6 +426,7 @@ class WbAuto
         self::AddDir('/framework/Assets/');
         self::AddDir('/framework/AccessManager/');
         self::AddDir('/framework/Media/');
+        self::AddDir('/framework/Ui/');
 
         // PSR-4 third-party libraries are registered in the file that uses them:
         //   Twig       → include/Sensio/Twig/WbceCustom/TwigLoader.php

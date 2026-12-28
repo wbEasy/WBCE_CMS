@@ -1287,7 +1287,7 @@ div.pages_list .modify {
     width: 90px;
 }
 
-/* visibility icons (framework/VisibilityIcons.php) */
+/* visibility icons (framework/Ui/VisibilityIcons.php) */
 div.pages_list img.vis-icon {
     vertical-align: middle;
 }

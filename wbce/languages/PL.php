@@ -344,9 +344,6 @@ $TEXT['TIMEZONE'] = 'Strefa czasowa';
 $TEXT['TIME_FORMAT'] = 'Format czasu';
 $TEXT['COLOR_MODE_CVD'] = 'Zaburzenia widzenia czerwieni i zieleni';
 $TEXT['VISIBILITY_ICONS'] = 'Ikony drzewa stron';
-$TEXT['VISIBILITY_ICONS_DEFAULT'] = 'Linia';
-$TEXT['VISIBILITY_ICONS_TWOTONE'] = 'Dwutonowe';
-$TEXT['VISIBILITY_ICONS_PAGES'] = 'Kolorowa strona';
 $TEXT['TITLE'] = 'Tytuł';
 $TEXT['TO'] = 'Do';
 $TEXT['TOP_FRAME'] = 'Glówna ramka';
@@ -779,7 +776,7 @@ $HINT['VISIBILITY_PRIVATE']                   = 'Widoczna i dostępna tylko z up
 $HINT['VISIBILITY_REGISTERED']                = 'Widoczna w menu dla wszystkich, dostęp tylko z uprawnieniami';
 $HINT['VISIBILITY_NONE']                      = 'Niewidoczna i niedostępna';
 $HINT['COLOR_MODE_CVD']                       = 'Używa kolorów rozróżnialnych także przy zaburzeniach widzenia czerwieni i zieleni';
-$HINT['SETTINGS_VISIBILITY_ICON_SET']         = 'Ustawienie domyślne dla wszystkich. Każdy może w „Moje dane” wybrać własne ikony i kolory dla zaburzeń widzenia czerwieni i zieleni.';
+$HINT['SETTINGS_PAGE_VISIBILITY_ICONS']         = 'Ustawienie domyślne dla wszystkich. Każdy może w „Moje dane” wybrać własne ikony i kolory dla zaburzeń widzenia czerwieni i zieleni.';
 
 // "Moje dane" (admin/preferences)
 $HINT['PREFERENCES_USERNAME']                = 'Służy do logowania. Zmienić ją może tylko administrator.';

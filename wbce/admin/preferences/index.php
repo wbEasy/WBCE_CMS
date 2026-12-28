@@ -56,16 +56,16 @@ foreach (['language', 'date_format', 'time_format'] as $field) {
 // every icon set with all its icons; both colour versions go along, so that
 // the "red-green" box can switch the pictures without a round trip
 $mode = $values['color_vision'] === 'cvd' ? 'cvd' : '';
-foreach ($form->options('visibility_icon_set') as $value => $label) {
+foreach ($form->options('page_visibility_icons') as $value => $label) {
     $strips = [
         'standard' => VisibilityIcons::preview((string) $value, ''),
         'cvd'      => VisibilityIcons::preview((string) $value, 'cvd'),
     ];
-    $choices['visibility_icon_set'][] = [
+    $choices['page_visibility_icons'][] = [
         'value'  => (string) $value,
         'label'  => $label,
         // the closed field has room for the name only, beside the icons
-        'tagtext' => L_('TEXT:VISIBILITY_ICONS_' . strtoupper($value === '' ? VisibilityIcons::siteSet() : (string) $value)),
+        'tagtext' => VisibilityIcons::name($value === '' ? VisibilityIcons::siteSet() : (string) $value),
         'left'   => $strips[$mode === 'cvd' ? 'cvd' : 'standard'],
         'strips' => $strips,
     ];

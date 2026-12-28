@@ -85,7 +85,7 @@
     }
 
     // ── Page tree icons: the sets in the colours the box stands for ─────
-    const iconSet = form.querySelector('[name=visibility_icon_set]');
+    const iconSet = form.querySelector('[name=page_visibility_icons]');
     const redGreen = form.querySelector('[type=checkbox][name=color_vision]');
     if (iconSet && redGreen) {
         redGreen.addEventListener('change', () => {

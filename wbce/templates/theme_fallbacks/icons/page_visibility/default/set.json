@@ -1,0 +1,24 @@
+{
+    "name": {
+        "EN": "Line",
+        "DE": "Linie",
+        "NL": "Lijn",
+        "PL": "Linia"
+    },
+    "colors": {
+        "public": "#178A36",
+        "hidden": "#8E3CCB",
+        "registered": "#C76B00",
+        "private": "#1570EF",
+        "none": "#D92D20",
+        "deleted": "#6B6F76"
+    },
+    "colors_cvd": {
+        "public": "#259688",
+        "hidden": "#331579",
+        "registered": "#B77700",
+        "private": "#0C79F6",
+        "none": "#8D0807",
+        "deleted": "#4F4F51"
+    }
+}

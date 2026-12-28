@@ -238,7 +238,7 @@
 
 /* Seiten-Sichtbarkeit — {public} {hidden} {private} {registered} {none}
  * Copies of the core's default icons in their standard colours:
- * include/wbeSelect/icons/default/<state>.svg (framework/VisibilityIcons.php).
+ * templates/theme_fallbacks/icons/page_visibility/default/ (framework/Ui/VisibilityIcons.php).
  * Inlined on purpose — this file is meant to be vendorable
  * (modules/MarkdownWbce/layout/ has its own copy), so it must not depend on a
  * relative path into another component's asset folder, nor on the site's or a

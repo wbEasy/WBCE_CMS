@@ -234,3 +234,9 @@
 [TEMPLATE]/DefaultTheme/
 [TEMPLATE]/wb_theme/
 [TEMPLATE]/wbce_flat_theme/jquery/jqueryNiceFileInput/
+
+# 1.7.0 builds until 2026-12-28: moved to framework/Ui/ and theme_fallbacks/icons/
+[FRAMEWORK]/VisibilityIcons.php                // now framework/Ui/; the old one would win
+[INCLUDE]/wbeSelect/icons/default/
+[INCLUDE]/wbeSelect/icons/twotone/
+[INCLUDE]/wbeSelect/icons/pages/

@@ -346,9 +346,6 @@ $TEXT['TIMEZONE'] = 'Zeitzone';
 $TEXT['TIME_FORMAT'] = 'Zeitformat';
 $TEXT['COLOR_MODE_CVD'] = 'Rot-Grün-Schwäche';
 $TEXT['VISIBILITY_ICONS'] = 'Seitenbaum-Symbole';
-$TEXT['VISIBILITY_ICONS_DEFAULT'] = 'Linie';
-$TEXT['VISIBILITY_ICONS_TWOTONE'] = 'Zweiton';
-$TEXT['VISIBILITY_ICONS_PAGES'] = 'Farbige Seite';
 $TEXT['TITLE'] = 'Titel';
 $TEXT['TO'] = 'zu';
 $TEXT['TOP_FRAME'] = 'Frameset sprengen';
@@ -864,7 +861,7 @@ $HINT['VISIBILITY_PRIVATE']                   = 'Nur mit Berechtigung sichtbar u
 $HINT['VISIBILITY_REGISTERED']                = 'Im Menü für alle sichtbar, Zugriff nur mit Berechtigung';
 $HINT['VISIBILITY_NONE']                      = 'Weder sichtbar noch erreichbar';
 $HINT['COLOR_MODE_CVD']                       = 'Verwendet Farben, die sich auch bei Rot-Grün-Schwäche unterscheiden';
-$HINT['SETTINGS_VISIBILITY_ICON_SET']         = 'Die Voreinstellung für alle. Jeder kann unter „Meine Daten“ eigene Symbole und die Farben für Rot-Grün-Schwäche wählen.';
+$HINT['SETTINGS_PAGE_VISIBILITY_ICONS']         = 'Die Voreinstellung für alle. Jeder kann unter „Meine Daten“ eigene Symbole und die Farben für Rot-Grün-Schwäche wählen.';
 
 
 // "Meine Daten" (admin/preferences)

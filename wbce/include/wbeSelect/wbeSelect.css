@@ -787,34 +787,34 @@
 .ws-opts .ws-opt.mid-99 { border-left-color: crimson; }
 
 /* Badge of a page entry (data-class="type-<visibility>"): the colour is that
-   of the page tree icon (include/wbeSelect/icons/), the shape tells the
+   of the page tree icon (framework/Ui/VisibilityIcons.php), the shape tells the
    visibility apart without it. .wbce-cvd on <html> = the colours for
    red-green colour blindness (VisibilityIcons::headScript()) */
 .ws-opts .ws-opt.type-public,
-.ws-tags .ws-tag.type-public     { --ws-vis: #178A36; }
+.ws-tags .ws-tag.type-public     { --ws-vis: var(--wbce-vis-public, #178A36); }
 .ws-opts .ws-opt.type-hidden,
-.ws-tags .ws-tag.type-hidden     { --ws-vis: #8E3CCB; }
+.ws-tags .ws-tag.type-hidden     { --ws-vis: var(--wbce-vis-hidden, #8E3CCB); }
 .ws-opts .ws-opt.type-registered,
-.ws-tags .ws-tag.type-registered { --ws-vis: #C76B00; }
+.ws-tags .ws-tag.type-registered { --ws-vis: var(--wbce-vis-registered, #C76B00); }
 .ws-opts .ws-opt.type-private,
-.ws-tags .ws-tag.type-private    { --ws-vis: #1570EF; }
+.ws-tags .ws-tag.type-private    { --ws-vis: var(--wbce-vis-private, #1570EF); }
 .ws-opts .ws-opt.type-none,
-.ws-tags .ws-tag.type-none       { --ws-vis: #D92D20; }
+.ws-tags .ws-tag.type-none       { --ws-vis: var(--wbce-vis-none, #D92D20); }
 .ws-opts .ws-opt.type-deleted,
-.ws-tags .ws-tag.type-deleted    { --ws-vis: #6B6F76; }
+.ws-tags .ws-tag.type-deleted    { --ws-vis: var(--wbce-vis-deleted, #6B6F76); }
 
 .wbce-cvd .ws-opts .ws-opt.type-public,
-.wbce-cvd .ws-tags .ws-tag.type-public     { --ws-vis: #259688; }
+.wbce-cvd .ws-tags .ws-tag.type-public     { --ws-vis: var(--wbce-vis-public, #259688); }
 .wbce-cvd .ws-opts .ws-opt.type-hidden,
-.wbce-cvd .ws-tags .ws-tag.type-hidden     { --ws-vis: #331579; }
+.wbce-cvd .ws-tags .ws-tag.type-hidden     { --ws-vis: var(--wbce-vis-hidden, #331579); }
 .wbce-cvd .ws-opts .ws-opt.type-registered,
-.wbce-cvd .ws-tags .ws-tag.type-registered { --ws-vis: #B77700; }
+.wbce-cvd .ws-tags .ws-tag.type-registered { --ws-vis: var(--wbce-vis-registered, #B77700); }
 .wbce-cvd .ws-opts .ws-opt.type-private,
-.wbce-cvd .ws-tags .ws-tag.type-private    { --ws-vis: #0C79F6; }
+.wbce-cvd .ws-tags .ws-tag.type-private    { --ws-vis: var(--wbce-vis-private, #0C79F6); }
 .wbce-cvd .ws-opts .ws-opt.type-none,
-.wbce-cvd .ws-tags .ws-tag.type-none       { --ws-vis: #8D0807; }
+.wbce-cvd .ws-tags .ws-tag.type-none       { --ws-vis: var(--wbce-vis-none, #8D0807); }
 .wbce-cvd .ws-opts .ws-opt.type-deleted,
-.wbce-cvd .ws-tags .ws-tag.type-deleted    { --ws-vis: #4F4F51; }
+.wbce-cvd .ws-tags .ws-tag.type-deleted    { --ws-vis: var(--wbce-vis-deleted, #4F4F51); }
 
 .ws-el .ws-opts .ws-opt[class*="type-"] .ws-opt-r,
 .ws-el.ws--single .ws-tags .ws-tag[class*="type-"] .ws-tag-r {

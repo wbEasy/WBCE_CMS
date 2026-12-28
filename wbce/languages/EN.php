@@ -346,9 +346,6 @@ $TEXT['TIMEZONE'] = 'Timezone';
 $TEXT['TIME_FORMAT'] = 'Time Format';
 $TEXT['COLOR_MODE_CVD'] = 'Red-green colour blindness';
 $TEXT['VISIBILITY_ICONS'] = 'PageTree Icons';
-$TEXT['VISIBILITY_ICONS_DEFAULT'] = 'Line';
-$TEXT['VISIBILITY_ICONS_TWOTONE'] = 'Two-tone';
-$TEXT['VISIBILITY_ICONS_PAGES'] = 'Coloured page';
 $TEXT['TITLE'] = 'Title';
 $TEXT['TO'] = 'To';
 $TEXT['TOP_FRAME'] = 'Top Frame';
@@ -857,7 +854,7 @@ $HINT['VISIBILITY_PRIVATE']                   = 'Visible and accessible with per
 $HINT['VISIBILITY_REGISTERED']                = 'Shown in menus to everyone, access needs permission';
 $HINT['VISIBILITY_NONE']                      = 'Not visible and not accessible';
 $HINT['COLOR_MODE_CVD']                       = 'Uses colours that also stay apart with red-green colour blindness';
-$HINT['SETTINGS_VISIBILITY_ICON_SET']         = 'The default for everyone. Each user can choose their own icons and the colours for red-green colour blindness in “My data”.';
+$HINT['SETTINGS_PAGE_VISIBILITY_ICONS']         = 'The default for everyone. Each user can choose their own icons and the colours for red-green colour blindness in “My data”.';
 
 
 // "My data" page (admin/preferences)
