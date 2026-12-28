@@ -136,3 +136,21 @@ a:hover {
         padding-top: 0;
     }
 }
+
+/* Message box above the form (e.g. "Please enter your loginname ...") */
+.login-message {
+    padding-top: 14px;
+}
+
+/* The grey strip around the login button is not needed here
+   (two classes: wins over cp_chrome.css regardless of load order) */
+.page_login .cp-buttons-row {
+    background: none;
+    border-top: 0;
+}
+
+/* GPL notice below the box */
+.login_license {
+    text-align: center;
+    margin-top: 24px;
+}

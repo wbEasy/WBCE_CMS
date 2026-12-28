@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['email'])) {
 
 // Default info message when no errors shown
 if (!$alerts->hasErrors() && $showForm) {
-    $alerts->info('MESSAGE:FORGOT_PASS_NO_DATA');
+    $alerts->info('MESSAGE:FORGOT_PASS_NO_DATA', null, true);
 }
 
 
@@ -151,7 +151,7 @@ function resetAndEmailPassword(
     ]);
 
     if ($admin->mail(SERVER_EMAIL, $user['email'], $mailSubject, $mailBody)) {
-        $alerts->success('MESSAGE:FORGOT_PASS_PASSWORD_RESET');
+        $alerts->success('MESSAGE:FORGOT_PASS_PASSWORD_RESET', null, true);
         return true;
     }
 

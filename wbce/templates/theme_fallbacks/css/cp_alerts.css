@@ -51,15 +51,18 @@
 .alertbox_success > button.msg-close,
 .alertbox_info > button.msg-close {
     position: absolute;
-    top: 8px;
+    /* same height as one text line (0.925em x 1.5 of the box = 1.154em of the
+       button's 1.3em), starting at the box padding: centred on the first line */
+    top: 14px;
     right: 8px;
     background: none;
     border: none;
     font-size: 1.3em;
     font-weight: 400;
-    line-height: 1;
+    height: 1.154em;
+    line-height: 1.154em;
     cursor: pointer;
-    padding: 2px 6px;
+    padding: 0 6px;
     color: inherit;
     opacity: .45;
     transition: opacity .15s;
@@ -70,6 +73,7 @@
     margin: 0;
     min-width: 0;
     min-height: 0;
+    width: auto;    /* themes style bare "button" (argos: width 150px) */
     border-radius: 0;
     text-transform: none;
     letter-spacing: normal;

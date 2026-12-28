@@ -127,7 +127,8 @@ class Login extends Admin
 
         // No credentials submitted — show blank form
         if ($this->username === '' && $this->password === '') {
-            $this->alerts->info('MESSAGE:LOGIN_BOTH_BLANK');
+            // sticky: a box that fades away would pull the form up under the cursor
+            $this->alerts->info('MESSAGE:LOGIN_BOTH_BLANK', null, true);
             $this->display_login();
             return;
         }
