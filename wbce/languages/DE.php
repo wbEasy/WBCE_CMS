@@ -489,6 +489,10 @@ $MESSAGE['GENERIC_BE_PATIENT'] = 'Bitte haben Sie etwas Geduld.';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Deinstallation fehlgeschlagen';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_CORE_MODULES'] = 'Deinstallation verweigert!';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Deinstallation nicht möglich: Erweiterung wird noch benutzt.';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => 'Das {{type}} <strong>{{type_name}}</strong> kann nicht deinstalliert werden, weil es auf %d Seite benutzt wird:',
+    'other' => 'Das {{type}} <strong>{{type_name}}</strong> kann nicht deinstalliert werden, weil es auf %d Seiten benutzt wird:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = 'Das {{type}} <strong>{{type_name}}</strong> kann nicht deinstalliert werden, weil es auf {{pages}} benutzt wird:';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'folgender Seite;folgenden Seiten';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Das Template <strong>{{name}}</strong> kann nicht deinstalliert werden, weil es als Standard-Template hinterlegt ist.';

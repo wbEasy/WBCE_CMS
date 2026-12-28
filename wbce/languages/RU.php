@@ -472,6 +472,10 @@ $MESSAGE['GENERIC_BE_PATIENT'] = 'Пожалуйста подождите.';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Невозможно удалить';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_CORE_MODULES'] = 'Невозможно деинсталлировать!';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Невозможно удалить: файл используется';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => '{{type}} <b>{{type_name}}</b> не может быть деинсталлировано, потому что используется на %d странице:',
+    'other' => '{{type}} <b>{{type_name}}</b> не может быть деинсталлировано, потому что используется на %d страницах:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = '<br /><br />{{type}} <b>{{type_name}}</b> не может быть деинсталлировано, потому что используется на {{pages}}.<br /><br />';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'этой странице;этих страницах';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Шаблон <strong>{{name}}</strong> не может быть удален, так как он используется как шаблон по умолчанию.';

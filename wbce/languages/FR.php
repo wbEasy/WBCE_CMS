@@ -479,6 +479,10 @@ $MESSAGE['GENERIC_BE_PATIENT'] = 'Please be patient.';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Impossible de désinstaller';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_CORE_MODULES'] = 'Cannot uninstall core modules!';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Désinstallation impossible : fichier en cours d&apos;utilisation';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => '{{type}} <b>{{type_name}}</b> ne peut pas être désinstallé car il est actuellement utilisé dans %d page :',
+    'other' => '{{type}} <b>{{type_name}}</b> ne peut pas être désinstallé car il est actuellement utilisé dans %d pages :',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = '<br /><br />{{type}} <b>{{type_name}}</b> ne peut pas être désinstallé car il est actuellement en cours d&apos;utilisation dans les pages {{pages}}.<br /><br />';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'cette page;ces pages';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Impossible de désinstaller le modèle <b>{{name}}</b> parce que c\'est le modèle par défaut !';

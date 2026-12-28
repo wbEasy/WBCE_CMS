@@ -49,20 +49,17 @@ if (!function_exists("replace_all")) {
 /**
  * Check if the module is used on pages/sections
  */
-$mod_dir_escaped = $database->escapeString($file);
-$info = $database->query("SELECT section_id, page_id FROM " . TABLE_PREFIX . "sections WHERE module='" . $mod_dir_escaped . "'");
+// DISTINCT: the message counts pages, and a page can hold several such sections
+$info = $database->query("SELECT DISTINCT `page_id` FROM `{TP}sections` WHERE `module` = ?", [$file]);
 if ($info->numRows() > 0) {
     // Module is in use, so we have to warn the user
-    $msg_template_str = $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'];
-    $temp = explode(";", $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES']);
-    $add = $info->numRows() == 1 ? $temp[0] : $temp[1];
+    $values = array('type' => 'Modul', 'type_name' => $file);
+    $msg = replace_all($values, Ln_('MESSAGE:GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES', $info->numRows()));
 
     /**
      * The template-string for displaying the Page-Titles ... in this case as a link
      */
     $page_template_str = "- <b><a href='../pages/sections.php?page_id={{id}}'>{{title}}</a></b><br />";
-    $values = array('type' => 'Modul', 'type_name' => $file, 'pages' => $add);
-    $msg = replace_all($values, $msg_template_str);
 
     $page_names = "";
     while ($data = $info->fetchRow()) {
@@ -76,7 +73,7 @@ if ($info->numRows() > 0) {
     }
 
     // Print error-message and exit
-    $admin->print_error(str_replace($TEXT['FILE'], "Modul", $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE']) . $msg . $page_names);
+    $admin->print_error(str_replace($TEXT['FILE'], "Modul", $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE']) . '<br /><br />' . $msg . '<br /><br />' . $page_names);
 }
 
 // check if we got a core module as you may not uninstall this

@@ -66,14 +66,11 @@ if ($file == DEFAULT_TEMPLATE) {
 
     if ($info->numRows() > 0) {
         // Template is still in use, so we're collecting the page-titles
-        $msg_template_str = $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'];
-        $temp = explode(";", $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES']);
-        $add = $info->numRows() == 1 ? $temp[0] : $temp[1];
+        $values = array('type' => 'Template', 'type_name' => $file);
+        $msg = replace_all($values, Ln_('MESSAGE:GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES', $info->numRows()));
 
         // The template-string for displaying the Page-Titles ... in this case as a link
         $page_template_str = "- <b><a href='../pages/settings.php?page_id={{id}}'>{{title}}</a></b><br />";
-        $values = array('type' => 'Template', 'type_name' => $file, 'pages' => $add);
-        $msg = replace_all($values, $msg_template_str);
 
         $page_names = "";
         while ($data = $info->fetchRow()) {
@@ -85,7 +82,7 @@ if ($file == DEFAULT_TEMPLATE) {
         }
 
         // Print error-message and exit
-        $admin->print_error($MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] . $msg . $page_names);
+        $admin->print_error($MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] . '<br /><br />' . $msg . '<br /><br />' . $page_names);
     }
 }
 

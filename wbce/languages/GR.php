@@ -470,6 +470,10 @@ $MESSAGE['GENERIC_BE_PATIENT'] = 'Παρακαλώ να είστε υπομον�
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Η κατάργηση της εγκατάστασης απέτυχε ή δεν επιτρέπεται.';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_CORE_MODULES'] = 'Δεν είναι δυνατή η απεγκατάσταση βασικών ενοτήτων!';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Δεν είναι δυνατή η Απεγκατάσταση: το επιλεγμένο αρχείο χρησιμοποιείται';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => 'Δεν ήταν δυνατή η απεγκατάσταση: {{type}} <b>{{type_name}}</b> χρησιμοποιείται ακόμη σε %d σελίδα:',
+    'other' => 'Δεν ήταν δυνατή η απεγκατάσταση: {{type}} <b>{{type_name}}</b> χρησιμοποιείται ακόμη σε %d σελίδες:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] =' Δεν ήταν δυνατή η απεγκατάσταση του {<br /> <br /> {{type}} <b> {{type_name}} </b>, επειδή εξακολουθεί να χρησιμοποιείται σε {{pages}}. <br /> ';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'αυτή τη σελίδα · αυτές τις σελίδες';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Δεν είναι δυνατή η απεγκατάσταση του προτύπου <b> {{name}} </b>, επειδή είναι το προεπιλεγμένο πρότυπο!';

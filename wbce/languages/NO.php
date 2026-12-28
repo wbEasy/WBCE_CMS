@@ -461,6 +461,10 @@ $MESSAGE['GENERIC_BAD_PERMISSIONS'] = 'Kunne ikke skrive til mål katalogen';
 $MESSAGE['GENERIC_BE_PATIENT'] = 'Venligst vent';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Kan ikke avinstallere';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Kan ikke avinstallere: Valgte fil er i bruk';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => '{{type}} <b>{{type_name}}</b> kunne ikke avinstalleres, da den fortsatt benyttes på %d side:',
+    'other' => '{{type}} <b>{{type_name}}</b> kunne ikke avinstalleres, da den fortsatt benyttes på %d sider:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = '<br /><br />{{type}} <b>{{type_name}}</b> kunne ikke avinstalleres, da den fortsatt benyttes på siden {{pages}}.<br /><br />';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'denne siden;disse sidene';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Kan ikke avinstallere designmalen <b>{{name}}</b>, da den benyttes som standard designmal!';

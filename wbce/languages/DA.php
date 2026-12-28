@@ -461,6 +461,10 @@ $MESSAGE['GENERIC_BAD_PERMISSIONS'] = 'Kan ikke skrive i det valgte modtagebibli
 $MESSAGE['GENERIC_BE_PATIENT'] = 'Hav lidt tålmodighed';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Kan ikke afinstallere';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Kan ikke afinstallere: Den valgte fil er i brug';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => '{{type}} <b>{{type_name}}</b> kan ikke afinstalleres, da den stadig bruges på %d side:',
+    'other' => '{{type}} <b>{{type_name}}</b> kan ikke afinstalleres, da den stadig bruges på %d sider:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = '<br /><br />{{type}} <b>{{type_name}}</b> kan ikke afinstalleres, da den stadig bruges på {{pages}}.<br /><br />';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'denne side/disse sider';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Kan ikke afinstallere skabelonen <b>{{name}}</b>, da den er standardskabelonen!';

@@ -461,6 +461,10 @@ $MESSAGE['GENERIC_BAD_PERMISSIONS'] = 'Nedá sa zapisovat do cielového adresár
 $MESSAGE['GENERIC_BE_PATIENT'] = 'Please be patient.';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Nedá sa odinštalovať';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Nedá sa odinštalovať: súbor je práve používaný';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => '{{type}} <b>{{type_name}}</b> nedá sa odinštalovať, pretože sa používa na %d stránke:',
+    'other' => '{{type}} <b>{{type_name}}</b> nedá sa odinštalovať, pretože sa používa na %d stránkach:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = '<br /><br />{{type}} <b>{{type_name}}</b> nedá sa odinštalovať, pretože sa používa na {{pages}}.<br /><br />';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'táto stránka; tieto stránky';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Nemôžeťe odinštalovať šablónu <b>{{name}}</b>, pretože je nastavená ako predvolená šablóna!';

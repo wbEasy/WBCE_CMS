@@ -485,6 +485,10 @@ $MESSAGE['GENERIC_BE_PATIENT'] = 'Prosimy o cierpliwość';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL'] = 'Nie można odinstalować';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_CORE_MODULES'] = 'Cannot uninstall core modules!';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE'] = 'Nie można odinstalować: wybrany plik jest obecnie używany';
+$MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_ON_PAGES'] = [
+    'one'   => '{{type}} <b>{{type_name}}</b> nie może być odinstalowany, ponieważ jest używany na %d stronie:',
+    'other' => '{{type}} <b>{{type_name}}</b> nie może być odinstalowany, ponieważ jest używany na %d stronach:',
+];
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL'] = '<br /><br />{{type}} <b>{{type_name}}</b> nie może być odinstalowany, ponieważ jest używany przez {{pages}}:<br /><br />';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IN_USE_TMPL_PAGES'] = 'następujaca strona/następujace strony';
 $MESSAGE['GENERIC_CANNOT_UNINSTALL_IS_DEFAULT_TEMPLATE'] = 'Template <b>{{name}}</b> nie może być odinstalowany, ponieważ jest ustawiony jako template domyślny!';
