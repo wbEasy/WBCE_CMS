@@ -345,9 +345,42 @@ class Wbce extends SecureForm
             return true;
         }
         $groups = explode(',', str_replace('_', '', $adminGroups));
-        $users  = explode(',', str_replace('_', '', $adminUsers));
+        // without the filter a guest (user id '') matched an empty list
+        $users  = array_filter(explode(',', str_replace('_', '', $adminUsers)), 'strlen');
         return $this->is_group_match($groups, $this->get_groups_id())
             || in_array((string) $this->get_user_id(), $users, true);
+    }
+
+    /**
+     * May the signed-in user edit this page: the system right "modify pages"
+     * and admin rights on the page itself.
+     *
+     * @param  array $page  Row of {TP}pages
+     * @return bool
+     */
+    public function mayEditPage(array $page): bool
+    {
+        return $this->isLoggedIn()
+            && in_array('pages_modify', (array) $this->get_session('SYSTEM_PERMISSIONS'), true)
+            && $this->isPageAdmin((string) ($page['admin_groups'] ?? ''), (string) ($page['admin_users'] ?? ''));
+    }
+
+    /**
+     * Whether pages without any section are real pages: in menus, possible
+     * start page, shown without content (ALLOW_EMPTY_PAGES in config.php).
+     */
+    public function emptyPagesAllowed(): bool
+    {
+        return defined('ALLOW_EMPTY_PAGES') && ALLOW_EMPTY_PAGES;
+    }
+
+    /**
+     * Whether the page has no section at all. A page whose sections are all
+     * outside their publication period is not empty.
+     */
+    public function pageIsEmpty(int $pageId): bool
+    {
+        return (int) $this->db->fetchValue('SELECT COUNT(*) FROM `{TP}sections` WHERE `page_id` = ?', [$pageId]) === 0;
     }
 
     /**
@@ -534,7 +567,8 @@ class Wbce extends SecureForm
     }
 
     /**
-     * Check if there is at least one active section on this page.
+     * Check if there is at least one active section on this page. With
+     * ALLOW_EMPTY_PAGES a page without any section counts as active too.
      *
      * @param  array $page
      * @return bool
@@ -545,12 +579,13 @@ class Wbce extends SecureForm
         $now = time();
         $sql = "SELECT `publ_start`, `publ_end` FROM `{TP}sections` WHERE `page_id`= ?";
         $query_sections = $this->db->query($sql, [$page['page_id']]);
-        if ($query_sections->numRows() != 0) {
-            while ($section = $query_sections->fetchRow()) {
-                if ($now < $section['publ_end'] && ($now > $section['publ_start'] || (int)$section['publ_start'] == 0) || $now > $section['publ_start'] && (int)$section['publ_end'] == 0) {
-                    $has_active_sections = true;
-                    break;
-                }
+        if ($query_sections->numRows() == 0) {
+            return $this->emptyPagesAllowed();
+        }
+        while ($section = $query_sections->fetchRow()) {
+            if ($now < $section['publ_end'] && ($now > $section['publ_start'] || (int)$section['publ_start'] == 0) || $now > $section['publ_start'] && (int)$section['publ_end'] == 0) {
+                $has_active_sections = true;
+                break;
             }
         }
         return ($has_active_sections);

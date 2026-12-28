@@ -220,6 +220,8 @@ defined("THEME_URL")        or define('THEME_URL', WB_URL . '/templates/' . DEFA
 defined("THEME_PATH")       or define('THEME_PATH', WB_PATH . '/templates/' . DEFAULT_THEME);
 defined("EDIT_ONE_SECTION") or define('EDIT_ONE_SECTION', false);
 defined("EDITOR_WIDTH")     or define('EDITOR_WIDTH', 0);
+// pages without any section are real pages (set it in config.php)
+defined("ALLOW_EMPTY_PAGES") or define('ALLOW_EMPTY_PAGES', false);
 
 // TIMEZONE and DATE/TIME FORMAT constants
 // The zone is a name (Settings::setup() defines the DEFAULT_* pair). TIMEZONE

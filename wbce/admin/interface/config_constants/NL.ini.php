@@ -81,6 +81,29 @@
 ; TRUSTED_PROXIES = 127.0.0.1, ::1
 ;
 ; ─────────────────────────────────────────────────────────────────────────────
+;
+; ALLOW_EMPTY_PAGES
+; Sinds WBCE 1.7.0: Staat pagina's zonder enige sectie toe (zonder module).
+; Bij het toevoegen van een pagina is dan het type "Geen" te kiezen. Zulke
+; pagina's verschijnen in het menu, kunnen de startpagina zijn en openen zonder
+; inhoud; alleen wie de pagina mag bewerken, ziet een melding. Dit geldt ook
+; voor bestaande pagina's zonder sectie.
+; Standaard: false
+;
+; ALLOW_EMPTY_PAGES = true
+;
+; ─────────────────────────────────────────────────────────────────────────────
+;
+; KEEP_INSTALL_DIR
+; Voor ontwikkelaars: anders verwijdert de startpagina van de beheeromgeving
+; bij het openen de map install/ en upgrade-script.php. Op localhost is het
+; soms belangrijk dat install/ intact blijft (bijv. bij werk aan de installer).
+; WAARSCHUWING: Nooit activeren op een publiek bereikbare server!
+; Standaard: false
+;
+; KEEP_INSTALL_DIR = true
+;
+; ─────────────────────────────────────────────────────────────────────────────
 ; EIGEN CONSTANTEN — voer hier uw eigen vermeldingen in
 ; ─────────────────────────────────────────────────────────────────────────────
 

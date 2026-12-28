@@ -208,7 +208,7 @@ final class TemplateBlocks
         if (!$sectionsResult || $sectionsResult->numRows() === 0) {
             // Try default block content
             if (($wb->default_block_content) === intval(0)) {
-                return null;
+                return self::emptyPageHint($blockId);
             }
 
             $pageId = is_numeric($wb->default_block_content ?? null)
@@ -218,7 +218,7 @@ final class TemplateBlocks
             $sectionsResult = $database->query($sql, [$pageId, $blockId]);
 
             if (!$sectionsResult || $sectionsResult->numRows() === 0) {
-                return null;
+                return self::emptyPageHint($blockId);
             }
         }
 
@@ -252,6 +252,25 @@ final class TemplateBlocks
         }
 
         return $blockSections;
+    }
+
+    /**
+     * @brief   ALLOW_EMPTY_PAGES: whoever may edit a page without any section
+     *          reads in block 1 why it is blank. Everyone else gets null.
+     *
+     * @param int $blockId
+     * @return array|null
+     */
+    private static function emptyPageHint(int $blockId): ?array
+    {
+        global $wb, $MESSAGE;
+
+        if ($blockId !== 1 || !($wb instanceof Frontend) || !$wb->emptyPagesAllowed()
+            || empty($wb->page) || !$wb->mayEditPage($wb->page) || !$wb->pageIsEmpty((int) $wb->page_id)
+        ) {
+            return null;
+        }
+        return [self::sectionEntry([], 0, L_("MESSAGE['FRONTEND_SORRY_NO_ACTIVE_SECTIONS']||No active sections"), null, false)];
     }
 
     /**

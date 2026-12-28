@@ -115,6 +115,8 @@ $oTemplate->set_var('DISPLAY_SETTINGS',  $bShowSettings ? '' : 'display:none;');
 $oTemplate->set_var('DISPLAY_SEPARATOR', ($bShowSettings && $bShowSections) ? '' : 'display:none;');
 
 $oTemplate->set_block('main_block', 'section_module_block', 'section_module');
+// a page without sections parses no block: no raw {section_module} then
+$oTemplate->set_var('section_module', '');
 // get template used for the displayed page (for displaying block details)
 if (SECTION_BLOCKS) {
     if (($sTemplate = $database->fetchValue('SELECT `template` FROM `{TP}pages` WHERE `page_id` = ?', [$page_id])) !== null) {
@@ -192,6 +194,11 @@ if ($rSections) {
 // Parse and output template
 $oTemplate->parse('main', 'main_block', false);
 $oTemplate->pparse('output', 'page');
+
+// ALLOW_EMPTY_PAGES: say why there is nothing to edit
+if ($admin->emptyPagesAllowed() && $admin->pageIsEmpty((int) $page_id)) {
+    echo (new Alerts())->info(L_('MESSAGE:FRONTEND_SORRY_NO_ACTIVE_SECTIONS'))->render();
+}
 
 // Print admin footer
 $admin->print_footer();

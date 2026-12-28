@@ -79,6 +79,28 @@
 ; TRUSTED_PROXIES = 127.0.0.1, ::1
 ;
 ; ─────────────────────────────────────────────────────────────────────────────
+;
+; ALLOW_EMPTY_PAGES
+; Since WBCE 1.7.0: Allows pages without any section (no module). "Add page"
+; then offers the type "None". Such pages appear in menus, can be the start
+; page and open without content; only those who may edit the page see a note.
+; This also applies to existing pages without a section.
+; Default: false
+;
+; ALLOW_EMPTY_PAGES = true
+;
+; ─────────────────────────────────────────────────────────────────────────────
+;
+; KEEP_INSTALL_DIR
+; For developers: otherwise the backend start page deletes the install/ folder
+; and upgrade-script.php when it is opened. On localhost it is sometimes
+; important that install/ stays intact (e.g. while working on the installer).
+; WARNING: Never enable this on a publicly reachable server!
+; Default: false
+;
+; KEEP_INSTALL_DIR = true
+;
+; ─────────────────────────────────────────────────────────────────────────────
 ; CUSTOM CONSTANTS — add your own entries below
 ; ─────────────────────────────────────────────────────────────────────────────
 

@@ -93,13 +93,18 @@ class Frontend extends Wbce
  
         // Get default page
         $now  = time();
+        // the start page needs an active section — with ALLOW_EMPTY_PAGES a
+        // page without any section qualifies as well
+        $bEmpty = $this->emptyPagesAllowed();
+        $sJoin  = $bEmpty ? 'LEFT JOIN' : 'INNER JOIN';
+        $sEmpty = $bEmpty ? '`section_id` IS NULL OR ' : '';
         $sSql = "SELECT `p`.`page_id`, `link`
                  FROM `{TP}pages` AS `p`
-                 INNER JOIN `{TP}sections` USING(`page_id`)
+                 $sJoin `{TP}sections` USING(`page_id`)
                  WHERE `parent`=0
                    AND `visibility`='public'
-                   AND (($now >= `publ_start` OR `publ_start`=0 OR `publ_start`='')
-                   AND  ($now <= `publ_end`   OR `publ_end`=0   OR `publ_end`=''))";
+                   AND ($sEmpty(($now >= `publ_start` OR `publ_start`=0 OR `publ_start`='')
+                   AND  ($now <= `publ_end`   OR `publ_end`=0   OR `publ_end`='')))";
  
         if (trim($this->sql_where_language) != '') {
             $sSql .= ' ' . trim($this->sql_where_language);

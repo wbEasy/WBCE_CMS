@@ -79,6 +79,29 @@
 ; TRUSTED_PROXIES = 127.0.0.1, ::1
 ;
 ; ─────────────────────────────────────────────────────────────────────────────
+;
+; ALLOW_EMPTY_PAGES
+; Seit WBCE 1.7.0: Erlaubt Seiten ganz ohne Abschnitt (ohne Modul). Beim
+; Anlegen einer Seite steht dann die Art "Keine" zur Wahl. Solche Seiten
+; erscheinen im Menü, können Startseite sein und öffnen ohne Inhalt; nur wer
+; die Seite bearbeiten darf, sieht einen Hinweis. Das gilt auch für bereits
+; vorhandene Seiten ohne Abschnitt.
+; Standardwert: false
+;
+; ALLOW_EMPTY_PAGES = true
+;
+; ─────────────────────────────────────────────────────────────────────────────
+;
+; KEEP_INSTALL_DIR
+; Für Entwickler: Sonst löscht die Startseite des Backends beim Aufruf den
+; Ordner install/ und die upgrade-script.php. Auf localhost ist es manchmal
+; wichtig, dass install/ intakt bleibt (z. B. zum Arbeiten am Installer).
+; ACHTUNG: Niemals auf einem öffentlich erreichbaren Server aktivieren!
+; Standardwert: false
+;
+; KEEP_INSTALL_DIR = true
+;
+; ─────────────────────────────────────────────────────────────────────────────
 ; EIGENE KONSTANTEN — hier eintragen
 ; ─────────────────────────────────────────────────────────────────────────────
 

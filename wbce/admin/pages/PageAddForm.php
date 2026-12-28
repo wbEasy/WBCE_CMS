@@ -29,6 +29,9 @@ require_once __DIR__ . '/PageForm.php';
  */
 final class PageAddForm extends PageForm
 {
+    /** The type choice "none": a page without a section (ALLOW_EMPTY_PAGES). */
+    public const NO_MODULE = '-';
+
     /** @var array<string, array> options() cache */
     private array $optionCache = [];
 
@@ -98,6 +101,9 @@ final class PageAddForm extends PageForm
                     if ($this->admin->get_permission($dir, 'module')) {
                         $choices[] = ['value' => $dir, 'label' => $this->admin->get_module_name($dir)];
                     }
+                }
+                if ($this->admin->emptyPagesAllowed()) {
+                    $choices[] = ['value' => self::NO_MODULE, 'label' => L_('TEXT:NONE')];
                 }
                 break;
 
@@ -226,7 +232,8 @@ final class PageAddForm extends PageForm
     }
 
     /**
-     * Create the page: its row, its first section, its access file.
+     * Create the page: its row, its first section (none with NO_MODULE), its
+     * access file.
      *
      * @param  array<string, mixed> $values  From validate()
      * @return array{error: ?string, page_id: int, section_id: int}
@@ -298,15 +305,18 @@ final class PageAddForm extends PageForm
                     'page_trail'  => get_page_trail($pageId),
                 ]);
 
-                $db->insertRow('{TP}sections', [
-                    'page_id'  => $pageId,
-                    'position' => 1,
-                    'block'    => 1,
-                    'module'   => $values['type'],
-                ]);
-                $sectionId = (int) $db->getLastInsertId();
-                if ($sectionId <= 0) {
-                    throw new RuntimeException($db->getError() ?: 'insert failed');
+                $sectionId = 0;
+                if ($values['type'] !== self::NO_MODULE) {
+                    $db->insertRow('{TP}sections', [
+                        'page_id'  => $pageId,
+                        'position' => 1,
+                        'block'    => 1,
+                        'module'   => $values['type'],
+                    ]);
+                    $sectionId = (int) $db->getLastInsertId();
+                    if ($sectionId <= 0) {
+                        throw new RuntimeException($db->getError() ?: 'insert failed');
+                    }
                 }
                 return [$pageId, $sectionId, $link, $level];
             });

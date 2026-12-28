@@ -21,5 +21,9 @@ define('TABLE_PREFIX',    '{TABLE_PREFIX}');
 define('WB_URL',          '{WB_URL}');
 define('ADMIN_DIRECTORY', '{ADMIN_DIRECTORY}');
 
+// Uncomment to allow pages without any section (no module): they appear in
+// menus, can be the start page and are shown without content.
+// define('ALLOW_EMPTY_PAGES', true);
+
 // Initialize and Boot WBCE
 require_once __DIR__.'/framework/initialize.php';
