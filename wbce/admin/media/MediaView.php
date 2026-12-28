@@ -152,9 +152,10 @@ final class MediaView
                     'none'  => L_('MEDIA_LIBRARY:UNZIP_NONE'),
                     'more'  => Ln_('MEDIA_LIBRARY:MORE_USES', 2),
                     'why'   => [
-                        'SKIP_TYPE'   => L_('MEDIA_LIBRARY:SKIP_TYPE'),
-                        'SKIP_HIDDEN' => L_('MEDIA_LIBRARY:SKIP_HIDDEN'),
-                        'SKIP_LINK'   => L_('MEDIA_LIBRARY:SKIP_LINK'),
+                        'SKIP_TYPE'    => L_('MEDIA_LIBRARY:SKIP_TYPE'),
+                        'SKIP_HIDDEN'  => L_('MEDIA_LIBRARY:SKIP_HIDDEN'),
+                        'SKIP_LINK'    => L_('MEDIA_LIBRARY:SKIP_LINK'),
+                        'SKIP_DAMAGED' => L_('MEDIA_LIBRARY:SKIP_DAMAGED'),
                     ],
                 ],
                 'zipFailed' => L_('MEDIA_LIBRARY:ERR_ZIP_FAILED'),

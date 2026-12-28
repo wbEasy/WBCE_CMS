@@ -107,7 +107,7 @@ final class MediaArchive
      * @return array{path: ?string, files: list<array{from: string, to: string}>, skipped: list<array{name: string, why: string}>}
      *         path: the new folder, null if nothing in the archive is allowed here;
      *         files: name in the archive and new path; skipped: "why" is SKIP_TYPE,
-     *         SKIP_HIDDEN or SKIP_LINK, a key of MEDIA_LIBRARY
+     *         SKIP_HIDDEN, SKIP_LINK or SKIP_DAMAGED, a key of MEDIA_LIBRARY
      * @throws DomainException message = key of MEDIA_LIBRARY
      */
     public function unpack(string $path): array
@@ -155,7 +155,15 @@ final class MediaArchive
                 if (!$sound) {
                     throw new DomainException('ERR_ZIP_OPEN');
                 }
-                $added        = $this->library->addFile($file['folder'], $file['name'], $tmp);
+                try {
+                    $added    = $this->library->addFile($file['folder'], $file['name'], $tmp);
+                } catch (DomainException $e) {       // an SVG that is none
+                    if (!in_array($e->getMessage(), ['ERR_NO_IMAGE', 'ERR_TOO_LARGE'], true)) {
+                        throw $e;
+                    }
+                    $skipped[] = ['name' => $file['path'], 'why' => 'SKIP_DAMAGED'];
+                    continue;
+                }
                 $this->made[] = (string) $this->library->absolute($added);
                 $list[]       = ['from' => $file['path'], 'to' => $added];
             }

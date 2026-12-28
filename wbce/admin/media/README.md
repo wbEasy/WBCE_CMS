@@ -278,7 +278,8 @@ Good to know:
 - The options stay on the server. The browser gets a key, so folder, size and format cannot
   be changed there.
 - **The original is not kept**, unless you set `original`. An image that fits already is saved as it came, with its
-  EXIF data. SVG and animated images are never changed.
+  EXIF data. Animated images are never changed; for SVG see
+  [MediaSvg](#mediasvg).
 - If something cannot be converted, the image is saved as it came, and the user is told.
 - Images are uploaded before the form is saved. `removeUnused()` clears away what was
   removed or never saved. **Use it only if the folder belongs to this one area**:
@@ -535,6 +536,26 @@ $path  = $trash->restore($key);
 
 `items()` lists what this user may restore, `remove($key)` deletes for good. Ask
 `MediaTrash::enabled()` first: if it is off, use `delete()`.
+
+### MediaSvg
+
+`MediaLibrary` passes every new SVG through this class, whether uploaded, unpacked or
+fetched. Only elements that draw stay: script, `foreignObject`, event attributes, links
+with `javascript:` and addresses of other servers in images and CSS are removed. A missing
+`xmlns` or `viewBox` is added. What cannot be read as an SVG is refused (`ERR_NO_IMAGE`);
+in a ZIP it is left out. Files that are in the media folder already are not touched.
+
+If a module stores uploads without `MediaLibrary`, it has to do this itself:
+
+```php
+try {
+    MediaSvg::prepare($_FILES['logo']['tmp_name']);     // the file is replaced
+} catch (DomainException $e) {
+    // ERR_NO_IMAGE, ERR_TOO_LARGE or ERR_WRITE
+}
+```
+
+`MediaSvg::size($file)` returns width and height, or null.
 
 ### MediaFetch
 

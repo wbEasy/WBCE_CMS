@@ -729,16 +729,19 @@ final class MediaLibrary
 
     /**
      * Width and height as the browser shows the image (photos are turned as
-     * their EXIF data says), null for anything that is not a bitmap image.
+     * their EXIF data says), null for anything else and for an SVG without a size.
      *
      * @return array{0: int, 1: int}|null
      */
     public function dimensions(array $entry): ?array
     {
-        if ($entry['kind'] !== 'image' || $entry['ext'] === 'svg') {
+        if ($entry['kind'] !== 'image') {
             return null;
         }
         $full = $this->media . '/' . $entry['path'];
+        if ($entry['ext'] === 'svg') {
+            return MediaSvg::size($full);
+        }
         $info = @getimagesize($full);
         if (!$info || !$info[0] || !$info[1]) {
             return null;
@@ -845,7 +848,8 @@ final class MediaLibrary
 
     /**
      * Move a received file into a folder and return its path. Never overwrites:
-     * if the name is taken, the file becomes name-1, name-2, …
+     * if the name is taken, the file becomes name-1, name-2, … An SVG is
+     * cleaned of script first, see MediaSvg::prepare().
      *
      * @param string $source absolute path of the received file; it is moved
      * @throws DomainException
@@ -854,6 +858,9 @@ final class MediaLibrary
     {
         $dir    = $this->writable('upload', $folder);
         $name   = self::cleanName($name);
+        if (self::extOf($name) === 'svg') {
+            MediaSvg::prepare($source);
+        }
         $target = $this->reserve($dir, $name);
         if (!@rename($source, $target)) {
             @unlink($target);
@@ -901,6 +908,9 @@ final class MediaLibrary
     {
         $full = $this->changeable('delete', $path);
         $this->writable('upload', self::parentOf($this->relative($full)));
+        if (self::extOf($full) === 'svg') {
+            MediaSvg::prepare($source);
+        }
         if (is_dir($full) || !@rename($source, $full)) {
             throw new DomainException('ERR_WRITE');
         }

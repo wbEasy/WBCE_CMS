@@ -14,6 +14,7 @@ The classes behind the media library. They load themselves; never `require` them
 | `MediaConfig`     | the settings of the media library                                 | optional, to read them            |
 | `MediaThumbs`     | preview images for the backend                                    | optional, backend only            |
 | `MediaUsage`      | finds where media files are used                                  | optional, before deleting files   |
+| `MediaSvg`        | removes script from an SVG, adds `xmlns` and `viewBox`; its size  | if you store uploads yourself     |
 
 Only `MediaLibrary` decides about rights and paths; the others ask it.
 
