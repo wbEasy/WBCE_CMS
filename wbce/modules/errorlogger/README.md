@@ -82,12 +82,13 @@ control. Where possible the offending Droplet / Outputfilter is shown by name.
 
 One FTAN-protected form for the diagnostic switches:
 
-| Setting               | Stored in                      | Effect                                                                                                                                                                                                |
-| --------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ER_LEVEL`            | `settings` table               | PHP error-reporting level for the whole site (E0–E3)                                                                                                                                                  |
-| `WBCE_DEBUG`          | `var/config_constants.ini.php` | Global development mode — forces `E_ALL` + `display_errors`, mirrored as the legacy `WB_DEBUG`; also enables visible Droplet syntax errors, asset-manager console output and other module debug paths |
-| `SQL_DEBUG`           | `var/config_constants.ini.php` | On a failed query, `framework/Database.php` raises a warning containing the error **and** the offending SQL                                                                                           |
-| `PDO_CANONICAL_DEBUG` | `var/config_constants.ini.php` | Every legacy `Database::` method call raises an `E_USER_DEPRECATED` naming the canonical replacement — for developers porting code to the new API                                                     |
+| Setting                | Stored in                      | Effect                                                                                                                                                                                                |
+| ---------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ER_LEVEL`             | `settings` table               | PHP error-reporting level for the whole site (E0–E3)                                                                                                                                                  |
+| `WBCE_DEBUG`           | `var/config_constants.ini.php` | Global development mode — forces `E_ALL` + `display_errors`, mirrored as the legacy `WB_DEBUG`; also enables visible Droplet syntax errors, asset-manager console output and other module debug paths |
+| `SQL_DEBUG`            | `var/config_constants.ini.php` | On a failed query, `framework/Database.php` raises a warning containing the error **and** the offending SQL                                                                                           |
+| `PDO_CANONICAL_DEBUG`  | `var/config_constants.ini.php` | Every legacy `Database::` method call raises an `E_USER_DEPRECATED` naming the canonical replacement — for developers porting code to the new API                                                     |
+| `WBCE_CANONICAL_DEBUG` | `var/config_constants.ini.php` | Every use of PclZip and every manual include of `class.admin.php`, `class.database.php` or `class.order.php` raises an `E_USER_DEPRECATED` — for developers bringing add-ons up to date               |
 
 Each switch is described in full in the tool itself. All of them are meant for
 development and staging — keep them off on a live site.
@@ -121,9 +122,9 @@ Further contributions over the years by *florian*, *Colinax* and
 * Backend UI ported to the WBCE 1.7.0 `cp_chrome` / `cp_theme` design system
   (tabbed layout, toolbar, cards) — follows the active backend theme.
 * Split into **Error-Log**, **CodeVet** and **Settings** tabs.
-* Settings tab: `WBCE_DEBUG`, `SQL_DEBUG`, `PDO_CANONICAL_DEBUG` and `ER_LEVEL`
-  as fully documented switches in a single FTAN-protected form, replacing the
-  old unprotected GET toggle links.
+* Settings tab: `WBCE_DEBUG`, `SQL_DEBUG`, `PDO_CANONICAL_DEBUG`,
+  `WBCE_CANONICAL_DEBUG` and `ER_LEVEL` as fully documented switches in a single
+  FTAN-protected form, replacing the old unprotected GET toggle links.
 * Table view rebuilt: a robust regex parser (handles brackets and quotes inside
   messages, folds multi-line errors/stack traces), Type badge column, relative
   **and** exact timestamps, dedicated File/Line columns, duplicate folding with

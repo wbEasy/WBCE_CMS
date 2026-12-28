@@ -23,7 +23,7 @@ require_once __DIR__ . '/CodeVetLog.php';
 
 $base            = ADMIN_URL . '/admintools/tool.php?tool=errorlogger';
 $tab             = in_array($_GET['tab'] ?? '', ['settings', 'codevet'], true) ? $_GET['tab'] : 'log';
-$debugConstants  = ['WBCE_DEBUG', 'SQL_DEBUG', 'PDO_CANONICAL_DEBUG'];
+$debugConstants  = ['WBCE_DEBUG', 'SQL_DEBUG', 'PDO_CANONICAL_DEBUG', 'WBCE_CANONICAL_DEBUG'];
 // WBCE_DEBUG can't be toggled here while WB_DEBUG is still hardcoded in
 // config.php — initialize.php then defines DEPRECATED_WB_DEBUG.
 $wbceDebugLocked = defined('DEPRECATED_WB_DEBUG');
@@ -163,6 +163,14 @@ if ($tab === 'settings') {
                 'on'        => defined('PDO_CANONICAL_DEBUG') && PDO_CANONICAL_DEBUG,
                 'locked'    => false,
                 'badge'     => ['PDO', 'pdo'],
+            ],
+            [
+                'const'     => 'WBCE_CANONICAL_DEBUG',
+                'label_key' => 'TXT:CANONICAL_DEBUG_LABEL',
+                'desc_key'  => 'TXT:CANONICAL_DEBUG_DESC',
+                'on'        => defined('WBCE_CANONICAL_DEBUG') && WBCE_CANONICAL_DEBUG,
+                'locked'    => false,
+                'badge'     => ['Deprecated', 'deprecated'],
             ],
         ],
     ];

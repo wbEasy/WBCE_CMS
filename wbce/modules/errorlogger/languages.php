@@ -53,6 +53,9 @@ return [
             'PDO_DEBUG_LABEL' => 'PDO Syntax Debug',
             'PDO_DEBUG_DESC'  => 'Developer migration aid. framework/Database.php maps the old mysqli-style names (get_one, get_array, updateRow, delRow, is_error …) onto the new PDO methods. With this on, every such legacy call raises an E_USER_DEPRECATED notice naming the canonical replacement, and non-canonical SQL is flagged too. Only useful while actively porting code to the new API — very noisy otherwise.',
 
+            'CANONICAL_DEBUG_LABEL' => 'Deprecated Files Debug',
+            'CANONICAL_DEBUG_DESC'  => 'Developer migration aid. Finds code that still uses outdated files of the core: every use of PclZip (<code>include/pclzip</code>, replaced by <code>WbceZipper</code>) and every manual include of <code>framework/class.admin.php</code>, <code>class.database.php</code> or <code>class.order.php</code>, whose classes load themselves now. Each raises an <code>E_USER_DEPRECATED</code> notice, and the log shows which file it came from. Some files of the core still include these classes by hand and are reported too. Only useful while bringing add-ons up to date.',
+
             'FILE_BASED_NOTE' => 'Written to var/config_constants.ini.php — update-safe.',
             'BADGE_PREVIEW'   => 'Shows in the log table as',
             'DOCS_LINK'       => 'Documentation',
@@ -132,6 +135,9 @@ return [
 
             'PDO_DEBUG_LABEL' => 'PDO Syntax Debug',
             'PDO_DEBUG_DESC'  => 'Migrationshilfe für Entwickler. <code>framework/Database.php</code> bildet die alten mysqli-Methodennamen (<code>get_one</code>, <code>get_array</code>, <code>updateRow</code>, <code>delRow</code>, <code>is_error</code> …) auf die neuen PDO-Methoden ab. Mit diesem Schalter löst <em>jeder</em> solche Legacy-Aufruf eine <code>E_USER_DEPRECATED</code>-Meldung mit dem kanonischen Ersatz aus; nicht-kanonisches SQL wird ebenfalls markiert. Nur sinnvoll, während man Code aktiv auf die neue API umstellt — sonst sehr gesprächig.',
+
+            'CANONICAL_DEBUG_LABEL' => 'Debug für veraltete Dateien',
+            'CANONICAL_DEBUG_DESC'  => 'Migrationshilfe für Entwickler. Findet Code, der noch veraltete Dateien des Core verwendet: jede Verwendung von PclZip (<code>include/pclzip</code>, ersetzt durch <code>WbceZipper</code>) und jedes Einbinden von <code>framework/class.admin.php</code>, <code>class.database.php</code> oder <code>class.order.php</code> von Hand, denn diese Klassen laden sich inzwischen selbst. Jeder Fall löst eine <code>E_USER_DEPRECATED</code>-Meldung aus, und das Log zeigt, aus welcher Datei sie kommt. Auch einige Dateien des Core binden diese Klassen noch von Hand ein und werden mitgemeldet. Nur sinnvoll, während man Addons auf den aktuellen Stand bringt.',
 
             'FILE_BASED_NOTE' => 'Wird in <code>var/config_constants.ini.php</code> geschrieben — updatesicher.',
             'BADGE_PREVIEW'   => 'Erscheint in der Log-Tabelle als',

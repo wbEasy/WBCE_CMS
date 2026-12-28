@@ -93,9 +93,6 @@ if (class_exists('WbceZipper')) {
 
 ## Find the places in your code
 
-Search for `pclzip` in your module. Or put this in `config.php` of a test site:
-every use of PclZip is then reported with file and line.
-
-```php
-define('WBCE_CANONICAL_DEBUG', true);
-```
+Search for `pclzip` in your module. Or switch on `WBCE_CANONICAL_DEBUG` on a test
+site (Admin-Tools → Errorlog viewer → Settings): every use of PclZip is then
+reported in the error log with file and line.
