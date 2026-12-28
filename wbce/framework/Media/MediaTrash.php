@@ -249,7 +249,7 @@ final class MediaTrash
         }
         $info = json_decode((string) @file_get_contents($this->dir . '/' . $key . '/info.json'), true);
         return is_array($info) && is_string($info['path'] ?? null) && $this->library->mayRestore($info['path'])
-            && (empty($info['hidden']) || $this->library->isAdmin())     // came from a hidden folder
+            && (empty($info['hidden']) || $this->library->isSuperAdmin())     // came from a hidden folder
             ? $info + ['kind' => 'file', 'files' => 1, 'size' => 0, 'time' => 0]
             : null;
     }

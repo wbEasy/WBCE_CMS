@@ -645,11 +645,13 @@ the page is left:
 
 ### Hidden folders
 
-Administrators hide a folder with "Folder settings" and leave a note why. They still see it,
-paler and with a crossed-out eye; the note is shown in the folder and in the panel. Nobody else
-finds it. For the file behind this see [MediaLibrary](../../docs/reference/MediaLibrary.md#hidden-folders).
+The SuperAdmin (user 1) hides a folder with "Folder settings" and leaves a note why. The
+SuperAdmin still sees it, paler and with a crossed-out eye; the note is shown in the folder and in
+the panel. Nobody else finds it, other administrators neither. For the file behind this see
+[MediaLibrary](../../docs/reference/MediaLibrary.md#hidden-folders).
 
 - A folder that contains a hidden one cannot be deleted, renamed or moved by those who do not see it.
+  Administrators are told that there is a hidden folder in it.
 - A copy stays hidden. A ZIP file made from it is an ordinary file that everybody sees.
 - Nobody can hide their own top folder, and a user whose home folder is inside a hidden one keeps it.
 

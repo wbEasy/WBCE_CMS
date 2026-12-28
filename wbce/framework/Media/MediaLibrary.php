@@ -44,14 +44,14 @@ defined('WB_PATH') or die('No direct access');
  *   full_access = "admin"     ; optional: "superadmin" or "admin", see FULL_ACCESS
  *
  * Hidden folders: any folder may have these lines, with or without the above.
- * It is then there for administrators only, with everything in it. This keeps
- * the lists tidy, it protects nothing: the files still have their addresses.
+ * It is then there for the SuperAdmin (user 1) only, with everything in it. This
+ * keeps the lists tidy, it protects nothing: the files still have their addresses.
  *
  *   hidden = "true"
- *   note = "Old photos"       ; optional: why; administrators read it
+ *   note = "Old photos"       ; optional: why
  *
- * Administrators set this with setUp(). "changed" lists the lines that the
- * SuperAdmin has changed there; claimFolder() leaves them alone.
+ * The SuperAdmin sets this with setUp(). "changed" lists the lines of a module's
+ * marker that were changed there; claimFolder() leaves them alone.
  *
  * A module gets its folders with moduleFolder(), which creates and marks them.
  */
@@ -151,6 +151,12 @@ final class MediaLibrary
     public function isAdmin(): bool
     {
         return $this->role !== '';
+    }
+
+    /** Whether the user is the SuperAdmin (user 1), the only one who sees hidden folders. */
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'superadmin';
     }
 
     /**
@@ -505,7 +511,7 @@ final class MediaLibrary
 
     /**
      * The hidden folder a file or folder is in, or is itself; null if there is
-     * none. Only administrators get to such a path at all.
+     * none. Only the SuperAdmin gets to such a path at all.
      *
      * @return array{folder: string, note: string}|null
      */
@@ -523,14 +529,14 @@ final class MediaLibrary
     /** Whether hidden folders are none for this user; a module sees all of its own. */
     private function overlooks(): bool
     {
-        return $this->role === '' && $this->module === '';
+        return !$this->isSuperAdmin() && $this->module === '';
     }
 
-    /** Whether the user may use setUp() with this folder. */
+    /** Whether the user may use setUp() with this folder; only the SuperAdmin may. */
     public function maySetUp(string $path): bool
     {
         $full = $this->absolute($path);
-        return $this->isAdmin() && $full !== null && is_dir($full) && $full !== $this->root && $full !== $this->media;
+        return $this->isSuperAdmin() && $full !== null && is_dir($full) && $full !== $this->root && $full !== $this->media;
     }
 
     /**
@@ -538,7 +544,7 @@ final class MediaLibrary
      *
      * @return array{path: string, hidden: bool, note: string, module: ?array}|null
      *         module: owner, label ('' = its own name) and allow, null if the folder
-     *         is not marked as a module's or the user is not the SuperAdmin
+     *         is not marked as a module's
      */
     public function setupOf(string $path): ?array
     {
@@ -547,7 +553,7 @@ final class MediaLibrary
         }
         $path   = (string) $this->folder($path);
         $info   = $this->infoIn($path);
-        $module = $this->role === 'superadmin' ? $info['module'] : null;
+        $module = $info['module'];
         return ['path' => $path, 'hidden' => $info['hidden'], 'note' => $info['note'], 'module' => $module === null ? null : [
             'owner' => $module['owner'],
             'label' => self::readMarker($this->media . '/' . $path . '/' . self::MARKER)['label'] ?? '',
@@ -556,8 +562,8 @@ final class MediaLibrary
     }
 
     /**
-     * Hide a folder or show it again; only for administrators. In a module's
-     * folder the SuperAdmin also sets the label and what users may do.
+     * Hide a folder or show it again; only for the SuperAdmin. In a module's
+     * folder this also sets the label and what users may do.
      *
      * @param string            $note  why it is hidden; goes when it is shown again
      * @param list<string>|null $allow null = leave it
@@ -1292,7 +1298,7 @@ final class MediaLibrary
             if ($name === self::MARKER) {
                 $here = $this->infoIn($this->relative($dir));
                 if ($here['hidden'] && $this->overlooks()) {
-                    throw new DomainException('ERR_HIDDEN');
+                    throw new DomainException($this->isAdmin() ? 'ERR_HIDDEN_FOLDER' : 'ERR_HIDDEN');
                 }
                 if ($here['module'] === null) {
                     continue;

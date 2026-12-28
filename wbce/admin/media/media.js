@@ -790,7 +790,7 @@ if (config && sessionStorage.getItem('mt-config')) {
     addEventListener('load', () => toast(cfg.configSaved, 'success', 3000));
 }
 
-/* ── Settings of one folder, for administrators ───────────────────────────── */
+/* ── Settings of one folder, for the SuperAdmin ───────────────────────────── */
 
 const folderForm = $('#mt-folder form');
 let folderWas = null;                         // what the server said; undoing sends it again
