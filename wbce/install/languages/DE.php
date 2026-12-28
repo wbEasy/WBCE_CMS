@@ -164,6 +164,7 @@ $TXT['gate_confirm']            = 'Weitermachen — ich weiß, was nach dem Upda
 $TXT['gate_not_confirmed']      = 'Das Update wurde nicht gestartet: Bitte zuerst die Hinweise zu den Modulen bestätigen (Seite neu laden).';
 $TXT['gate_deactivated']        = 'Modul „%s“ deaktiviert, bis eine neuere Version installiert ist';
 $TXT['kept_deactivated']        = 'Modul „%s“ bleibt deaktiviert, wie vor dem Update';
+$TXT['elfinder_removed']        = 'elFinder gehört nicht mehr zu WBCE, die Mediathek übernimmt. Er lässt sich als Addon wieder installieren.';
 $TXT['rec_heading']             = 'Empfohlene Modul-Updates';
 $TXT['rec_subheading']          = 'Kein Hindernis für das Update — ein Update dieser Module ist aber ratsam.';
 $TXT['db_table_is_ready']       = 'Tabelle `%s` ist vorbereitet';

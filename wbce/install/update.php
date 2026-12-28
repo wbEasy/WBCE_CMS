@@ -848,6 +848,16 @@ $itemsToRemove = function_exists('arrayFromTextFile')
     ? arrayFromTextFile(__DIR__ . '/update_remove_list.txt')
     : [];
 
+// 1.7.0: elFinder left the core; the media library takes over as soon as
+// modules/elfinder/ is gone. Only the copy WBCE shipped goes, recognised by
+// $module_level = 'core': the add-on of the same name has none and stays, also
+// on later updates.
+$elfinderInfo = (string) @file_get_contents(WB_PATH . '/modules/elfinder/info.php');
+$elfinderGoes = AddonService::readInfoVars(['module_level'], $elfinderInfo)['module_level'] === 'core';
+if ($elfinderGoes) {
+    array_push($itemsToRemove, '[MODULES]/elfinder/', '[ROOT]/var/modules/elfinder/', '[ROOT]/temp/modules/elfinder/');
+}
+
 $pathMap = [
     '[ROOT]'      => '',
     '[ACCOUNT]'   => '/account',
@@ -899,6 +909,10 @@ if ($failedRemove > 0) {
     $summary .= sprintf($TXT['failed_to_remove'] ?? ' — %d could not be removed', $failedRemove);
 }
 log_ok($summary);
+
+if ($elfinderGoes) {
+    log_info($TXT['elfinder_removed'] ?? 'elFinder is no longer part of WBCE; the media library takes its place. It can be installed again as an add-on.');
+}
 
 // The editor must exist: 1.7.0 ships tinymce_wbce only, and the removal above
 // deletes modules/ckeditor/. Keep a configured editor that is installed, and

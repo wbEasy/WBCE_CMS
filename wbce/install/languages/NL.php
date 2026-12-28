@@ -159,6 +159,7 @@ $TXT['gate_confirm']            = 'Doorgaan — ik weet wat er na de update moet
 $TXT['gate_not_confirmed']      = 'De update is niet gestart: bevestig eerst de opmerkingen over de modules (pagina opnieuw laden).';
 $TXT['gate_deactivated']        = 'Module "%s" gedeactiveerd tot er een nieuwere versie is geïnstalleerd';
 $TXT['kept_deactivated']        = 'Module "%s" blijft gedeactiveerd, zoals voor de update';
+$TXT['elfinder_removed']        = 'elFinder hoort niet meer bij WBCE; de mediabibliotheek neemt het over. U kunt het als add-on weer installeren.';
 $TXT['rec_heading']             = 'Aanbevolen module-updates';
 $TXT['rec_subheading']          = 'Ze houden de update niet tegen — toch is het raadzaam deze modules bij te werken.';
 

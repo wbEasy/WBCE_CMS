@@ -11,8 +11,8 @@
  */
 
 /**
- * Media page. While modules/elfinder exists it shows elFinder; without the
- * folder (removed or renamed) the core's own media library.
+ * Media page. With the elFinder add-on installed (modules/elfinder exists) it
+ * shows elFinder; without it the core's own media library.
  *
  * With ?pick=1 it is the page inside the file picker (include/MediaPicker):
  * the library without the backend around it, and a button to take the file.

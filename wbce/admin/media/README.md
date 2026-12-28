@@ -1,10 +1,11 @@
 # Media library
 
-The core's file manager for `media/`, since WBCE 1.7.0. It replaces elFinder.
+The core's file manager for `media/`, since WBCE 1.7.0. It replaces elFinder, which
+is no longer part of the core and is available as an add-on.
 
-**While the folder `modules/elfinder/` exists, elFinder stays in charge** — on the
-media page and in the picker. Remove or rename the folder, and the media library
-takes over. Nothing has to be installed or migrated.
+**While the add-on is installed (`modules/elfinder/` exists), elFinder is in charge** —
+on the media page and in the picker. Uninstall it, and the media library takes over.
+Nothing has to be migrated: both work on the same files.
 
 | You want to …                                   | Go to                                             |
 |-------------------------------------------------|---------------------------------------------------|
