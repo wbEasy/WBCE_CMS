@@ -240,3 +240,242 @@
 [INCLUDE]/wbeSelect/icons/default/
 [INCLUDE]/wbeSelect/icons/twotone/
 [INCLUDE]/wbeSelect/icons/pages/
+
+# Leftovers of the releases 1.0.0 - 1.6.11 (compared with the release tags, 2026-12-29).
+# Files that no release since 1.7.0 contains. Not listed on purpose: miniform form templates,
+# news_img config/templates and outputfilter plugins (a site may use or have changed them).
+
+# (Hauptverzeichnis)
+[ROOT]/favicon_default.ico
+[ROOT]/upgrade-script.php
+
+# admin/settings
+[ADMIN]/settings/setting.js
+
+# admin/users
+[ADMIN]/users/add.php
+
+# config
+[ROOT]/config/index.php
+
+# framework
+[FRAMEWORK]/MessageBox.php
+
+# include/PHPMailer
+[INCLUDE]/PHPMailer/language/phpmailer.lang-af.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-am.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ar.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-as.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-az.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ba.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-be.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-bn.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ch.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-eo.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-fa.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-fo.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-gl.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-he.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-hi.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-hy.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-id.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ja.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ka.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ko.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ku.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-lt.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-mg.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-mn.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ms.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-pt_br.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ro.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-si.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-sl.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-sr.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-sr_latn.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-tl.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-uk.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-ur.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-vi.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-zh.php
+[INCLUDE]/PHPMailer/language/phpmailer.lang-zh_cn.php
+[INCLUDE]/PHPMailer/phpunit.xml.dist
+
+# include/Sensio
+[INCLUDE]/Sensio/Twig/CHANGELOG
+[INCLUDE]/Sensio/Twig/LICENSE
+[INCLUDE]/Sensio/Twig/NodeVisitor/MacroAutoImportNodeVisitor.php
+[INCLUDE]/Sensio/Twig/README.rst
+[INCLUDE]/Sensio/Twig/SimpleFunctions/
+[INCLUDE]/Sensio/Twig/composer.json
+[INCLUDE]/Sensio/Twig/index.php
+
+# include/captcha
+[INCLUDE]/captcha/backgrounds/
+[INCLUDE]/captcha/captchas/
+[INCLUDE]/captcha/fonts/
+[INCLUDE]/captcha/readme.txt
+[INCLUDE]/captcha/reload_120_30.png
+[INCLUDE]/captcha/reload_140_40.png
+
+# include/jscalendar
+[INCLUDE]/jscalendar/
+
+# include/password-strength-meter
+[INCLUDE]/password-strength-meter/
+
+# modules/CodeMirror_Config
+[MODULES]/CodeMirror_Config/codemirror/theme/eclipse.css
+[MODULES]/CodeMirror_Config/codemirror/theme/erlang-dark.css
+[MODULES]/CodeMirror_Config/codemirror/theme/rubyblue.css
+
+# modules/SecureFormSwitcher
+[MODULES]/SecureFormSwitcher/images/
+
+# modules/addon_monitor
+[MODULES]/addon_monitor/css/
+[MODULES]/addon_monitor/icons/
+[MODULES]/addon_monitor/plugins/
+[MODULES]/addon_monitor/skel/
+[MODULES]/addon_monitor/tool_icon.png
+
+# modules/captcha_control
+[MODULES]/captcha_control/install_struct.sql
+
+# modules/droplets
+[MODULES]/droplets/FTAN_SUPPORTED
+[MODULES]/droplets/backend.css
+[MODULES]/droplets/backend.js
+[MODULES]/droplets/backend_body.js
+[MODULES]/droplets/backup_droplets.php
+[MODULES]/droplets/delete_droplet.php
+[MODULES]/droplets/example/EmailFilter.php
+[MODULES]/droplets/example/Shorturl.php
+[MODULES]/droplets/example/ShowWysiwyg.php
+[MODULES]/droplets/example/Skype.php
+[MODULES]/droplets/example/Text2Image.php
+[MODULES]/droplets/img/
+[MODULES]/droplets/js/
+[MODULES]/droplets/manage_backups.php
+[MODULES]/droplets/modify_droplet.php
+[MODULES]/droplets/readme/readme.css
+[MODULES]/droplets/readme/readme.html
+[MODULES]/droplets/templates/header.twig
+
+# modules/errorlogger
+[MODULES]/errorlogger/backend.css
+[MODULES]/errorlogger/backend.js
+[MODULES]/errorlogger/include.php
+
+# modules/jsadmin
+[MODULES]/jsadmin/FTAN_SUPPORTED
+[MODULES]/jsadmin/README.txt
+
+# modules/maintainance_mode
+[MODULES]/maintainance_mode/images/
+
+# modules/miniform
+[MODULES]/miniform/new_frontend.css
+
+# modules/mod_opf_email
+[MODULES]/mod_opf_email/TODO
+[MODULES]/mod_opf_email/templates/output_filter.tpl.php
+
+# modules/news_img
+[MODULES]/news_img/ajax/
+[MODULES]/news_img/copy_post.php
+[MODULES]/news_img/css/
+[MODULES]/news_img/droplets.functions.php
+[MODULES]/news_img/font-awesome/
+[MODULES]/news_img/headers.inc.php
+[MODULES]/news_img/images/ajax-loader.gif
+[MODULES]/news_img/images/cancel.gif
+[MODULES]/news_img/images/close.gif
+[MODULES]/news_img/images/closelabel.gif
+[MODULES]/news_img/images/dd_grip.gif
+[MODULES]/news_img/images/image-1.jpg
+[MODULES]/news_img/images/link_button.gif
+[MODULES]/news_img/images/loading.gif
+[MODULES]/news_img/images/next.gif
+[MODULES]/news_img/images/nextlabel.gif
+[MODULES]/news_img/images/prev.gif
+[MODULES]/news_img/images/prevlabel.gif
+[MODULES]/news_img/images/thumb-1.jpg
+[MODULES]/news_img/js/datetimepickers/
+[MODULES]/news_img/js/fotorama/
+[MODULES]/news_img/js/galleries/fotorama/include.tpl
+[MODULES]/news_img/js/galleries/lightcase/include.tpl
+[MODULES]/news_img/js/galleries/masonry/include.tpl
+[MODULES]/news_img/js/galleries/none/include.tpl
+[MODULES]/news_img/js/jquery.furl.js
+[MODULES]/news_img/js/masonry/
+[MODULES]/news_img/js/none/
+[MODULES]/news_img/js/spectrum.css
+[MODULES]/news_img/js/spectrum.js
+[MODULES]/news_img/move_down.php
+[MODULES]/news_img/move_post.php
+[MODULES]/news_img/move_up.php
+[MODULES]/news_img/readme.html
+[MODULES]/news_img/search.php
+[MODULES]/news_img/uploader/
+
+# modules/outputfilter_dashboard
+[MODULES]/outputfilter_dashboard/add_filter.php
+[MODULES]/outputfilter_dashboard/ajax/ajax_dragdrop.js
+[MODULES]/outputfilter_dashboard/ajax/jquery.collapser.min.js
+[MODULES]/outputfilter_dashboard/css.php
+[MODULES]/outputfilter_dashboard/debug_conf.php
+[MODULES]/outputfilter_dashboard/docs/
+[MODULES]/outputfilter_dashboard/edit_filter.php
+[MODULES]/outputfilter_dashboard/licenses.txt
+[MODULES]/outputfilter_dashboard/naturaldocs_txt/
+[MODULES]/outputfilter_dashboard/templates/
+
+# modules/show_menu2
+[MODULES]/show_menu2/LICENCE.txt
+[MODULES]/show_menu2/README.de.txt
+[MODULES]/show_menu2/README.en.txt
+[MODULES]/show_menu2/languages/DA.php
+[MODULES]/show_menu2/languages/FR.php
+[MODULES]/show_menu2/languages/NL.php
+[MODULES]/show_menu2/languages/NO.php
+[MODULES]/show_menu2/legacy.php
+
+# modules/simplepagehead
+[MODULES]/simplepagehead/README.txt
+
+# modules/sitemap
+[MODULES]/sitemap/ACPI_READY
+
+# modules/wbSeoTool
+[MODULES]/wbSeoTool/CHANGLOG.txt
+[MODULES]/wbSeoTool/ajax/jquery.cookie.js
+[MODULES]/wbSeoTool/ajax/jquery.jeditable.charcounter.js
+[MODULES]/wbSeoTool/ajax/jquery.jeditable.js
+[MODULES]/wbSeoTool/backend.css
+[MODULES]/wbSeoTool/backend_body.js
+[MODULES]/wbSeoTool/css/
+[MODULES]/wbSeoTool/icons/
+[MODULES]/wbSeoTool/skel/
+[MODULES]/wbSeoTool/tool_icon.png
+
+# modules/wysiwyg
+[MODULES]/wysiwyg/languages/
+
+# templates/argos_theme_reloaded
+[TEMPLATE]/argos_theme_reloaded/fonts/Ubuntu-Regular.ttf
+[TEMPLATE]/argos_theme_reloaded/install.php
+[TEMPLATE]/argos_theme_reloaded/jquery/jquery-plugins.js
+[TEMPLATE]/argos_theme_reloaded/jquery/jquery-pngFix.js
+[TEMPLATE]/argos_theme_reloaded/templates/preferences.htt
+[TEMPLATE]/argos_theme_reloaded/templates/settings.htt
+
+# templates/theme_fallbacks
+[TEMPLATE]/theme_fallbacks/css/debug_dump.css
+[TEMPLATE]/theme_fallbacks/templates/message_box.twig
+
+# templates/wbce_flat_theme
+[TEMPLATE]/wbce_flat_theme/install.php
+[TEMPLATE]/wbce_flat_theme/jquery/jquery-plugins.js
+[TEMPLATE]/wbce_flat_theme/templates/preferences.htt
+[TEMPLATE]/wbce_flat_theme/templates/settings.htt
