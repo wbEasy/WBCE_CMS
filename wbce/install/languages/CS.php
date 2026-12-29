@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Zkontroluj licenci a spusť instalaci';
 $TXT['req_php_version']      = 'Verze PHP >=';
 $TXT['req_php_sessions']     = 'Podpora PHP sessions';
 $TXT['req_server_charset']   = 'Výchozí kódování znaků serveru';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Práva souborů &amp; složek';
 $TXT['file_perm_descr']      = 'Následující cesty musí být zapisovatelné pro webový server';
 

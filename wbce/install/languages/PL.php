@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Przejrzyj licencję i rozpocznij instalację';
 $TXT['req_php_version']      = 'Wersja PHP >=';
 $TXT['req_php_sessions']     = 'Obsługa sesji PHP';
 $TXT['req_server_charset']   = 'Domyślna strona kodowa serwera';
-$TXT['req_safe_mode']        = 'Tryb bezpieczny PHP';
 $TXT['files_and_dirs_perms'] = 'Uprawnienia plików i katalogów';
 $TXT['file_perm_descr']      = 'Następujące ścieżki muszą być zapisywalne przez serwer WWW';
 $TXT['hint_not_empty']       = 'Nie może być puste!';
@@ -62,6 +61,16 @@ $TXT['btn_check_settings']   = 'Sprawdź ustawienia w Kroku 1 i odśwież stron�
 
 $TXT['error_prefix']         = 'Błąd';
 $TXT['version_prefix']       = 'Wersja WBCE';
+$TXT['wizard_badge']             = 'Kreator instalacji dla';
+$TXT['status_enabled']           = 'Włączone';
+$TXT['status_disabled']          = 'Wyłączone';
+$TXT['status_writeable']         = 'Zapisywalny';
+$TXT['status_not_writeable']     = 'Brak możliwości zapisu';
+$TXT['status_not_found']         = 'Nie znaleziono katalogu';
+$TXT['status_missing']           = 'Brak!';
+$TXT['footer_license']           = '%s jest udostępniany na licencji %s';
+$TXT['progress_title_done']      = 'WBCE CMS jest zainstalowany';
+$TXT['progress_title_failed']    = 'Instalacja nie powiodła się';
 $TXT['license_link_text']    = 'GNU General Public License';
 $TXT['gmt']                  = 'GMT';
 

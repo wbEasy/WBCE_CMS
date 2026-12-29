@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Revisa la llicència i inicia la instal·lació'
 $TXT['req_php_version']      = 'Versió de PHP >=';
 $TXT['req_php_sessions']     = 'Suport de sessions PHP';
 $TXT['req_server_charset']   = 'Joc de caràcters per defecte del servidor';
-$TXT['req_safe_mode']        = 'Mode segur de PHP';
 $TXT['files_and_dirs_perms'] = 'Permisos de fitxers i carpetes';
 $TXT['file_perm_descr']      = 'Les següents rutes han de ser escribibles pel servidor web';
 

@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Прегледай лиценза и старт�
 $TXT['req_php_version']      = 'PHP версия >=';
 $TXT['req_php_sessions']     = 'Поддръжка на PHP сесии';
 $TXT['req_server_charset']   = 'Кодировка по подразбиране на сървъра';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Права на файлове и папки';
 $TXT['file_perm_descr']      = 'Следните пътища трябва да са записваеми от уеб сървъра';
 

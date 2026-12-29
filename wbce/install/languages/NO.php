@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Gjennomgå lisensen og start installasjonen';
 $TXT['req_php_version']      = 'PHP-versjon >=';
 $TXT['req_php_sessions']     = 'PHP-sesjonsstøtte';
 $TXT['req_server_charset']   = 'Standard tegnsett på serveren';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Fil- og mappetillatelser';
 $TXT['file_perm_descr']      = 'Følgende stier må være skrivbare for webserveren';
 $TXT['hint_not_empty']       = 'Må fylles ut!';
@@ -62,6 +61,16 @@ $TXT['btn_check_settings']   = 'Sjekk innstillingene i Trinn 1 og last siden på
 
 $TXT['error_prefix']         = 'Feil';
 $TXT['version_prefix']       = 'WBCE-versjon';
+$TXT['wizard_badge']             = 'Installasjonsveiviser for';
+$TXT['status_enabled']           = 'Aktivert';
+$TXT['status_disabled']          = 'Deaktivert';
+$TXT['status_writeable']         = 'Skrivbar';
+$TXT['status_not_writeable']     = 'Ikke skrivbar';
+$TXT['status_not_found']         = 'Mappen ble ikke funnet';
+$TXT['status_missing']           = 'Mangler!';
+$TXT['footer_license']           = '%s er utgitt under %s';
+$TXT['progress_title_done']      = 'WBCE CMS er installert';
+$TXT['progress_title_failed']    = 'Installasjonen mislyktes';
 $TXT['license_link_text']    = 'GNU General Public License';
 $TXT['gmt']                  = 'GMT';
 

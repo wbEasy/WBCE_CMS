@@ -269,6 +269,11 @@
     // matters most, and install/ is often deleted right after a successful one.
     var logBtn = (window.WbceLogExport ? window.WbceLogExport.buttonHtml() : '');
 
+    // the card heading still says "is being installed" — say how it ended
+    var titleEl = document.getElementById('progress-title');
+    var title   = success ? I18N.titleDone : I18N.titleFailed;
+    if (titleEl && title) titleEl.textContent = title;
+
     if (success) {
       actionsEl.innerHTML =
         '<div class="inst-done"><p class="inst-done-msg">' + escHtml(I18N.installSuccess || 'Installation complete!') + '</p>' +

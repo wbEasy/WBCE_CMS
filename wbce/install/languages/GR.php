@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Έλεγξε την άδεια χρήσης κα
 $TXT['req_php_version']      = 'Έκδοση PHP >=';
 $TXT['req_php_sessions']     = 'Υποστήριξη PHP Sessions';
 $TXT['req_server_charset']   = 'Προεπιλεγμένο σετ χαρακτήρων διακομιστή';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Δικαιώματα αρχείων &amp; φακέλων';
 $TXT['file_perm_descr']      = 'Οι παρακάτω διαδρομές πρέπει να είναι εγγράψιμες από τον web server';
 

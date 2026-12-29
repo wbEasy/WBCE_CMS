@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Controlla la licenza e avvia l\'installazione';
 $TXT['req_php_version']      = 'Versione PHP >=';
 $TXT['req_php_sessions']     = 'Supporto sessioni PHP';
 $TXT['req_server_charset']   = 'Set di caratteri predefinito del server';
-$TXT['req_safe_mode']        = 'Modalità sicura PHP';
 $TXT['files_and_dirs_perms'] = 'Permessi di file e cartelle';
 $TXT['file_perm_descr']      = 'I seguenti percorsi devono essere scrivibili dal server web';
 

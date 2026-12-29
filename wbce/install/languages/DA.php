@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Gennemgå licensen og start installationen';
 $TXT['req_php_version']      = 'PHP-version >=';
 $TXT['req_php_sessions']     = 'PHP-sessionsunderstøttelse';
 $TXT['req_server_charset']   = 'Serverens standardtegnsæt';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Fil- &amp; mappe-tilladelser';
 $TXT['file_perm_descr']      = 'Følgende stier skal være skrivbare for webserveren';
 

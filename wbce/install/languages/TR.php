@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Lisansı incele ve kurulumu başlat';
 $TXT['req_php_version']      = 'PHP Sürümü >=';
 $TXT['req_php_sessions']     = 'PHP Oturum Desteği';
 $TXT['req_server_charset']   = 'Sunucu Varsayılan Karakter Seti';
-$TXT['req_safe_mode']        = 'PHP Güvenli Mod';
 $TXT['files_and_dirs_perms'] = 'Dosya &amp; Dizin İzinleri';
 $TXT['file_perm_descr']      = 'Aşağıdaki yollar web sunucusu tarafından yazılabilir olmalıdır';
 

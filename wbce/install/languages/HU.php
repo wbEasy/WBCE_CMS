@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Olvasd el a licencet és indítsd el a telepít�
 $TXT['req_php_version']      = 'PHP verzió >=';
 $TXT['req_php_sessions']     = 'PHP munkamenet-támogatás';
 $TXT['req_server_charset']   = 'A szerver alapértelmezett karakterkészlete';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Fájl- &amp; könyvtárjogosultságok';
 $TXT['file_perm_descr']      = 'Az alábbi útvonalaknak írhatónak kell lenniük a webszerver számára';
 

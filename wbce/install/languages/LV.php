@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Pārskati licenci un sāc instalāciju';
 $TXT['req_php_version']      = 'PHP versija >=';
 $TXT['req_php_sessions']     = 'PHP sesiju atbalsts';
 $TXT['req_server_charset']   = 'Servera noklusējuma rakstzīmju kopa';
-$TXT['req_safe_mode']        = 'PHP drošais režīms';
 $TXT['files_and_dirs_perms'] = 'Datņu un mapju atļaujas';
 $TXT['file_perm_descr']      = 'Šīm mapēm un datnēm jābūt rakstāmām no tīmekļa servera puses';
 

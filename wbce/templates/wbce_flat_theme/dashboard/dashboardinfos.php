@@ -53,11 +53,13 @@ if ($bLoggedIn) {
             <div class="fg2"><span class="label_icon count_pages"></span></div>
             <div class="fg10"><?php echo $TEXT['TOTAL']; ?>: <?php echo $iCountPages; ?></div>
         </div>
+        <?php if ($iLastModifiedDate > 0): // no pages yet: no date, not 1970-01-01 ?>
         <div class="row">
             <div class="fg2"><span class="label_icon last_modified"></span></div>
             <div class="fg10"><?php echo $TEXT['LAST_UPDATE']; ?>
                 : <?php echo date('Y-m-d', $iLastModifiedDate); ?></div>
         </div>
+        <?php endif; ?>
     </a>
     <?php
 } // endif ($bLoggedIn)

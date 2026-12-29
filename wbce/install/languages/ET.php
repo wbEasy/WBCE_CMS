@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Vaata litsents üle ja alusta paigaldust';
 $TXT['req_php_version']      = 'PHP versioon >=';
 $TXT['req_php_sessions']     = 'PHP sessioonide tugi';
 $TXT['req_server_charset']   = 'Serveri vaikimisi märgistik';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Failide &amp; kaustade õigused';
 $TXT['file_perm_descr']      = 'Järgmised teed peavad olema veebiserverile kirjutatavad';
 

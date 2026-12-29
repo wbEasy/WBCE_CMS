@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Prüfe die Lizenz und starte die Installation';
 $TXT['req_php_version']      = 'PHP-Version >=';
 $TXT['req_php_sessions']     = 'PHP Session-Unterstützung';
 $TXT['req_server_charset']   = 'Standard-Zeichensatz des Servers';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Datei- &amp; Verzeichnis-Berechtigungen';
 $TXT['file_perm_descr']      = 'Die folgenden Pfade müssen vom Webserver beschreibbar sein';
 $TXT['hint_not_empty']       = 'Nicht leer!';
@@ -62,6 +61,16 @@ $TXT['btn_check_settings']   = 'Überprüfe deine Einstellungen in Schritt 1 und
 
 $TXT['error_prefix']         = 'Fehler';
 $TXT['version_prefix']       = 'WBCE Version';
+$TXT['wizard_badge']             = 'Installationsassistent für';
+$TXT['status_enabled']           = 'Aktiviert';
+$TXT['status_disabled']          = 'Deaktiviert';
+$TXT['status_writeable']         = 'Beschreibbar';
+$TXT['status_not_writeable']     = 'Nicht beschreibbar';
+$TXT['status_not_found']         = 'Verzeichnis nicht gefunden';
+$TXT['status_missing']           = 'Fehlt!';
+$TXT['footer_license']           = '%s wird unter der %s veröffentlicht';
+$TXT['progress_title_done']      = 'WBCE CMS ist installiert';
+$TXT['progress_title_failed']    = 'Installation fehlgeschlagen';
 $TXT['license_link_text']    = 'GNU General Public License';
 $TXT['gmt']                  = 'GMT';
 

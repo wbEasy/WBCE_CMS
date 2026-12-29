@@ -84,11 +84,11 @@ if (!isset($_GET['sessions_checked']) or $_GET['sessions_checked'] != 'true') {
     // Check if session variable has been saved after reload
     if (isset($_SESSION['session_support'])) {
         $sSessionSupportClass = 'good';
-        $sSessionSupportText = 'Enabled';
+        $sSessionSupportText = $TXT['status_enabled'];
     } else {
         $installFlag = false;
         $sSessionSupportClass = 'bad';
-        $sSessionSupportText = 'Disabled';
+        $sSessionSupportText = $TXT['status_disabled'];
     }
 }
 
@@ -130,24 +130,9 @@ if (version_compare($currentVersion, $requiredVersion, '>=')) {
 }
 
 /*****************************
- * Check Save Mode
- *****************************/
-
-if (
-    ini_get('safe_mode') == '' ||
-    strpos(strtolower(ini_get('safe_mode')), 'off') !== false ||
-    ini_get('safe_mode') == 0) {
-    $sSaveModeClass = "good";
-    $sSaveModeText = "Disabled";
-} else {
-    $sSaveModeClass = "bad";
-    $sSaveModeText = "Enabled";
-}
-
-/*****************************
  * Check config.php
  *****************************/
-$config = '<span class="good">Writeable</span>';
+$config = '<span class="good">' . $TXT['status_writeable'] . '</span>';
 $config_content = "<?php\n";
 $configFile = '/config.php';
 if (!isset($_SESSION['config_rename'])) {
@@ -166,13 +151,13 @@ if (!isset($_SESSION['config_rename'])) {
             // try to open and to write
             } elseif (!$handle = fopen($wb_path . $configFile, 'w')) {
                 $installFlag = false;
-                $config = '<span class="bad">Not Writeable</span>';
+                $config = '<span class="bad">' . $TXT['status_not_writeable'] . '</span>';
             } else {
                 if (fwrite($handle, $config_content) === false) {
                     $installFlag = false;
-                    $config = '<span class="bad">Not Writeable</span>';
+                    $config = '<span class="bad">' . $TXT['status_not_writeable'] . '</span>';
                 } else {
-                    $config = '<span class="good">Writeable</span>';
+                    $config = '<span class="good">' . $TXT['status_writeable'] . '</span>';
                     $_SESSION['config_rename'] = true;
                 }
 
@@ -181,86 +166,33 @@ if (!isset($_SESSION['config_rename'])) {
             }
         } else {
             $installFlag = false;
-            $config = '<span class="bad">Not Writeable</span>';
+            $config = '<span class="bad">' . $TXT['status_not_writeable'] . '</span>';
         }
     } else {
         $installFlag = false;
-        $config = '<span class="bad">Missing!!?</span>';
+        $config = '<span class="bad">' . $TXT['status_missing'] . '</span>';
     }
 }
 /*****************************
  * Check directories
  *****************************/
 
-if (is_writable('../pages/')) {
-    $sDirPages = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../pages/')) {
-    $sDirPages = '<span class="bad">Directory Not Found</span>';
+$checkDir = function (string $sDir) use (&$installFlag, $TXT): string {
+    if (is_writable($sDir)) {
+        return '<span class="good">' . $TXT['status_writeable'] . '</span>';
+    }
     $installFlag = false;
-} else {
-    $sDirPages = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
+    $sKey = file_exists($sDir) ? 'status_not_writeable' : 'status_not_found';
+    return '<span class="bad">' . $TXT[$sKey] . '</span>';
+};
 
-if (is_writable('../media/')) {
-    $sDirMedia = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../media/')) {
-    $sDirMedia = '<span class="bad">Directory Not Found</span>';
-    $installFlag = false;
-} else {
-    $sDirMedia = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
-
-if (is_writable('../templates/')) {
-    $sDirTemplates = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../templates/')) {
-    $sDirTemplates = '<span class="bad">Directory Not Found</span>';
-    $installFlag = false;
-} else {
-    $sDirTemplates = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
-
-if (is_writable('../modules/')) {
-    $sDirModules = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../modules/')) {
-    $sDirModules = '<span class="bad">Directory Not Found</span>';
-    $installFlag = false;
-} else {
-    $sDirModules = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
-
-if (is_writable('../languages/')) {
-    $sDirLanguages = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../languages/')) {
-    $sDirLanguages = '<span class="bad">Directory Not Found</span>';
-    $installFlag = false;
-} else {
-    $sDirLanguages = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
-
-if (is_writable('../var/')) {
-    $sDirVar = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../var/')) {
-    $sDirVar = '<span class="bad">Directory Not Found</span>';
-    $installFlag = false;
-} else {
-    $sDirVar = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
-
-if (is_writable('../temp/')) {
-    $sDirTemp = '<span class="good">Writeable</span>';
-} elseif (!file_exists('../temp/')) {
-    $sDirTemp = '<span class="bad">Directory Not Found</span>';
-    $installFlag = false;
-} else {
-    $sDirTemp = '<span class="bad">Unwriteable</span>';
-    $installFlag = false;
-}
+$sDirPages     = $checkDir('../pages/');
+$sDirMedia     = $checkDir('../media/');
+$sDirTemplates = $checkDir('../templates/');
+$sDirModules   = $checkDir('../modules/');
+$sDirLanguages = $checkDir('../languages/');
+$sDirVar       = $checkDir('../var/');
+$sDirTemp      = $checkDir('../temp/');
 
 /*****************************
  * Absolute URL
@@ -319,6 +251,10 @@ foreach ($aAllowedLanguages as $sLangCode) {
     }
 }
 $aAllowedLanguages = $aLangs;
+// by their own names, as the installer language files have them
+foreach ($aAllowedLanguages as $sLangCode => $sName) {
+    $aAllowedLanguages[$sLangCode] = $languages[$sLangCode]['name'] ?? $sName;
+}
 natsort($aAllowedLanguages);
 
 // Function for easy templating

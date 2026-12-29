@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Review the license and start the installation';
 $TXT['req_php_version']      = 'PHP Version >=';
 $TXT['req_php_sessions']     = 'PHP Session Support';
 $TXT['req_server_charset']   = 'Server Default Charset';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'File &amp; Directory Permissions';
 $TXT['file_perm_descr']      = 'The following paths must be writeable by the web server';
 $TXT['hint_not_empty']       = 'Not empty!';
@@ -67,6 +66,16 @@ $TXT['btn_check_settings']   = 'It seems WBCE CMS is already installed.';
 
 $TXT['error_prefix']         = 'Error';
 $TXT['version_prefix']       = 'WBCE Version';
+$TXT['wizard_badge']             = 'Installation Wizard for';
+$TXT['status_enabled']           = 'Enabled';
+$TXT['status_disabled']          = 'Disabled';
+$TXT['status_writeable']         = 'Writeable';
+$TXT['status_not_writeable']     = 'Not writeable';
+$TXT['status_not_found']         = 'Directory not found';
+$TXT['status_missing']           = 'Missing!';
+$TXT['footer_license']           = '%s is released under the %s';
+$TXT['progress_title_done']      = 'WBCE CMS is installed';
+$TXT['progress_title_failed']    = 'Installation failed';
 $TXT['license_link_text']    = 'GNU General Public License';
 $TXT['gmt']                  = 'GMT';
 

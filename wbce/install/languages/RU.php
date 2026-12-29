@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Проверь лицензию и запуст�
 $TXT['req_php_version']      = 'Версия PHP >=';
 $TXT['req_php_sessions']     = 'Поддержка сессий PHP';
 $TXT['req_server_charset']   = 'Кодировка сервера по умолчанию';
-$TXT['req_safe_mode']        = 'Безопасный режим PHP';
 $TXT['files_and_dirs_perms'] = 'Права на файлы и папки';
 $TXT['file_perm_descr']      = 'Следующие пути должны быть доступны для записи веб-сервером';
 

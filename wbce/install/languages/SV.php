@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Granska licensen och starta installationen';
 $TXT['req_php_version']      = 'PHP-version >=';
 $TXT['req_php_sessions']     = 'PHP sessionsstöd';
 $TXT['req_server_charset']   = 'Serverns standardteckenuppsättning';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Fil- &amp; mappbehörigheter';
 $TXT['file_perm_descr']      = 'Följande sökvägar måste vara skrivbara för webbservern';
 

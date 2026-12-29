@@ -47,7 +47,8 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
                     <img src="./assets/wbce_logo.svg" alt="WBCE CMS Logo">
                 </div>
                 <div class="wizard-title">
-                    <span class="version-badge">Installation Wizard for
+                    <span class="version-badge"><?= $TXT['wizard_badge'] ?>
+
                         <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#5599ff" opacity=".7"/></svg>
                         <?= $TXT['version_prefix'] ?>: <?= NEW_WBCE_VERSION ?>
                     </span>
@@ -129,11 +130,6 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
                                 <span class="req-label text"><?= $TXT['req_server_charset'] ?></span>
                                 <span class="<?= $chrval ?>"><?= ($chrval == 'good') ? $e_adc . ' OK' : $e_adc ?></span>
                             </div>
-                            <div class="req-item">
-                                <span class="req-label text"><?= $TXT['req_safe_mode'] ?></span>
-                                <span class="<?= $sSaveModeClass ?>"><?= $sSaveModeText ?></span>
-                            </div>
-
                             <?php if ($chrval == 'bad'): ?>
                                 <div class="inline-warning"><?= sprintf($MSG['charset_warning'], $e_adc) ?></div>
                             <?php endif ?>
@@ -458,7 +454,7 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
                         </svg>
                     </div>
                     <div class="card-header-text">
-                        <h2><?= $TXT['progress_title'] ?? 'Installing WBCE CMS' ?></h2>
+                        <h2 id="progress-title"><?= $TXT['progress_title'] ?? 'Installing WBCE CMS' ?></h2>
                         <p id="phase-label"><?= $TXT['progress_starting'] ?? 'Starting…' ?></p>
                     </div>
                 </div>
@@ -482,9 +478,11 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
             </div>
 
             <div class="page-footer">
-                <a href="https://www.wbce.org/" title="Visit wbce.org">WBCE CMS</a>
-                is released under the
-                <a href="https://www.gnu.org/licenses/gpl.html" title="GNU General Public License">GNU General Public License</a>
+                <?= sprintf(
+                    $TXT['footer_license'],
+                    '<a href="https://www.wbce.org/" title="wbce.org">WBCE CMS</a>',
+                    '<a href="https://www.gnu.org/licenses/gpl.html" title="GNU General Public License">GNU General Public License</a>'
+                ) ?>
             </div>
 
         </div><!-- /page-wrapper -->
@@ -509,6 +507,8 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
                 phaseDone: <?= json_encode($TXT['progress_done'] ?? 'Complete') ?>,
                 installSuccess: <?= json_encode($TXT['progress_success'] ?? 'Installation complete!') ?>,
                 installFailed: <?= json_encode($TXT['progress_failed'] ?? 'Installation failed — see errors above.') ?>,
+                titleDone: <?= json_encode($TXT['progress_title_done']) ?>,
+                titleFailed: <?= json_encode($TXT['progress_title_failed']) ?>,
                 goFrontend: <?= json_encode($TXT['progress_go_frontend'] ?? 'Go to Frontend') ?>,
                 goAdmin: <?= json_encode($TXT['progress_go_admin'] ?? 'Go to Admin Login') ?>,
                 tryAgain: <?= json_encode($TXT['progress_try_again'] ?? '← Try again') ?>,

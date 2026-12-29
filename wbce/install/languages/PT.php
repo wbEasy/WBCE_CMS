@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Revisa a licença e inicia a instalação';
 $TXT['req_php_version']      = 'Versão PHP >=';
 $TXT['req_php_sessions']     = 'Suporte a Sessões PHP';
 $TXT['req_server_charset']   = 'Conjunto de caracteres predefinido do servidor';
-$TXT['req_safe_mode']        = 'Modo de Segurança PHP';
 $TXT['files_and_dirs_perms'] = 'Permissões de Ficheiros &amp; Pastas';
 $TXT['file_perm_descr']      = 'Os seguintes caminhos devem ser graváveis pelo servidor web';
 

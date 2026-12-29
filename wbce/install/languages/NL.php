@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Bekijk de licentie en start de installatie';
 $TXT['req_php_version']      = 'PHP-versie >=';
 $TXT['req_php_sessions']     = 'PHP Session-ondersteuning';
 $TXT['req_server_charset']   = 'Standaard tekenset van de server';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Bestands- &amp; maprechten';
 $TXT['file_perm_descr']      = 'De volgende paden moeten beschrijfbaar zijn voor de webserver';
 $TXT['hint_not_empty']       = 'Niet leeg!';
@@ -62,6 +61,16 @@ $TXT['btn_check_settings']   = 'Controleer uw instellingen in Stap 1 en herlaad 
 
 $TXT['error_prefix']         = 'Fout';
 $TXT['version_prefix']       = 'WBCE-versie';
+$TXT['wizard_badge']             = 'Installatiewizard voor';
+$TXT['status_enabled']           = 'Ingeschakeld';
+$TXT['status_disabled']          = 'Uitgeschakeld';
+$TXT['status_writeable']         = 'Schrijfbaar';
+$TXT['status_not_writeable']     = 'Niet schrijfbaar';
+$TXT['status_not_found']         = 'Map niet gevonden';
+$TXT['status_missing']           = 'Ontbreekt!';
+$TXT['footer_license']           = '%s wordt uitgebracht onder de %s';
+$TXT['progress_title_done']      = 'WBCE CMS is geïnstalleerd';
+$TXT['progress_title_failed']    = 'Installatie mislukt';
 $TXT['license_link_text']    = 'GNU General Public License';
 $TXT['gmt']                  = 'GMT';
 

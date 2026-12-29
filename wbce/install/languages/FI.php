@@ -26,7 +26,6 @@ $TXT['step5_desc']           = 'Lue lisenssi ja käynnistä asennus';
 $TXT['req_php_version']      = 'PHP-versio >=';
 $TXT['req_php_sessions']     = 'PHP-istuntotuki';
 $TXT['req_server_charset']   = 'Palvelimen oletusmerkistö';
-$TXT['req_safe_mode']        = 'PHP Safe Mode';
 $TXT['files_and_dirs_perms'] = 'Tiedosto- &amp; kansio-oikeudet';
 $TXT['file_perm_descr']      = 'Seuraavien polkujen on oltava kirjoitettavia web-palvelimelle';
 
