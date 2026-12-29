@@ -6,6 +6,29 @@
  * follows the width of the list, not of the window: the sidebar may be open.
  */
 
+/* the list runs edge to edge in its box: themes with a grid gutter on .fg12
+   (argos: 2% margin) would leave a gap left and right of the rows */
+#page-sections .sec-wrap {
+    float: none;
+    width: auto;
+    margin: 0;
+}
+
+/* "add a section": type list and button side by side, same inset as the rows */
+#page-sections .sec-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 10px 8px;
+}
+#page-sections .sec-add select,
+#page-sections .sec-add button {
+    margin: 0;
+}
+
 /* position: jQuery UI must see the element that container-type makes the
    containing block of the dragged row */
 #page-sections .sec-table {
@@ -27,11 +50,11 @@
     display: grid;
     grid-template-columns:
         var(--sec-grip)
-        minmax(100px, 1.2fr)
-        minmax(105px, 1fr)
+        minmax(90px, 1.2fr)
+        minmax(95px, 1fr)
         minmax(100px, 1.4fr)
-        minmax(170px, 1.1fr)
-        minmax(170px, 1.1fr)
+        minmax(160px, 1.1fr)
+        minmax(160px, 1.1fr)
         auto;
     grid-template-areas: "grip type block name start end meta";
     align-items: center;
@@ -45,10 +68,10 @@
 #page-sections .sec-noblocks .sec-row {
     grid-template-columns:
         var(--sec-grip)
-        minmax(100px, 1.2fr)
+        minmax(90px, 1.2fr)
         minmax(100px, 1.4fr)
-        minmax(170px, 1.1fr)
-        minmax(170px, 1.1fr)
+        minmax(160px, 1.1fr)
+        minmax(160px, 1.1fr)
         auto;
     grid-template-areas: "grip type name start end meta";
 }
@@ -146,7 +169,7 @@
 }
 
 /* ── narrow: two fields per line ─────────────────────────────────────────── */
-@container (max-width: 880px) {
+@container (max-width: 820px) {
     #page-sections .sec-head { display: none; }
 
     #page-sections .sec-row,

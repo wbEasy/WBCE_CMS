@@ -26,7 +26,7 @@
     <section class="fg12 content-box">
         <form name="section_properties" action="{{ SAVE_URL|e }}" method="post">
             {{ FTAN }}
-            <div class="fg12">
+            <div class="fg12 sec-wrap">
                 <div class="sec-table{% if not SHOW_BLOCKS %} sec-noblocks{% endif %}">
 
                     <div class="sec-row sec-head" aria-hidden="true">
@@ -121,7 +121,7 @@
     <h2 class="page_titel">{{ L_('TEXT:ADD_SECTION') }}</h2>
 
     <section class="fg12 content-box">
-        <form name="add" action="{{ ADD_URL|e }}" method="post" class="fg12">
+        <form name="add" action="{{ ADD_URL|e }}" method="post" class="fg12 sec-add">
             {{ FTAN }}
             <input type="hidden" name="page_id" value="{{ PAGE_ID }}">
             <select name="module" class="wdt200">
