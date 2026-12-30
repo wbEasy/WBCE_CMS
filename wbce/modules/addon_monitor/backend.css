@@ -272,6 +272,8 @@ td.addon_active span {
     border-radius: 5px !important;
 }
 
+td.addon_name strong      { font-weight: 700; }
+td.addon_name .am-english { font-weight: 400; }
 td.addon_name small  { font-weight: 400; color: #28609b; font-style: italic; display: block; }
 
 table.amDashboard tbody tr[data-active="0"]       { opacity: .58; }

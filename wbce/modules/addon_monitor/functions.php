@@ -278,6 +278,8 @@ function getLanguagesArray(): array
         $iconRel      = '/languages/' . $aRec['directory'] . '.svg';
         $aRec['icon'] = is_readable(WB_PATH . $iconRel) ? '../..' . $iconRel : '';
 
+        $aRec['native_name'] = Lang::nativeName($aRec['directory']) ?: $aRec['name'];
+
         $aAddons['addons'][] = $aRec;
     }
 

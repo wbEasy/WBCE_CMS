@@ -10,7 +10,7 @@
 $module_directory    = 'addon_monitor';
 $module_name         = 'AddonMonitor';
 $module_function     = 'tool';
-$module_version      = '1.1.1';
+$module_version      = '1.1.2';
 $module_platform     = '1.7.0';  // !addon won't work with earlier versions of WBCE
 $module_author       = 'Christian M. Stefan';
 $module_license      = 'GNU/GPL v.2';
@@ -20,6 +20,9 @@ $module_description  = 'Monitoring of installed Add-Ons. Find out what Addons '
 $module_icon         = 'fa fa-plug';
 /**
  * VERSION HISTORY
+ *
+ * 1.1.2 - Languages tab: show each language's own name, the English name in
+ *         brackets.
  *
  * 1.1.1 - Enforce the tab permissions server-side: ?addons= only accepts a
  *         tab the user has the system permission for (modules, templates,

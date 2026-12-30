@@ -39,7 +39,10 @@
         <span class="am-badge am-badge-language">{{ addon.directory }}</span>
       </td>
 
-      <td class="addon_name">{{ addon.name }}</td>
+      <td class="addon_name">
+        <strong>{{ addon.native_name|e }}</strong>
+        {% if addon.native_name != addon.name %}<span class="am-english">({{ addon.name|e }})</span>{% endif %}
+      </td>
 
       <td class="addon_version">{{ addon.version }}</td>
 
