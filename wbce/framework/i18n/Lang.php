@@ -124,6 +124,47 @@ class Lang
     // ── Loading ───────────────────────────────────────────────────────────────
 
     /**
+     * The installed languages for a select box, sorted by their own names.
+     *
+     * label: the language's own name ($native_name of its language file, the
+     * English one where a third-party file has none). title: the English name,
+     * shown as tooltip.
+     *
+     * @return array<string, array{label: string, title: string}>  keyed by code
+     */
+    public static function installedLanguages(): array
+    {
+        $rows = $GLOBALS['database']->fetchAll(
+            "SELECT `directory`, `name` FROM `{TP}addons` WHERE `type` = 'language' ORDER BY `name`"
+        );
+        $languages = [];
+        foreach ($rows ?: [] as $row) {
+            $code = (string) $row['directory'];
+            $languages[$code] = [
+                'label' => self::nativeName($code) ?: (string) $row['name'],
+                'title' => (string) $row['name'],
+            ];
+        }
+        $collator = class_exists('Collator') ? new Collator('root') : null;
+        uasort($languages, static fn (array $a, array $b): int => $collator
+            ? (int) $collator->compare($a['label'], $b['label'])
+            : strnatcasecmp($a['label'], $b['label']));
+        return $languages;
+    }
+
+    /** $native_name from languages/<code>.php, '' if the file has none. */
+    public static function nativeName(string $code): string
+    {
+        $file = WB_PATH . '/languages/' . $code . '.php';
+        if (!preg_match('/^[A-Z]{2}$/', $code) || !is_readable($file)) {
+            return '';
+        }
+        // read, not included: including it would overwrite the loaded texts
+        $source = (string) file_get_contents($file);
+        return preg_match('/^\$native_name\s*=\s*([\'"])(.*?)\1\s*;/m', $source, $match) ? $match[2] : '';
+    }
+
+    /**
      * Load language files for a module, template, or any component.
      *
      * Two discovery modes — checked in order:

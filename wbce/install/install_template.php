@@ -61,6 +61,7 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
                             <option value="<?= htmlspecialchars($lang['url']) ?>"
                                     data-left="../languages/<?= $lang['code'] ?>.svg"
                                     data-right="<?= htmlspecialchars($lang['code']) ?>"
+                                    title="<?= htmlspecialchars($aEnglishNames[$lang['code']] ?? '') ?>"
                                     <?= $lang['current'] ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($lang['name']) ?>
                             </option>
@@ -232,7 +233,7 @@ if (isset($_GET['lang']) && is_string($_GET['lang'])) {
                                                                                               $isSelected = ($sLangCode === 'EN');
                                                                                           }
                                                                                           ?>
-                                            <option value="<?= $sLangCode ?>" <?= $isSelected ? 'selected' : '' ?>>
+                                            <option value="<?= $sLangCode ?>" title="<?= htmlspecialchars($aEnglishNames[$sLangCode] ?? '') ?>" <?= $isSelected ? 'selected' : '' ?>>
                                             <?= $Language ?>
                                             </option>
     <?php endforeach ?>

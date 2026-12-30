@@ -34,6 +34,7 @@ if (!function_exists('getDateFormatsArray')) {
                 $sLC = $aLang['directory'];
                 $aLanguages[$sLC]['CODE'] = $sLC;
                 $aLanguages[$sLC]['NAME'] = $aLang['name'];
+                $aLanguages[$sLC]['NATIVE'] = Lang::nativeName($sLC) ?: $aLang['name'];
                 $aLanguages[$sLC]['FLAG'] = WB_URL . '/languages/' . (empty($sLC) ? 'none' : $sLC);
                 $aLanguages[$sLC]['SELECTED'] = $sCurrLang == $sLC ? true : false;
             }

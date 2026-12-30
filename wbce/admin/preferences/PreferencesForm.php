@@ -93,10 +93,7 @@ final class PreferencesForm
 
         switch ($field) {
             case 'language':
-                $rows    = $GLOBALS['database']->fetchAll(
-                    "SELECT `directory`, `name` FROM `{TP}addons` WHERE `type` = 'language' ORDER BY `name`"
-                );
-                $options = array_column($rows ?: [], 'name', 'directory');
+                $options = array_map(static fn (array $l): string => $l['label'], Lang::installedLanguages());
                 break;
 
             case 'timezone':

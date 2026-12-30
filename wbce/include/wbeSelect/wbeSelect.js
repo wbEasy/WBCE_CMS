@@ -211,7 +211,7 @@
             selectFirstOptionOnSearch: true,
             valueField: 'value',
             textField: 'text',
-            searchFields: ['value', 'text'],
+            searchFields: ['value', 'text', 'title'],
             placeholder: '',
             treeView: false,
             // Creatable: when true, typing a value that isn't an existing option
@@ -736,7 +736,9 @@
             // Closed field: a text cut off with "…" shows in full as a tooltip
             delegate(container, 'mouseover', '.ws-tag-ttl', function () {
                 const cut = this.scrollHeight > this.clientHeight + 1 || this.scrollWidth > this.clientWidth + 1;
-                this.title = cut ? this.textContent.replace(/^●+/, '') : '';
+                // no empty title: it would hide the option's own tooltip
+                if (cut) this.title = this.textContent.replace(/^●+/, '');
+                else this.removeAttribute('title');
             });
 
             // Option hover
@@ -913,6 +915,7 @@
 
                 if (data.icon) item.insertAdjacentHTML('beforeend', '<i class="ws-tag-icon ' + escapeHtml(data.icon) + '" aria-hidden="true"></i>');
                 item.insertAdjacentHTML('beforeend', this.options.render.selected_item(data, escapeHtml));
+                if (data.title) item.title = data.title;
 
                 if (this.#badgeMinWidth > 0) {
                     const badge = item.querySelector('.ws-tag-r');
@@ -1064,6 +1067,7 @@
         #getOptionSearchValue(optionEl, field) {
             if (field === 'value') return optionEl.value;
             if (field === 'text') return optionEl.text;
+            if (field === 'title') return optionEl.title;
             return optionEl.dataset[field];
         }
 

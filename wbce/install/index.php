@@ -251,6 +251,7 @@ foreach ($aAllowedLanguages as $sLangCode) {
     }
 }
 $aAllowedLanguages = $aLangs;
+$aEnglishNames     = $aLangs;   // tooltips
 // by their own names, as the installer language files have them
 foreach ($aAllowedLanguages as $sLangCode => $sName) {
     $aAllowedLanguages[$sLangCode] = $languages[$sLangCode]['name'] ?? $sName;

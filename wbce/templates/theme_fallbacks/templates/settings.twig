@@ -46,6 +46,7 @@
                 <option value="{{ c.value|e }}"
                     {%- if c.right is defined %} data-right="{{ c.right|e }}"{% endif %}
                     {%- if c.left is defined %} data-left="{{ c.left|e }}"{% endif %}
+                    {%- if c.title ?? '' %} title="{{ c.title|e }}"{% endif %}
                     {%- if c.keywords ?? '' %} data-keywords="{{ c.keywords|e }}"{% endif %}
                     {%- if c.selected is defined ? c.selected : c.value == f.value %} selected{% endif %}>{{ c.label|e }}</option>
                 {% if c.group_end ?? false %}</optgroup>{% endif %}

@@ -154,7 +154,7 @@
                                             {% else %}
                                                 {% if lang.CODE == LANGUAGE %} selected{% endif %}
                                             {% endif %}
-                                        >{{ lang.NAME }}</option>
+                                         title="{{ lang.NAME|e }}">{{ lang.NATIVE|e }}</option>
                                     {% endfor %}
                                 </select>
                             </div>

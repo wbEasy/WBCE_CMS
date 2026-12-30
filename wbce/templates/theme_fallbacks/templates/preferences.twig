@@ -24,6 +24,7 @@
             <option value="{{ c.value|e }}"
                 {%- if c.right is defined %} data-right="{{ c.right|e }}"{% endif %}
                 {%- if c.left is defined %} data-left="{{ c.left|e }}"{% endif %}
+                {%- if c.title ?? '' %} title="{{ c.title|e }}"{% endif %}
                 {%- if c.tagtext is defined %} data-tagtext="{{ c.tagtext|e }}"{% endif %}
                 {#- icon sets: data-strip / data-strip-cvd, see preferences.js #}
                 {%- if c.strips is defined %} data-strip="{{ c.strips.standard|e }}" data-strip-cvd="{{ c.strips.cvd|e }}"{% endif %}

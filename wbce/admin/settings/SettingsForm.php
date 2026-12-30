@@ -181,10 +181,14 @@ final class SettingsForm
             $value = (string) ($def['value'] ?? '');
             return DateTimeFormat::timezoneRows(DateTimeFormat::timezoneGroups([$value]), $value);
         }
-        $choices = [];
+        $choices   = [];
+        $languages = ($def['icon'] ?? null) === 'flag' ? Lang::installedLanguages() : [];
         foreach ($def['options'] as $value => $label) {
             $value  = (string) $value;
             $choice = ['value' => $value, 'label' => $label];
+            if (isset($languages[$value])) {
+                $choice['title'] = $languages[$value]['title'];
+            }
             if (!empty($def['badge']) && !in_array($value, ['', 'false', 'none'], true)) {
                 $choice['right'] = $value;
             }
@@ -256,7 +260,7 @@ final class SettingsForm
                 $sets = VisibilityIcons::sets();
                 return array_combine($sets, array_map([VisibilityIcons::class, 'name'], $sets));
             case 'languages':
-                return $this->addons("`type` = 'language'");
+                return array_map(static fn (array $l): string => $l['label'], Lang::installedLanguages());
             case 'templates':
                 return $this->addons("`type` = 'template' AND `function` != 'theme'");
             case 'themes':

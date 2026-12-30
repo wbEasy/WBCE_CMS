@@ -42,11 +42,13 @@ $choices['timezone'] = DateTimeFormat::timezoneRows(
     array_merge([$defaultZone], DateTimeFormat::timezoneGroups([$values['timezone']])),
     $values['timezone']
 );
+$languages = Lang::installedLanguages();
 foreach (['language', 'date_format', 'time_format'] as $field) {
     foreach ($form->options($field) as $value => $label) {
         $choice = ['value' => (string) $value, 'label' => $label];
         if ($field === 'language') {
             $choice['right'] = (string) $value;
+            $choice['title'] = $languages[$value]['title'] ?? '';
             $choice['left']  = WB_URL . '/languages/' . rawurlencode((string) $value) . '.svg';
         }
         $choices[$field][] = $choice;

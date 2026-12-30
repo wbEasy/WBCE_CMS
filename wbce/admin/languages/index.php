@@ -23,14 +23,20 @@ $template->set_block('page', 'main_block', 'main');
 
 // Insert values into language list
 $template->set_block('main_block', 'language_list_block', 'language_list');
-$result = $database->query("SELECT * FROM " . TABLE_PREFIX . "addons WHERE type = 'language' order by directory");
-if ($result->numRows() > 0) {
-    while ($addon = $result->fetchRow()) {
-        $template->set_var('VALUE', $addon['directory']);
-        $template->set_var('NAME', $addon['name'] . ' (' . $addon['directory'] . ')');
-        $template->parse('language_list', 'language_list_block', true);
-    }
+foreach (Lang::installedLanguages() as $code => $language) {
+    $template->set_var('VALUE', h($code));
+    $template->set_var('NAME', h($language['label']));
+    $template->set_var('TITLE', h($language['title']));
+    $template->parse('language_list', 'language_list_block', true);
 }
+
+// flags and code badges in both selects
+I::loadPlugin('include/wbeSelect');
+I::insertJsCode(
+    'document.querySelectorAll("select.ws-lang").forEach(function (el) {'
+    . ' WbeSelect.init(el, {customSelector: "cfg-lang"}); });',
+    'BODY BTM-'
+);
 
 // Insert permissions values
 if ($admin->get_permission('languages_install') != true) {

@@ -26,12 +26,12 @@
 <form name="uninstall" action="uninstall.php" method="post" class="content-box" style="{DISPLAY_UNINSTALL}">
     {FTAN}
     <h3 class="fg12">{HEADING_UNINSTALL_LANGUAGE}</h3>
-    <div class="row">
+    <div class="row" style="overflow: visible; display: flow-root;">
         <div class="fg9">
-            <select name="code" class="wdt300">
+            <select name="code" class="wdt300 ws-lang">
                 <option value="" selected>{TEXT_PLEASE_SELECT}...</option>
                 <!-- BEGIN language_list_block -->
-                <option value="{VALUE}">{NAME}</option>
+                <option value="{VALUE}" title="{TITLE}" data-left="{WB_URL}/languages/{VALUE}.svg" data-right="{VALUE}">{NAME}</option>
                 <!-- END language_list_block -->
             </select>
         </div>
@@ -45,12 +45,12 @@
 <form name="details" action="details.php" method="post" class="content-box" style="{DISPLAY_LIST}">
     {FTAN}
     <h3 class="fg12">{HEADING_LANGUAGE_DETAILS}</h3>
-    <div class="row">
+    <div class="row" style="overflow: visible; display: flow-root;">
         <div class="fg9">
-            <select name="code" onchange="this.form.submit();" class="wdt300 bot">
+            <select name="code" onchange="this.form.submit();" class="wdt300 bot ws-lang">
                 <option value="" selected>{TEXT_PLEASE_SELECT}...</option>
                 <!-- BEGIN language_list_block -->
-                <option value="{VALUE}">{NAME}</option>
+                <option value="{VALUE}" title="{TITLE}" data-left="{WB_URL}/languages/{VALUE}.svg" data-right="{VALUE}">{NAME}</option>
                 <!-- END language_list_block -->
             </select>
         </div>

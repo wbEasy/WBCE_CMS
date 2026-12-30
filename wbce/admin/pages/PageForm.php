@@ -110,14 +110,11 @@ abstract class PageForm
     protected function languageChoices(): array
     {
         $choices = [];
-        $rows    = $GLOBALS['database']->fetchAll(
-            "SELECT `directory`, `name` FROM `{TP}addons` WHERE `type` = 'language' ORDER BY `name`"
-        );
-        foreach ($rows ?: [] as $r) {
-            $code      = (string) $r['directory'];
+        foreach (Lang::installedLanguages() as $code => $language) {
             $choices[] = [
                 'value' => $code,
-                'label' => (string) $r['name'],
+                'label' => $language['label'],
+                'title' => $language['title'],
                 'right' => $code,
                 'left'  => WB_URL . '/languages/' . rawurlencode($code) . '.svg',
             ];
