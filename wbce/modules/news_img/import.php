@@ -95,6 +95,7 @@ if ($module_type == "news_img") {
         "`resize_preview` = '".mod_nwi_escapeString($fetch_settings['resize_preview'])."', ".
         "`crop_preview` = '".mod_nwi_escapeString($fetch_settings['crop_preview'])."', ".
         "`gallery` = '".mod_nwi_escapeString($fetch_settings['gallery'])."', ".
+        "`use_gallery` = '".(mod_nwi_has_gallery($fetch_settings) ? 'Y' : 'N')."', ".
         "`imgmaxsize` = '".mod_nwi_escapeString($fetch_settings['imgmaxsize'])."', ".
         "`imgmaxwidth` = '".mod_nwi_escapeString($fetch_settings['imgmaxwidth'])."', ".
         "`imgmaxheight` = '".mod_nwi_escapeString($fetch_settings['imgmaxheight'])."', ".

@@ -16,7 +16,7 @@
 $module_directory   = 'news_img';
 $module_name        = 'News with Images';
 $module_function    = 'page';
-$module_version     = '5.1.1';
+$module_version     = '5.1.2';
 $module_platform    = '1.7.0';
 $module_author      = 'Ryan Djurovich, Rob Smith, Silvia Reins, Martin Hecht, Florian Meerwinck, Bianka Martinovic, Slugger, Christian M. Stefan';
 $module_license     = 'GNU General Public License';
@@ -24,6 +24,18 @@ $module_description = 'This page module is designed for making a news page with 
 
 /**
  * CHANGE LOG
+ *
+ * v5.1.2 - 2026/12/30
+ *         - Christian M. Stefan
+ *         * new setting "Use a gallery in posts" (on by default): off, the
+ *           form of a post has no gallery upload and the website loads no
+ *           gallery; stored images are kept
+ *         * the switch for the preview images in the backend list of posts is
+ *           with the overview settings now, and its label says "in the backend"
+ *         * size suggestions: 350 and 500 px instead of 75 and 125; the button
+ *           "200x200px" filled in 220
+ *         * largest upload: a choice (unlimited, 5, 10, 20 MB) instead of a
+ *           number of kilobytes; new sections no longer take PHP's upload limit
  *
  * v5.1.1 - 2026/12/25
  *         - Christian M. Stefan

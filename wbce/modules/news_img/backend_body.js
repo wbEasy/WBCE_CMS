@@ -327,6 +327,10 @@ $(function() {
         $what.prop('hidden', !visible).find('.CodeMirror').each(function() { this.CodeMirror.refresh(); });
     }
 
+    $root.on('change', 'input[type="checkbox"][name="use_gallery"]', function() {
+        show($root.find('[data-nwi-gallery-only]'), this.checked);
+    });
+
     $root.on('change', 'input[name="use_second_block"]', function() {
         show($root.find('[data-nwi-second-block]'), this.checked);
     });

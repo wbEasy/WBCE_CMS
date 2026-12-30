@@ -99,6 +99,7 @@ Der Schalter wirkt sofort. Andere Änderungen an den Einstellungen bleiben in de
 - **Nachrichten pro Seite**: wie viele Beiträge eine Seite der Übersicht zeigt, bis 100 in Fünferschritten. 0 = alle auf einer Seite.
 - **Kopfzeile, Beitrag Schleife, Fußzeile**: HTML-Code für die Ausgabe. Platzhalter stehen in eckigen Klammern.
 - **Vorschaubild Größe ändern auf**: Breite und Höhe des Beitragsbilds in Pixeln. Vorhandene Bilder werden bei einer Änderung **nicht** neu berechnet, die Größe also am besten vorab festlegen.
+- **Vorschaubild in der Beitragsliste im Backend darstellen**: zeigt im Backend das Beitragsbild vor dem Titel, bei Beiträgen ohne Beitragsbild ein neutrales Ersatzbild. Steht die Maus darüber, erscheint das Bild größer, ein Klick öffnet es in der litebox. Wirkt sich nicht auf das Frontend aus.
 
 #### Platzhalter in Kopfzeile und Fußzeile
 
@@ -208,12 +209,12 @@ Mit einem größeren Modus wird das Feld für den Kurztext höher. Wird ein Edit
 
 ### Galerie- und Bild-Einstellungen
 
+- **Galerie in Beiträgen verwenden** (voreingestellt: an): Ausgeschaltet hat das Beitragsformular keinen Upload für Galeriebilder und die Website zeigt keine Galerie; die Einstellungen, die nur die Galerie betreffen, sind ausgeblendet. Hochgeladene Bilder bleiben erhalten und erscheinen beim Einschalten wieder.
 - **Bildergalerie**: das Galeriescript. Eigene Anpassungen am Galeriecode gehen beim Wechsel verloren.
 - **Bild-Konvertierung beim Upload**: ob neue Bilder zu WebP oder AVIF umgewandelt werden. Angeboten wird nur, was der Server kann. Vorhandene Bilder bleiben, wie sie sind.
 - **Bild Schleife**: HTML-Code für ein einzelnes Bild. Er muss zum Galeriescript passen.
-- **Max. Bildgröße in Kilobytes**: erlaubte Dateigröße pro Bild.
+- **Größte Datei beim Hochladen**: unbegrenzt (voreingestellt), 5, 10 oder 20 MB pro Bild. Gemeint ist die Datei, wie sie geschickt wird, vor dem Verkleinern.
 - **Galeriebilder Größe ändern auf / Größe der Thumbnails**: Breite und Höhe in Pixeln. Vorhandene Bilder werden bei einer Änderung **nicht** neu berechnet.
-- **Thumb in der Beitragsliste darstellen**: zeigt im Backend das Beitragsbild vor dem Titel, bei Beiträgen ohne Beitragsbild ein neutrales Ersatzbild. Steht die Maus darüber, erscheint das Bild größer, ein Klick öffnet es in der litebox. Wirkt sich nicht auf das Frontend aus.
 - **Beschneiden**: passt das Seitenverhältnis nicht, wird der Überstand der längeren Seite abgeschnitten.
 
 ### Vorlage / Sicht

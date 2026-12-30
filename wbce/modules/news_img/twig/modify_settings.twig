@@ -7,7 +7,8 @@
     has_gd           can the server resize JPEG images
     sizes            { size: label } — quadratic default sizes
     preview, thumb   [width, height]
-    max_size         largest gallery image in KB
+    max_size         largest file an upload accepts in bytes, 0 for any
+    max_sizes        { bytes: label } to choose it from
     convert_formats  { format: name } the server can convert to
     convert_to       chosen format, '' for none
     views            names of the folders in views/
@@ -92,6 +93,10 @@
                 </div>
             </div>
 {% endif %}
+            <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:LIST_THUMBS') }}</div>
+                <div class="cp-setting-value">{{ nwi.switch('list_thumbs', 'nwi_list_thumbs', settings.list_thumbs != 'N', 'Y', 'N') }}</div>
+            </div>
         </div>
     </div>
 
@@ -158,10 +163,19 @@
 {% endif %}
 
     {# ═══════ gallery and images ══════════════════════════════════════════ #}
+    {# data-nwi-gallery-only: hidden while the posts have no gallery #}
+{% set gallery_only = 'data-nwi-gallery-only' ~ (settings.use_gallery|default('Y') == 'N' ? ' hidden' : '') %}
     <div class="cp-card">
         <div class="cp-card-head"><label><i class="fa fa-picture-o"></i> {{ L_('MOD_NEWS_IMG:GALLERY_SETTINGS') }}</label></div>
         <div class="cp-card-body">
             <div class="cp-setting-row">
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:USE_GALLERY') }}</div>
+                <div class="cp-setting-value">
+                    {{ nwi.switch('use_gallery', 'nwi_use_gallery', settings.use_gallery|default('Y') != 'N', 'Y', 'N') }}
+                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:USE_GALLERY_HINT') }}</div>
+                </div>
+            </div>
+            <div class="cp-setting-row" {{ gallery_only }}>
                 <label class="cp-setting-name" for="nwi_gallery">{{ L_('MOD_NEWS_IMG:GALLERY') }}</label>
                 <div class="cp-setting-value">
                     <select name="gallery" id="nwi_gallery" data-nwi-gallery data-confirm="{{ L_('MOD_NEWS_IMG:GALLERY_WARNING')|e }}">
@@ -186,19 +200,26 @@
             </div>
 {% endif %}
             <div {{ expert }}>
+            <div {{ gallery_only }}>
             {{ nwi.code('image_loop', L_('{TEXT:IMAGE} {TEXT:LOOP}'), settings.image_loop, 5) }}
+            </div>
             <div class="cp-setting-row">
-                <label class="cp-setting-name" for="nwi_max_size">{{ L_('MOD_NEWS_IMG:IMAGE_MAX_SIZE') }}</label>
+                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:IMAGE_MAX_SIZE') }}</div>
                 <div class="cp-setting-value">
-                    <input type="text" class="nwi-number" inputmode="numeric" name="gal_img_max_size" id="nwi_max_size" value="{{ max_size }}">
+                    <div class="radio-switch-group">
+{% for bytes, label in max_sizes %}
+                        <input type="radio" class="switch-radio" name="max_upload" id="nwi_max_{{ bytes }}" value="{{ bytes }}"{{ max_size == bytes ? ' checked' }}><label for="nwi_max_{{ bytes }}">{{ label|e }}</label>
+{% endfor %}
+                    </div>
+                    <div class="cp-setting-hint">{{ L_('MOD_NEWS_IMG:MAX_SIZE_HINT') }}</div>
                 </div>
             </div>
 {% if has_gd %}
-            <div class="cp-setting-row">
+            <div class="cp-setting-row" {{ gallery_only }}>
                 <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:RESIZE_GALLERY_IMAGES_TO') }}</div>
                 <div class="cp-setting-value">{{ nwi.size('gal_img_resize', settings.imgmaxwidth, settings.imgmaxheight) }}</div>
             </div>
-            <div class="cp-setting-row">
+            <div class="cp-setting-row" {{ gallery_only }}>
                 <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:THUMB_SIZE') }}</div>
                 <div class="cp-setting-value">
                     {{ nwi.size('thumb', thumb[0], thumb[1]) }}
@@ -206,13 +227,6 @@
                 </div>
             </div>
 {% endif %}
-            </div>
-            {# in both modes, so between two parts of the expert mode #}
-            <div class="cp-setting-row">
-                <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:LIST_THUMBS') }}</div>
-                <div class="cp-setting-value">{{ nwi.switch('list_thumbs', 'nwi_list_thumbs', settings.list_thumbs != 'N', 'Y', 'N') }}</div>
-            </div>
-            <div {{ expert }}>
 {% if has_gd %}
             <div class="cp-setting-row">
                 <div class="cp-setting-name">{{ L_('MOD_NEWS_IMG:CROP') }}</div>

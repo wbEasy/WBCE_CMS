@@ -65,6 +65,7 @@ $gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_POST['gallery'] ?? ''
 
 $img_convert = mod_nwi_img_format($_POST);
 $list_thumbs = ($_POST['list_thumbs'] ?? 'Y') === 'N' ? 'N' : 'Y';
+$use_gallery = ($_POST['use_gallery'] ?? 'Y') === 'N' ? 'N' : 'Y';
 
 // editor of each text field. What nobody has changed stays as it is stored:
 // "default:minimal" goes on following the default editor of the site
@@ -86,7 +87,7 @@ if (isset($settings['mode']) && $settings['mode'] == 'advanced') {
     $image_loop          = str_replace($friendly, $raw, $_POST['image_loop'] ?? '');
     $gal_img_resize_width  = $_POST['gal_img_resize_width']  ?? 0;
     $gal_img_resize_height = $_POST['gal_img_resize_height'] ?? 0;
-    $gal_img_max_size      = intval($_POST['gal_img_max_size'] ?? 0) * 1024;
+    $gal_img_max_size      = max(0, (int) ($_POST['max_upload'] ?? 0));   // bytes
     // Security: only allow plain directory-name characters (prevents path traversal)
     $view      = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_POST['view'] ?? ''));
     $block2    = str_replace($friendly, $raw, $_POST['block2'] ?? '');
@@ -157,6 +158,7 @@ $database->query(
         `resize_preview`          = ?,
         `crop_preview`            = ?,
         `gallery`                 = ?,
+        `use_gallery`             = ?,
         `imgmaxsize`              = ?,
         `imgmaxwidth`             = ?,
         `imgmaxheight`            = ?,
@@ -181,6 +183,7 @@ $database->query(
         $resize_preview,
         $crop,
         $gallery,
+        $use_gallery,
         $gal_img_max_size,
         $gal_img_resize_width,
         $gal_img_resize_height,
@@ -220,5 +223,4 @@ mod_nwi_done('MESSAGE:PAGES_SECTIONS_PROPERTIES_SAVED', $url, json_encode(array(
     'thumb_height'          => $thumb_height,
     'gal_img_resize_width'  => (string) $gal_img_resize_width,
     'gal_img_resize_height' => (string) $gal_img_resize_height,
-    'gal_img_max_size'      => (string) ($gal_img_max_size / 1024),
 )), JSON_INVALID_UTF8_SUBSTITUTE));

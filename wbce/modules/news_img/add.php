@@ -67,8 +67,6 @@ $post_footer = ' <div class="mod_nwi_spacer"></div>
 <div class="mod_nwi_tags">[TAGS]</div>';
 
 $resize_preview = '125x125';
-$iniset = ini_get('upload_max_filesize');
-$iniset = mod_nwi_return_bytes($iniset);
 
 if (file_exists(__DIR__.'/views/default/config.php')) {
 	require_once __DIR__.'/views/default/config.php';
@@ -82,5 +80,5 @@ if (file_exists(__DIR__.'/views/default/config.private.php')) {
 $database->query(
     "INSERT INTO `".TABLE_PREFIX."mod_news_img_settings` ".
     "(`section_id` ,`header` ,`post_loop` ,`footer` ,`block2` ,`post_header` ,`post_content` ,`image_loop` ,`post_footer` ,`gallery` ,`imgthumbsize`,`resize_preview` ,`imgmaxwidth`,`imgmaxheight`,`imgmaxsize`) VALUES ".
-    "('$section_id','$header','$post_loop','$footer','$block2','$post_header','$post_content','$image_loop','$post_footer','fotorama','100x100'     ,'$resize_preview','900'        ,'900'         ,'$iniset')"
+    "('$section_id','$header','$post_loop','$footer','$block2','$post_header','$post_content','$image_loop','$post_footer','fotorama','100x100'     ,'$resize_preview','900'        ,'900'         ,'0')"
 );

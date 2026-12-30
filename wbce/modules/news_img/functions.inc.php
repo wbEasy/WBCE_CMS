@@ -88,14 +88,33 @@ function mod_nwi_link_parts(string $link, $post_id): array
     return array('base' => implode('/', $base), 'name' => $name, 'suffix' => PAGE_SPACER.$post_id.PAGE_EXTENSION);
 }
 
-/** The two upload fields of a post, with the saved images. */
+/** Do the posts of the section have a gallery? */
+function mod_nwi_has_gallery(array $settings): bool
+{
+    return ($settings['use_gallery'] ?? 'Y') !== 'N';
+}
+
+/**
+ * The gallery images of a post as the website sees them: none if the section
+ * has no gallery. The stored images stay, see mod_nwi_img_get_by_post().
+ */
+function mod_nwi_gallery_images(int $post_id, int $section_id, bool $render = false): array
+{
+    return mod_nwi_has_gallery(mod_nwi_settings_get($section_id))
+        ? mod_nwi_img_get_by_post($post_id, $render)
+        : [];
+}
+
+/** The upload fields of a post, with the saved images; no gallery field without a gallery. */
 function mod_nwi_image_fields(int $section_id, int $post_id): array
 {
     global $database;
     $image = (string) $database->fetchValue("SELECT `image` FROM `{TP}mod_news_img_posts` WHERE `post_id` = ?", [$post_id]);
     return array(
         'preview' => mod_nwi_img_area($section_id, $post_id, true)->render('preview', $image !== '' ? '.news_img/'.$image : ''),
-        'gallery' => mod_nwi_img_area($section_id, $post_id, false)->render('gallery', mod_nwi_img_saved($post_id)),
+        'gallery' => mod_nwi_has_gallery(mod_nwi_settings_get($section_id))
+            ? mod_nwi_img_area($section_id, $post_id, false)->render('gallery', mod_nwi_img_saved($post_id))
+            : '',
     );
 }
 
@@ -1955,7 +1974,7 @@ function mod_nwi_posts_render($section_id,$posts,$posts_per_page=0)
                   . "<a href=\"".$wb->page_link($page_id)."?tags=".$tag['tag']."\">".$tag['tag']."</a></span>";
         }
         // gallery images - wichtig für link "weiterlesen"  SHOW_READ_MORE
-        $images = mod_nwi_img_get_by_post($post['post_id'],false);
+        $images = mod_nwi_gallery_images((int) $post['post_id'], (int) $post['section_id']);
         $anz_post_img = count($images);
 		$post_href_link = 'href="'. $post['post_link'].'"';
 		$post_a_open_tag = '<a '.$post_href_link.'>';
@@ -2342,6 +2361,7 @@ function mod_nwi_sections()
             'list_thumbs'     => 'Y',
             'editors'         => null,
             'gallery'         => 'fotorama',
+            'use_gallery'     => 'Y',
             'view'            => 'default',
             'mode'            => 'default',
             'use_second_block'=> 'N',
@@ -3046,7 +3066,7 @@ function mod_nwi_get_news_items($options=array())
             }	
 			if (is_array($taglistArray)) { $taglist = implode(',',$taglistArray); } else { $taglist=''; }
             // gallery images - wichtig für link "weiterlesen"  SHOW_READ_MORE
-            $images = mod_nwi_img_get_by_post($post['post_id'],false);
+            $images = mod_nwi_gallery_images((int) $post['post_id'], (int) $post['section_id']);
             $anz_post_img = count($images);
 			$post_href_link = 'href="'. $post['post_link'].'"';
 			$post_a_open_tag = '<a '.$post_href_link.'>';

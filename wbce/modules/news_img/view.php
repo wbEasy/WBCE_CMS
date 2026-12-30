@@ -97,7 +97,7 @@ if (defined('POST_ID') && is_numeric(POST_ID)) {
     $post = mod_nwi_post_show(intval(POST_ID));
 	if($post !== false) {
 	
-		$images = mod_nwi_img_get_by_post(intval(POST_ID),true);
+		$images = mod_nwi_gallery_images(intval(POST_ID), intval($section_id), true);
 
 		$replacements = array_merge(
 			$default_replacements,
@@ -169,7 +169,7 @@ if (defined('POST_ID') && is_numeric(POST_ID)) {
 		
 		// include gallery template
 		// Security: validate gallery is a plain directory name — no path traversal
-		if (strlen($settings['gallery']) && preg_match('/^[a-zA-Z0-9_-]+$/', $settings['gallery'])) {
+		if (mod_nwi_has_gallery($settings) && strlen($settings['gallery']) && preg_match('/^[a-zA-Z0-9_-]+$/', $settings['gallery'])) {
 			$gallery_dir = __DIR__.'/js/galleries/'.$settings['gallery'];
 			if (is_file($gallery_dir.'/include.twig')) {
 				echo getTwig($gallery_dir.'/')->render('include.twig');

@@ -208,10 +208,11 @@ Met een grotere modus wordt het veld voor de korte tekst hoger. Wordt een editor
 
 ### Galerij en afbeeldingen
 
+- **Galerij in berichten gebruiken** (standaard aan): uitgeschakeld heeft het berichtformulier geen upload voor galerijafbeeldingen en toont de website geen galerij; de instellingen die alleen de galerij betreffen, zijn verborgen. Geüploade afbeeldingen blijven bewaard en komen terug als u de galerij weer inschakelt.
 - **Afbeeldingengalerij**: het galerijscript. Eigen aanpassingen aan de galerijcode gaan bij een wissel verloren.
 - **Afbeeldingen omzetten bij uploaden**: of nieuwe afbeeldingen naar WebP of AVIF worden omgezet. Alleen wat de server kan, wordt aangeboden. Bestaande afbeeldingen blijven zoals ze zijn.
 - **Lus voor afbeeldingen**: HTML-code voor één afbeelding. Die moet bij het galerijscript passen.
-- **Max. afbeeldingsgrootte in kilobytes**: toegestane bestandsgrootte per afbeelding.
+- **Grootste bestand bij uploaden**: onbeperkt (standaard), 5, 10 of 20 MB per afbeelding. Het gaat om het bestand zoals het wordt verzonden, vóór het verkleinen.
 - **Formaat van galerijafbeeldingen / Thumbnail grootte**: breedte en hoogte in pixels. Bestaande afbeeldingen worden na een wijziging **niet** opnieuw berekend.
 - **Miniatuur in de berichtenlijst tonen**: toont in de backend de voorbeeldafbeelding vóór de titel, en een neutrale afbeelding bij berichten zonder voorbeeldafbeelding. Met de muis erboven verschijnt de afbeelding groter, een klik opent haar in de litebox. Heeft geen invloed op de frontend.
 - **Bijsnijden**: past de beeldverhouding niet, dan wordt het overschot van de langste zijde afgesneden.

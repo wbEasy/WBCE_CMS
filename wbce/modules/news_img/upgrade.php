@@ -292,6 +292,9 @@ require(WB_PATH."/index.php");
     // 5.1.1: editor of each text field of a post, see mod_nwi_editor_choices()
     $database->addField('{TP}mod_news_img_settings', 'editors', 'JSON');
 
+    // 5.1.2: posts with or without a gallery
+    $database->addField('{TP}mod_news_img_settings', 'use_gallery', "CHAR(1) NOT NULL DEFAULT 'Y'");
+
     // find second block setting in config.php; the file goes with $obsoletePaths below
     if(file_exists(__DIR__.'/config.php')) {
         // 'grep' define('NWI_USE_SECOND_BLOCK',true);

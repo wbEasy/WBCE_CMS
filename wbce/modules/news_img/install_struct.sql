@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS `{TP}mod_news_img_settings` (
     `resize_preview`   VARCHAR(50) NULL,
     `crop_preview`     CHAR(1)     NOT NULL DEFAULT 'N',
     `gallery`          TEXT        NOT NULL,
+    `use_gallery`      CHAR(1)     NOT NULL DEFAULT 'Y',
     `imgthumbsize`     VARCHAR(50) NULL     DEFAULT NULL,
     `imgmaxwidth`      VARCHAR(50) NULL     DEFAULT NULL,
     `imgmaxheight`     VARCHAR(50) NULL     DEFAULT NULL,

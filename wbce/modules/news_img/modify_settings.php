@@ -57,12 +57,29 @@ if (substr_count($settings['imgthumbsize'], 'x')>0) {
 }
 
 // default image sizes
-$SIZES['50'] = '50x50px';
-$SIZES['75'] = '75x75px';
+$SIZES['50']  = '50x50px';
 $SIZES['100'] = '100x100px';
-$SIZES['125'] = '125x125px';
 $SIZES['150'] = '150x150px';
-$SIZES['220'] = '200x200px';
+$SIZES['200'] = '200x200px';
+$SIZES['350'] = '350x350px';
+$SIZES['500'] = '500x500px';
+
+// the largest file an upload accepts, in bytes; 0 = any. Sections used to get
+// PHP's upload limit here: from 100 MB on that limits nothing.
+$max_size = (int) $settings['imgmaxsize'];
+if ($max_size >= 100 * 1048576) {
+    $max_size = 0;
+}
+$max_sizes = array(0 => L_('MOD_NEWS_IMG:MAX_SIZE_ANY'));
+foreach (array(5, 10, 20) as $mb) {
+    $max_sizes[$mb * 1048576] = $mb.' MB';
+}
+if (!isset($max_sizes[$max_size])) {   // a limit set before stays on offer
+    $max_sizes[$max_size] = $max_size < 1048576
+        ? round($max_size / 1024).' KB'
+        : round($max_size / 1048576, 1).' MB';
+    ksort($max_sizes);
+}
 
 // formats this server can convert images to
 $convert_formats = array_intersect_key(array('webp' => 'WebP', 'avif' => 'AVIF'), array_flip(MediaEditor::formats()));
@@ -90,7 +107,8 @@ echo mod_nwi_render('modify_settings.twig', array(
     'sizes'           => $SIZES,
     'preview'         => array($previewwidth, $previewheight),
     'thumb'           => array($thumbwidth, $thumbheight),
-    'max_size'        => intval($settings['imgmaxsize']) / 1024,
+    'max_size'        => $max_size,
+    'max_sizes'       => $max_sizes,
     'convert_formats' => $convert_formats,
     'convert_to'      => $convert_to,
     'views'           => $views,

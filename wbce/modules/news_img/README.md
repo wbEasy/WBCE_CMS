@@ -99,6 +99,7 @@ The switch takes effect at once. Other changes to the settings stay in their fie
 - **Posts per page**: how many posts one page of the overview shows, up to 100 in steps of 5. 0 = all on one page.
 - **Header, post loop, footer**: HTML code for the output. Placeholders are written in square brackets.
 - **Resize preview image to**: width and height of the preview image in pixels. Existing images are **not** recalculated after a change, so it is best to decide on a size beforehand.
+- **Show preview image in the list of posts in the backend**: shows the preview image in front of the title in the backend, and a neutral picture for posts without one. With the mouse over it the image is shown larger, a click opens it in the litebox. It does not affect the frontend.
 
 #### Placeholders in header and footer
 
@@ -208,12 +209,12 @@ With a larger mode the field for the short text gets higher. If an editor is uni
 
 ### Gallery and image settings
 
+- **Use a gallery in posts** (on by default): switched off, the form of a post has no upload for gallery images and the website shows no gallery; the settings that only concern the gallery are hidden. Images already uploaded are kept and come back when it is switched on again.
 - **Image gallery**: the gallery script. Your own changes to the gallery code are lost when you switch to another one.
 - **Image conversion on upload**: whether new images are converted to WebP or AVIF. Only what the server can do is offered. Existing images stay as they are.
 - **Image loop**: HTML code for a single image. It has to match the gallery script.
-- **Max. image size in kilobytes**: file size allowed per image.
+- **Largest file on upload**: unlimited (default), 5, 10 or 20 MB per image. It is the file as it is sent, before it is reduced.
 - **Resize gallery images to / Thumbnail size**: width and height in pixels. Existing images are **not** recalculated after a change.
-- **Show thumb in the list of posts**: shows the preview image in front of the title in the backend, and a neutral picture for posts without one. With the mouse over it the image is shown larger, a click opens it in the litebox. It does not affect the frontend.
 - **Crop**: if the aspect ratio does not match, the overlap of the longer edge is cut off.
 
 ### Presentation / View
