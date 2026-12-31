@@ -73,7 +73,10 @@ $ws_columns = [
     'searching'   => "TINYINT(1) NOT NULL DEFAULT 1",
     'indexed_at'  => "INT UNSIGNED NOT NULL DEFAULT 0",
     'tokenized'   => "TINYINT(1) NOT NULL DEFAULT 0",   // 0.5.0 word index
+    'valid_from'  => "INT UNSIGNED NOT NULL DEFAULT 0", // 0.6.5 period of an entry, 0 = no limit
+    'valid_until' => "INT UNSIGNED NOT NULL DEFAULT 0",
 ];
+$ws_no_period = !$database->fieldExists('{TP_SEARCH}index', 'valid_until');
 foreach ($ws_columns as $col => $type) {
     if (!$database->fieldExists('{TP_SEARCH}index', $col)) {
         $database->addField('{TP_SEARCH}index', $col, $type);
@@ -107,6 +110,14 @@ if (is_file($ws_sentinel)) {
 // 0.5.1: detail_url/thumb_url hold {SYSVAR:WB_URL} instead of the absolute
 // site URL, so the index survives a move. Convert the existing rows.
 (new WbceSearchIndexer($database))->tokenizeUrls();
+
+// 0.6.5: the entries written so far have no period yet — an expired news post
+// would stay findable. The cached vocabulary ("did you mean") may hold words
+// of such entries, too.
+if ($ws_no_period) {
+    (new WbceSearchIndexer($database))->reindexEntries();
+    WbceSearchFuzzy::invalidate();
+}
 
 // 0.4.0: rows of sections that are gone / no longer searchable are pruned
 // by the indexer now; a full rebuild after upgrading brings the index and

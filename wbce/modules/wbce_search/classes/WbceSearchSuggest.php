@@ -143,24 +143,27 @@ final class WbceSearchSuggest
     private function matchingContent(int $pageId, array $needles): string
     {
         if ($needles === []) return '';
+        // Only what the page shows right now: another section of it may be
+        // expired, planned, or in block 99.
+        [$live, $liveParams] = WbceSearch::liveSql();
+        $from = "FROM `{TP_SEARCH}index` i
+                 INNER JOIN `{TP}sections` s ON s.`section_id` = i.`section_id`
+                 WHERE i.`page_id` = ? AND i.`searching` = 1 AND $live";
         // Whole input first, then the single words ("roger bos" as a phrase is
         // rarely in the text, "roger" is).
         foreach ($needles as $needle) {
             $like = '%' . WbceSearchWords::likeBody($needle) . '%';
             $row = $this->db->fetchValue(
-                "SELECT `content` FROM `{TP_SEARCH}index`
-                 WHERE `page_id` = ? AND `searching` = 1 AND LOWER(`content`) LIKE ? ESCAPE '!'
-                 LIMIT 1",
-                [$pageId, $like]
+                "SELECT i.`content` $from AND LOWER(i.`content`) LIKE ? ESCAPE '!' LIMIT 1",
+                array_merge([$pageId], $liveParams, [$like])
             );
             if ($row) return (string) $row;
         }
         // Several words, only some of them in this entry: take any searchable text
         // of the page, snippetAround() then looks for the other needles.
         return (string) $this->db->fetchValue(
-            "SELECT `content` FROM `{TP_SEARCH}index`
-             WHERE `page_id` = ? AND `searching` = 1 AND `content` <> '' LIMIT 1",
-            [$pageId]
+            "SELECT i.`content` $from AND i.`content` <> '' LIMIT 1",
+            array_merge([$pageId], $liveParams)
         );
     }
 
@@ -185,16 +188,18 @@ final class WbceSearchSuggest
     private function suggestFromTitles(array $likes, int $fetch): array
     {
         [$cond, $params] = $this->likeEach($likes, ['LOWER(`page_title`)', 'LOWER(`description`)']);
+        [$live, $liveParams] = WbceSearch::livePageSql('p');
         return $this->db->fetchAll(
             "SELECT `page_id`, `page_title` AS `title`, `link`, `description`,
                     `visibility`, `viewing_groups`, `viewing_users`
-             FROM `{TP}pages`
+             FROM `{TP}pages` p
              WHERE `visibility` NOT IN ('none','deleted')
                AND `searching` = '1'
                AND $cond
+               AND $live
              ORDER BY CASE WHEN LOWER(`page_title`) LIKE ? ESCAPE '!' THEN 0 ELSE 1 END
              LIMIT " . $fetch,
-            array_merge($params, [$likes[0]])
+            array_merge($params, $liveParams, [$likes[0]])
         );
     }
 
@@ -223,13 +228,16 @@ final class WbceSearchSuggest
      */
     private function suggestFromIndex(string $q, array $likes, int $fetch): array
     {
+        [$live, $liveParams] = WbceSearch::liveSql();
         $select = "SELECT p.`page_id`, p.`page_title` AS `title`, p.`link`, p.`description`,
                           p.`visibility`, p.`viewing_groups`, p.`viewing_users`,
                           i.`item_id`, i.`item_title`, i.`detail_url`, i.`thumb_url`, i.`content`
                    FROM `{TP_SEARCH}index` i
                    INNER JOIN `{TP}pages` p ON i.page_id = p.page_id
+                   INNER JOIN `{TP}sections` s ON s.section_id = i.section_id
                    WHERE p.`visibility` NOT IN ('none','deleted')
-                     AND p.`searching` = '1' AND i.`searching` = 1";
+                     AND p.`searching` = '1' AND i.`searching` = 1
+                     AND $live";
         $titleCol = "CASE WHEN i.`item_id` > 0 AND i.`item_title` <> '' THEN LOWER(i.`item_title`) ELSE LOWER(i.`title`) END";
 
         $wordCond = WbceSearchWords::usable($this->db)
@@ -243,7 +251,7 @@ final class WbceSearchSuggest
                 "$select AND " . $wordCond[0] . "
                  ORDER BY CASE WHEN $titleCol LIKE ? ESCAPE '!' THEN 0 ELSE 1 END
                  LIMIT " . $fetch,
-                array_merge($wordCond[1], [$likes[0]])
+                array_merge($liveParams, $wordCond[1], [$likes[0]])
             );
         }
         [$cond, $params] = $this->likeEach($likes, [$titleCol, 'LOWER(i.`content`)']);
@@ -251,7 +259,7 @@ final class WbceSearchSuggest
             "$select AND $cond
              ORDER BY CASE WHEN $titleCol LIKE ? ESCAPE '!' THEN 0 ELSE 1 END
              LIMIT " . $fetch,
-            array_merge($params, [$likes[0]])
+            array_merge($liveParams, $params, [$likes[0]])
         );
     }
 }

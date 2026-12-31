@@ -102,8 +102,10 @@ return [
 | `filter`      | Columns of the main table: `value` (equal), `'<= NOW'` / `'>= NOW'` (Unix timestamp, `0` = no limit)             |
 | `joins`       | Up to 3 further tables (text, link or picture from there) — see DEVELOPER.md, "Join definition"                  |
 
-Filters are evaluated **when the index is written**, not when someone searches
-— see section 6 for what that means for scheduled entries.
+`'<= NOW'` and `'>= NOW'` become the entry's period (`valid_from`,
+`valid_until`) and are checked on every search. With `mode` `single` the start
+is checked when the index is written. All other filters are evaluated **when
+the index is written**, not when someone searches.
 
 ---
 
@@ -189,6 +191,8 @@ A callback may also hand work to the table-definition indexer:
 | `visibility`  | `$visibility`                                                                 |
 | `searching`   | `$searching`                                                                  |
 | `indexed_at`  | `$now`                                                                        |
+| `valid_from`  | Visible from, Unix timestamp; leave out or `0` = no limit                     |
+| `valid_until` | Visible until (inclusive), Unix timestamp; leave out or `0` = no limit        |
 
 Leave out `id` and `tokenized` — WBCE Search fills them (the word index of
 large sites is built from your rows afterwards).
@@ -211,18 +215,20 @@ weight"), then `keywords` (2), then `description` and `content` (1 each).
 ## 6. Rules
 
 **Rights and drafts — the important one.** WBCE Search checks only the rights
-of the *page* (visibility, viewing groups/users). Everything you index can be
-found by everyone who may see the page. Index only what the page shows to every
-one of them: no inactive entries, no drafts, nothing outside its publishing
-window, nothing in a hidden group/category, nothing restricted to members.
+of the *page* (visibility, viewing groups/users), the period of the *section*
+and the period you store with the entry. Everything else you index can be found
+by everyone who may see the page. Index only what the page shows to every one
+of them: no inactive entries, no drafts, nothing in a hidden group/category,
+nothing restricted to members.
 Do not filter by the *current* user — indexing runs for whoever happens to
 trigger it (see below).
 
-**Scheduled entries.** Your filter sees the time of indexing. An entry that
-becomes public tomorrow is not in today's index, and nothing re-indexes the
-section when that moment comes; an entry that expires stays findable until the
-section is indexed again. If that matters for your module, say in its
-documentation that a "Full rebuild" picks such changes up.
+**Scheduled entries.** Store the publishing period in `valid_from` and
+`valid_until`. Index entries that start later, too: they are found from their
+start on. Without the period an expired entry stays findable until the section
+is indexed again. If no entry is visible from now on without an end, also write
+the page row (`item_id` 0), so that the page itself stays findable — see
+news_img.
 
 **Plain text.** `content` is searched word by word and shown as excerpt. Pass
 HTML through `WbceSearchIndexer::plainText()`: it removes tags, entities,
@@ -297,8 +303,9 @@ the admin tool). So every change to searchable data must bump it.
 
 - [ ] `modules/<your_module>/search_index.php` returns an array, starts with
       `defined('WB_PATH') or die();`, defines no global functions
-- [ ] Only entries every visitor of the page may see (active, published,
-      visible group, no members-only content)
+- [ ] Only entries every visitor of the page may see (active, visible group,
+      no members-only content)
+- [ ] Publishing period in `valid_from`/`valid_until`
 - [ ] `title` = page title, `item_title` = entry title, `item_id` = entry ID
 - [ ] `content` through `WbceSearchIndexer::plainText()`
 - [ ] `detail_url`/`thumb_url` absolute, through `WbceSearch::urlToToken()`,

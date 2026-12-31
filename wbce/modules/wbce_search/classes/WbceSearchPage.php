@@ -462,12 +462,14 @@ final class WbceSearchPage
     /** Searchable top-level pages, offered when nothing was found. */
     private function suggestionAreas(): array
     {
+        [$live, $params] = WbceSearch::livePageSql('p');
         $rows = $this->db->fetchAll(
             "SELECT `page_id`, `page_title`, `link`
-               FROM `{TP}pages`
-              WHERE `visibility` = 'public' AND `level` = 0
+               FROM `{TP}pages` p
+              WHERE `visibility` = 'public' AND `level` = 0 AND $live
            ORDER BY `position` ASC
-              LIMIT 8"
+              LIMIT 8",
+            $params
         );
         $areas = [];
         foreach ($rows as $r) {

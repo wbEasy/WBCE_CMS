@@ -6,9 +6,9 @@
  * "Did you mean …?" suggestion when a search finds nothing. Both compare the
  * search word against the site's vocabulary by Levenshtein distance.
  *
- * Vocabulary: the words of PUBLIC searchable pages only (visibility public or
- * hidden) — a suggestion must never reveal a word that exists only on a
- * private or members-only page. Built from the word index when it is in use,
+ * Vocabulary: the words of PUBLIC searchable pages only, from sections and
+ * entries that are visible right now — a suggestion must never reveal a word
+ * that exists only on a private, hidden or members-only page. Built from the word index when it is in use,
  * otherwise from the index text (small sites), and cached in
  * var/wbce_search/vocab.ser: rebuilt by the admin Rebuild/Update, on small
  * sites also when older than self::MAX_AGE. Large sites never build it inside
@@ -152,7 +152,8 @@ class WbceSearchFuzzy
     public static function build($db): array
     {
         $freq   = [];
-        $public = "p.`visibility` IN ('public','hidden') AND p.`searching` = '1' AND i.`searching` = 1";
+        [$live, $liveParams] = WbceSearch::liveSql();
+        $public = "p.`visibility` = 'public' AND p.`searching` = '1' AND i.`searching` = 1 AND $live";
 
         if (WbceSearchWords::usable($db)) {
             $rows = $db->fetchAll(
@@ -160,8 +161,10 @@ class WbceSearchFuzzy
                  FROM `{TP_SEARCH}words` w
                  INNER JOIN `{TP_SEARCH}index` i ON i.`id` = w.`entry_id`
                  INNER JOIN `{TP}pages` p ON p.`page_id` = i.`page_id`
+                 INNER JOIN `{TP}sections` s ON s.`section_id` = i.`section_id`
                  WHERE $public
-                 GROUP BY w.`word`"
+                 GROUP BY w.`word`",
+                $liveParams
             );
             foreach ($rows as $r) $freq[(string) $r['word']] = (int) $r['f'];
         } else {
@@ -170,7 +173,9 @@ class WbceSearchFuzzy
                 "SELECT i.`title`, i.`item_title`, i.`keywords`, i.`description`, i.`content`
                  FROM `{TP_SEARCH}index` i
                  INNER JOIN `{TP}pages` p ON p.`page_id` = i.`page_id`
-                 WHERE $public"
+                 INNER JOIN `{TP}sections` s ON s.`section_id` = i.`section_id`
+                 WHERE $public",
+                $liveParams
             );
             foreach ($rows as $r) {
                 $seen = [];

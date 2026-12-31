@@ -265,7 +265,9 @@ class WbceSearch
         $changed = false;
         foreach ($this->filterWords(array_merge($parsed['must'] ?? [], $parsed['must_any'] ?? [])) as $w) {
             $fix = WbceSearchFuzzy::correct($this->db, $w);
-            if ($fix === null) continue;
+            // The vocabulary is a cache: offer only a word this visitor finds
+            // right now, else it could name text that is not (or no longer) shown.
+            if ($fix === null || !$this->searchParsed(['must' => [$fix]])) continue;
             // Keep the visitor's capitalisation of the first letter ("Sevem" → "Seven").
             $query = preg_replace_callback(
                 '/(?<![\p{L}\p{N}_])' . WbceSearchWords::regex($w) . '(?![\p{L}\p{N}_])/iu',
@@ -684,20 +686,83 @@ class WbceSearch
 
     private function indexFromWhere(string $lang_filter, array $where, array $params): array
     {
+        [$live, $liveParams] = self::liveSql();
         $sql = "FROM `{TP_SEARCH}index` i
              INNER JOIN `{TP}pages` p ON i.page_id = p.page_id
              INNER JOIN `{TP}sections` s ON s.section_id = i.section_id
              WHERE p.`visibility` NOT IN ('none','deleted')
                AND p.`searching` = '1'
                AND i.`searching` = 1
+               AND $live
                AND (? = '' OR p.`language` = ? OR p.`language` IS NULL OR p.`language` = '')";
         foreach ($where as $w) $sql .= "\n               AND " . $w;
-        return [$sql, array_merge([$lang_filter, $lang_filter], $params)];
+        return [$sql, array_merge($liveParams, [$lang_filter, $lang_filter], $params)];
     }
 
     // ── Permission check ───────────────────────────────────────────────────────
 
-    /** Checks whether the current visitor is allowed to view the page (also used by WbceSearchSuggest). */
+    /**
+     * SQL condition "this section is on the website right now" for the
+     * {TP}sections row $s: inside its publishing period (the same comparison
+     * as section_is_viewable()) and not in block 99, which is never shown.
+     *
+     * @return array{0: string, 1: list<int>} [condition, parameters]
+     */
+    public static function liveSectionSql(string $s = 's'): array
+    {
+        $now = time();
+        return [
+            "($s.`block` IS NULL OR $s.`block` <> '99')
+               AND ($s.`publ_start` = 0 OR $s.`publ_start` <= ?)
+               AND ($s.`publ_end` = 0 OR $s.`publ_end` >= ?)",
+            [$now, $now],
+        ];
+    }
+
+    /**
+     * SQL condition for every query that reads index rows on behalf of a
+     * visitor: the section $s is live and the entry $i itself is valid now
+     * (valid_from/valid_until, 0 = no limit). Asked on every search — the
+     * index is only written now and then, and time passes in between.
+     * The rights of the page are checked by userCanView().
+     *
+     * @return array{0: string, 1: list<int>} [condition, parameters]
+     */
+    public static function liveSql(string $i = 'i', string $s = 's'): array
+    {
+        [$section, $params] = self::liveSectionSql($s);
+        $now = time();
+        return [
+            "$section
+               AND ($i.`valid_from` = 0 OR $i.`valid_from` <= ?)
+               AND ($i.`valid_until` = 0 OR $i.`valid_until` >= ?)",
+            array_merge($params, [$now, $now]),
+        ];
+    }
+
+    /**
+     * SQL condition for the {TP}pages row $p: at least one section is live, or
+     * the page has no sections at all. Without it a page prepared for later
+     * would be suggested by its title.
+     *
+     * @return array{0: string, 1: list<int>} [condition, parameters]
+     */
+    public static function livePageSql(string $p = 'p'): array
+    {
+        [$section, $params] = self::liveSectionSql('ls');
+        return [
+            "(SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE SUM(CASE WHEN $section THEN 1 ELSE 0 END) END
+                FROM `{TP}sections` ls WHERE ls.`page_id` = $p.`page_id`) > 0",
+            $params,
+        ];
+    }
+
+    /**
+     * Checks whether the current visitor is allowed to view the page (also
+     * used by WbceSearchSuggest). "registered" needs a permitted group or
+     * user, exactly like "private" and like Wbce::page_is_visible() — being
+     * logged in is not enough.
+     */
     public static function userCanView(array $row): bool
     {
         $visibility = $row['visibility'] ?? 'public';
@@ -722,9 +787,6 @@ class WbceSearch
                 if (in_array(trim($gid), $view_groups)) return true;
             }
         }
-
-        // registered = all logged-in users may view
-        if ($visibility === 'registered') return true;
 
         return false;
     }

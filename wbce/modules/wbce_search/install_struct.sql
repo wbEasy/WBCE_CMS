@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS `{TP_SEARCH}index` (
     `searching`   TINYINT(1)   NOT NULL DEFAULT 1,
     `indexed_at`  INT UNSIGNED NOT NULL DEFAULT 0,
     `tokenized`   TINYINT(1)   NOT NULL DEFAULT 0,
+    `valid_from`  INT UNSIGNED NOT NULL DEFAULT 0,
+    `valid_until` INT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     KEY `page_id` (`page_id`),
     KEY `section_id` (`section_id`),

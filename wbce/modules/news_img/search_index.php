@@ -30,7 +30,7 @@ return [
         // The index row. title/description/keywords are the PAGE's (passed in),
         // item_title is the post's own title. WBCE Search has already deleted
         // this section's old rows before calling us.
-        $insert = static function (int $itemId, string $itemTitle, string $html, string $detailUrl, string $thumbUrl) use (
+        $insert = static function (int $itemId, string $itemTitle, string $html, string $detailUrl, string $thumbUrl, int $from = 0, int $until = 0) use (
             $database, $pid, $sid, $module, $page_title, $description, $keywords, $visibility, $searching, $now
         ): int {
             $database->insertRow('{TP_SEARCH}index', [
@@ -48,31 +48,38 @@ return [
                 'visibility'  => $visibility,
                 'searching'   => $searching,
                 'indexed_at'  => $now,
+                'valid_from'  => $from,
+                'valid_until' => $until,
             ]);
             return $database->hasError() ? 0 : 1;
         };
 
-        // Exactly the posts the frontend shows: active, with a title, inside
-        // the publishing window, in an active group (or in none). WBCE Search
-        // checks only the PAGE's rights — whatever is indexed here can be found
-        // by everyone who may see the page.
+        // Exactly the posts the frontend shows: active, with a title, in an
+        // active group (or in none). The publishing window goes along as
+        // valid_from/valid_until and is checked on every search, so a planned
+        // post is indexed already and an expired one disappears on time. Apart
+        // from that WBCE Search checks only the rights of the PAGE — whatever
+        // is indexed here can be found by everyone who may see the page.
         $posts = $database->fetchAll(
             "SELECT p.`post_id`, p.`title`, p.`link`, p.`image`,
+                    p.`published_when`, p.`published_until`,
                     p.`content_short`, p.`content_long`, p.`content_block2`
                FROM `{TP}mod_news_img_posts` p
                LEFT JOIN `{TP}mod_news_img_groups` g ON g.`group_id` = p.`group_id`
               WHERE p.`section_id` = ?
                 AND p.`active` = 1
                 AND p.`title` != ''
-                AND (p.`published_when`  = 0 OR p.`published_when`  <= ?)
                 AND (p.`published_until` = 0 OR p.`published_until` >= ?)
                 AND (g.`group_id` IS NULL OR g.`active` = 1)
               ORDER BY p.`post_id`",
-            [$sid, $now, $now]
+            [$sid, $now]
         );
 
-        $count = 0;
+        $count = $always = 0;
         foreach ($posts as $post) {
+            $from   = (int) $post['published_when'];
+            $until  = (int) $post['published_until'];
+            $always += ($from <= $now && $until === 0) ? 1 : 0;
             $count += $insert(
                 (int) $post['post_id'],
                 (string) $post['title'],
@@ -82,15 +89,18 @@ return [
                 WB_URL . PAGES_DIRECTORY . $post['link'] . PAGE_EXTENSION,
                 $post['image'] !== ''                         // preview image (already resized)
                     ? WB_URL . MEDIA_DIRECTORY . '/.news_img/' . $post['image']
-                    : ''
+                    : '',
+                $from,
+                $until
             );
         }
 
-        // No visible post: keep the news page itself findable by its title.
+        // No post, or none that is visible from now on without an end: keep the
+        // news page itself findable by its title.
         // Returning 0 instead would make WBCE Search store a marker row
         // ("processed, nothing to find") — the page would not be found at all.
-        if ($count === 0 && $page_title !== '') {
-            $count = $insert(0, '', '', '', '');
+        if ($always === 0 && $page_title !== '') {
+            $count += $insert(0, '', '', '', '');
         }
 
         return $count;

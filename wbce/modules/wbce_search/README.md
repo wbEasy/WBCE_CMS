@@ -27,8 +27,8 @@ tables (`{TP}mod_search_index`, `…_words`, `…_stats`) and provides:
 - Results page and tag cloud as layout files, editable in the admin tool
   and overridable by a template
 
-Only pages the visitor may see are found — visibility, groups and trash are
-checked on every search, not only when indexing.
+Only what the visitor may see is found — visibility, groups, trash and
+publishing periods are checked on every search, not only when indexing.
 
 ---
 

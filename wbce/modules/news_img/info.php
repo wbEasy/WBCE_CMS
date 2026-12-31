@@ -16,7 +16,7 @@
 $module_directory   = 'news_img';
 $module_name        = 'News with Images';
 $module_function    = 'page';
-$module_version     = '5.1.2';
+$module_version     = '5.1.3';
 $module_platform    = '1.7.0';
 $module_author      = 'Ryan Djurovich, Rob Smith, Silvia Reins, Martin Hecht, Florian Meerwinck, Bianka Martinovic, Slugger, Christian M. Stefan';
 $module_license     = 'GNU General Public License';
@@ -24,6 +24,11 @@ $module_description = 'This page module is designed for making a news page with 
 
 /**
  * CHANGE LOG
+ *
+ * v5.1.3 - 2026/12/31
+ *         - Christian M. Stefan
+ *         * site search: an expired post is no longer found, a planned one is
+ *           found from its start on (needs WBCE Search 0.6.5)
  *
  * v5.1.2 - 2026/12/30
  *         - Christian M. Stefan

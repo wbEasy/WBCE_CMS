@@ -29,8 +29,8 @@ eigenen Tabellen (`{TP}mod_search_index`, `…_words`, `…_stats`) und bietet:
 - Ergebnisseite und Tag-Cloud als Layout-Dateien, im Admin-Tool bearbeitbar
   und per Template überschreibbar
 
-Gefunden werden nur Seiten, die der Besucher sehen darf — Sichtbarkeit,
-Gruppen und Papierkorb werden bei jeder Suche geprüft, nicht nur beim
+Gefunden wird nur, was der Besucher sehen darf — Sichtbarkeit, Gruppen,
+Papierkorb und Zeiträume werden bei jeder Suche geprüft, nicht nur beim
 Indizieren.
 
 ---

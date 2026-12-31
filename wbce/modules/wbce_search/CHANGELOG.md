@@ -1,5 +1,31 @@
 # CHANGELOG — wbce_search
 
+## 0.6.5 (2026-12-31) — Christian M. Stefan
+
+### Security
+- Sections outside their publishing period (`publ_start`/`publ_end`) and in
+  block 99 were found and quoted by the search and the live suggestions. Both
+  are checked on every search now (`WbceSearch::liveSql()`).
+- Pages with visibility "registered" were found by every logged-in user. As on
+  the page itself, a permitted group or user is needed.
+- Expired entries of modules (news posts …) stayed findable until their page
+  changed. The index has two new columns, `valid_from` and `valid_until`,
+  checked on every search. Filled for news_img, OneForAll (end of the
+  scheduling) and every table definition with `'<= NOW'`/`'>= NOW'` filters.
+- The text excerpt of a suggestion could come from another, invisible section
+  of the page.
+- "Did you mean" offers only words the visitor finds at that moment. Its
+  vocabulary leaves out hidden pages and invisible sections and entries.
+- Pages whose sections are all planned or expired are no longer suggested by
+  title, nor listed under the suggested areas.
+
+### Fixed
+- Planned entries are found from their start on, without a re-index.
+- The overview counted sections in block 99 as "not up to date" forever.
+
+The upgrade re-indexes all sections with module entries. Run "Full rebuild"
+once if you use a semi-config with a publishing period.
+
 ## 0.6.4 (2026-12-23) — Christian M. Stefan
 
 ### Fixed

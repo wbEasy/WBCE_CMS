@@ -95,9 +95,19 @@ Three tables: `{TP}mod_search_index`, `{TP}mod_search_words`,
 | searching   | TINYINT(1)         | 1 = hit, 0 = marker "processed, nothing found" |
 | indexed_at  | INT                | Unix timestamp                                 |
 | tokenized   | TINYINT(1)         | 1 = words are in the word index                |
+| valid_from  | INT                | Entry is visible from (Unix time, 0 = always)  |
+| valid_until | INT                | Entry is visible until (Unix time, 0 = no end) |
 
 **Visibility:** the search always checks the *current* state in
-`{TP}pages` (`visibility`, `searching`, groups), not the copy in the index.
+`{TP}pages` (`visibility`, `searching`, groups) and `{TP}sections` (publishing
+period, block 99), not the copy in the index. Every query that reads index rows
+for a visitor needs both checks:
+
+- `WbceSearch::liveSql('i', 's')` — SQL condition + parameters: the section is
+  live and the entry within `valid_from`/`valid_until`;
+- `WbceSearch::userCanView($row)` — the rights of the page, same rules as
+  `Wbce::page_is_visible()`. Admins see everything; hidden pages are found only
+  by admins and the page's permitted groups and users.
 
 **Marker rows:** a section without indexable content gets a row with
 `searching = 0`. It is never found but counts as indexed — otherwise the

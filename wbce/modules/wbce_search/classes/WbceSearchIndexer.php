@@ -51,7 +51,7 @@ final class WbceSearchIndexer
     private const SEARCHABLE =
         "p.visibility NOT IN ('none','deleted')
          AND p.searching = '1'
-         AND (s.block IS NULL OR s.block != 99)";
+         AND (s.block IS NULL OR s.block <> '99')";
 
     /** @var array<string, array|null> module definitions, per request */
     private static array $defCache = [];
@@ -108,7 +108,7 @@ final class WbceSearchIndexer
 
     /**
      * Drops index rows whose section is gone or whose page is no longer
-     * searchable (trash, visibility "none", searching = 0). Smart/lazy reindex
+     * searchable (trash, visibility "none", searching = 0, block 99). Smart/lazy reindex
      * only ever look at searchable pages, so without this such rows survived
      * until the next full rebuild. (The search itself also checks the live page
      * state — this keeps the table and the admin counters honest.)
@@ -120,9 +120,28 @@ final class WbceSearchIndexer
              WHERE `section_id` NOT IN (
                  SELECT s.section_id FROM `{TP}sections` s
                  INNER JOIN `{TP}pages` p ON s.page_id = p.page_id
-                 WHERE p.visibility NOT IN ('none','deleted') AND p.searching = '1'
+                 WHERE " . self::SEARCHABLE . "
              )"
         );
+    }
+
+    /**
+     * Re-index the sections with module entries (news posts, catalogue items
+     * …), so that every entry gets its valid_from/valid_until. For the upgrade
+     * to 0.6.5: older rows carry no dates, an expired entry stayed findable.
+     *
+     * @return int entries written
+     */
+    public function reindexEntries(): int
+    {
+        return $this->indexSections($this->db->fetchAll(
+            "SELECT " . self::SECTION_COLUMNS . "
+             FROM `{TP}sections` s
+             INNER JOIN `{TP}pages` p ON s.page_id = p.page_id
+             WHERE " . self::SEARCHABLE . "
+               AND (s.module = 'news_img'
+                    OR s.section_id IN (SELECT `section_id` FROM `" . self::INDEX . "` WHERE `item_id` > 0))"
+        ));
     }
 
     /**
@@ -490,13 +509,22 @@ final class WbceSearchIndexer
             $params[] = $sid;
         }
 
+        // A publishing period goes into the row (valid_from/valid_until) and is
+        // checked on every search; entries that start later are indexed already.
+        // Only 'single' takes one row per section: there the current one counts.
         $t = time();
+        $periodFrom = $periodUntil = [];
         foreach ($filter as $col => $val) {
             $col = self::ident($col);
             if ($val === '<= NOW') {
+                $periodFrom[]   = '_from_' . $col;
+                $select_parts[] = "`$main_alias`.`$col` AS `_from_$col`";
+                if ($mode !== 'single') continue;
                 $where[]  = "(`$main_alias`.`$col` = 0 OR `$main_alias`.`$col` <= ?)";
                 $params[] = $t;
             } elseif ($val === '>= NOW') {
+                $periodUntil[]  = '_until_' . $col;
+                $select_parts[] = "`$main_alias`.`$col` AS `_until_$col`";
                 $where[]  = "(`$main_alias`.`$col` = 0 OR `$main_alias`.`$col` >= ?)";
                 $params[] = $t;
             } else {
@@ -584,7 +612,13 @@ final class WbceSearchIndexer
             // keywords + description are indexed as their own fields
             if (empty($content) && empty($page_title) && empty($item_title)) continue;
 
+            // Several columns of one kind: the narrowest period counts
+            $from   = array_map(fn(string $c): int => (int) $item[$c], $periodFrom);
+            $untils = array_filter(array_map(fn(string $c): int => (int) $item[$c], $periodUntil));
+
             $this->db->insertRow(self::INDEX, [
+                'valid_from'  => max([0, ...$from]),
+                'valid_until' => $untils ? max(0, min($untils)) : 0,
                 'page_id'     => $pid,
                 'section_id'  => $sid,
                 'item_id'     => $item_id,
@@ -695,13 +729,22 @@ final class WbceSearchIndexer
         $mod_name = self::ident($module);
 
         $items = $database->fetchAll(
-            "SELECT i.item_id, i.title, i.link AS item_link, i.description AS item_desc
+            "SELECT i.item_id, i.title, i.link AS item_link, i.description AS item_desc, i.scheduling
              FROM `{TP}mod_{$mod_name}_items` i
              WHERE i.section_id = ? AND i.active = 1
              ORDER BY i.position ASC",
             [$sid]
         );
         if (empty($items)) return 0;
+
+        // Scheduling on (module-wide)? Then an item's end is known in advance.
+        $settings = $database->tableExists("{TP}mod_{$mod_name}_general_settings")
+            ? array_column($database->fetchAll(
+                "SELECT `name`, `value` FROM `{TP}mod_{$mod_name}_general_settings`
+                  WHERE `name` IN ('set_scheduling','scheduling_timezone')"
+            ), 'value', 'name')
+            : [];
+        $scheduled = ($settings['set_scheduling'] ?? '') !== 'false';
 
         $page_link = $database->fetchValue(
             "SELECT `link` FROM `{TP}pages` WHERE `page_id` = ? LIMIT 1",
@@ -752,6 +795,9 @@ final class WbceSearchIndexer
             }
 
             $database->insertRow('{TP_SEARCH}index', [
+                'valid_until' => $scheduled
+                    ? self::oneforallEnd((string) ($item['scheduling'] ?? ''), (string) ($settings['scheduling_timezone'] ?? ''))
+                    : 0,
                 'page_id'     => $pid,
                 'section_id'  => $sid,
                 'item_id'     => $item_id,
@@ -770,6 +816,26 @@ final class WbceSearchIndexer
             if (!$database->hasError()) $count++;
         }
         return $count;
+    }
+
+    /**
+     * When a scheduled OneForAll item ends, as a Unix timestamp; 0 = never.
+     * OneForAll only sets `active` to 0 the next time someone opens the page,
+     * so without this the item stayed findable until then. It stores the end
+     * as wall time (ts_end, read as if it were UTC) in the site's time zone,
+     * or in the offset (hours) of its own setting.
+     */
+    private static function oneforallEnd(string $scheduling, string $zoneSetting): int
+    {
+        $data = $scheduling !== '' ? @unserialize($scheduling, ['allowed_classes' => false]) : false;
+        $end  = is_array($data) ? (int) ($data['ts_end'] ?? 0) : 0;
+        if ($end <= 0) {
+            return 0;
+        }
+        $offset = is_numeric($zoneSetting) && (float) $zoneSetting != 0.0
+            ? (int) ((float) $zoneSetting * 3600)
+            : DateTimeFormat::offsetSeconds(DEFAULT_TIMEZONE_NAME, $end);
+        return max(1, $end - $offset - 1);   // ends at ts_end, valid_until is inclusive
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────

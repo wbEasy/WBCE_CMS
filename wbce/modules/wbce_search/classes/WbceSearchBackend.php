@@ -89,13 +89,15 @@ class WbceSearchBackend
         $sections = (int) $this->db->fetchValue(
             "SELECT COUNT(*) FROM `{TP}sections` s
              INNER JOIN `{TP}pages` p ON s.page_id = p.page_id
-             WHERE p.visibility NOT IN ('none','deleted') AND p.searching = '1'"
+             WHERE p.visibility NOT IN ('none','deleted') AND p.searching = '1'
+               AND (s.block IS NULL OR s.block <> '99')"
         );
         $stale = (int) $this->db->fetchValue(
             "SELECT COUNT(DISTINCT s.section_id) FROM `{TP}sections` s
              INNER JOIN `{TP}pages` p ON s.page_id = p.page_id
              LEFT JOIN `{TP_SEARCH}index` i ON i.section_id = s.section_id
              WHERE p.visibility NOT IN ('none','deleted') AND p.searching = '1'
+               AND (s.block IS NULL OR s.block <> '99')
                AND (i.section_id IS NULL OR p.modified_when > i.indexed_at)"
         );
         $last = (int) $this->db->fetchValue("SELECT MAX(`indexed_at`) FROM `{TP_SEARCH}index`");
