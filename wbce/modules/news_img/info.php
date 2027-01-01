@@ -16,7 +16,7 @@
 $module_directory   = 'news_img';
 $module_name        = 'News with Images';
 $module_function    = 'page';
-$module_version     = '5.1.3';
+$module_version     = '5.1.4';
 $module_platform    = '1.7.0';
 $module_author      = 'Ryan Djurovich, Rob Smith, Silvia Reins, Martin Hecht, Florian Meerwinck, Bianka Martinovic, Slugger, Christian M. Stefan';
 $module_license     = 'GNU General Public License';
@@ -24,6 +24,11 @@ $module_description = 'This page module is designed for making a news page with 
 
 /**
  * CHANGE LOG
+ *
+ * v5.1.4 - 2027/01/01
+ *         - Christian M. Stefan
+ *         * deleting the only section of a page no longer deletes the file of
+ *           the page below pages/, which made the page unreachable
  *
  * v5.1.3 - 2026/12/31
  *         - Christian M. Stefan

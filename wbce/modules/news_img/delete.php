@@ -50,15 +50,8 @@ if($query_details->numRows() > 0) {
             rmdir(WB_PATH.MEDIA_DIRECTORY.'/.news_img/'.$query_result['post_id']);
         }
 }
-//check to see if any other sections are part of the news page, if only 1 news is there delete it
-$query_details = $database->query("SELECT * FROM `".TABLE_PREFIX."sections` WHERE `page_id` = '$page_id'");
-if($query_details->numRows() == 1) {
-    $query_details2 = $database->query("SELECT * FROM `".TABLE_PREFIX."pages` WHERE `page_id` = '$page_id'");
-    $query_result2 = $query_details2->fetchRow();
-    if(is_writable(WB_PATH.PAGES_DIRECTORY.$query_result2['link'].PAGE_EXTENSION)) {
-        unlink(WB_PATH.PAGES_DIRECTORY.$query_result2['link'].PAGE_EXTENSION);
-    }
-}
+// The access file of the page stays: the page is still there. When the page
+// itself is deleted, delete_page() removes it.
 
 $database->query("DELETE FROM `".TABLE_PREFIX."mod_news_img_posts` WHERE `section_id` = '$section_id'");
 $database->query("DELETE FROM `".TABLE_PREFIX."mod_news_img_groups` WHERE `section_id` = '$section_id'");
